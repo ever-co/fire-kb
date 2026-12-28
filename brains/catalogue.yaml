@@ -1,0 +1,115 @@
+# The setup brains Fire offers. One entry per brain, with the data the brain card and the agent loop
+# read: licence, the minimum this machine has to meet, sampling defaults, thinking budget and the
+# result of Fire's own evaluation for a schema major.
+#
+# Four brains: two that run here and two that run elsewhere. `kind` says where a brain runs; `reach`
+# says how a choice of it is reached, in the words Fire's choice takes: `local`, `ever` (the hosted
+# brain, with an Ever sign-in) or `byok` (a key the user holds). Each entry states both (D-K08-1).
+#
+# The local pair is the default and a smaller fallback for a machine that cannot hold the default;
+# both carry a pinned weight file, and both run under the same downloaded sidecar, so choosing between
+# them is a question of memory and cores rather than of software.
+#
+# `minimum` is what the brain card checks against the fast probe before it offers the local option.
+# The free space is measured on the volume that holds Fire's state, because that is where the model
+# file lands. The numbers leave room for the file itself plus the context it allocates while it runs;
+# they are proposals from the published file sizes, not measurements of a run.
+#
+# `sampling` is deliberately absent from every entry. For the hosted pair, one provider's current API
+# version rejects sampling parameters outright, so the usable values are a per-model fact and live in
+# `providers/capabilities.yaml`. For the local pair, only one of the two models publishes a
+# generation config, and a setup brain decodes under a schema constraint rather than freely: picking
+# values for one and not the other would read as a finding when it is a gap.
+#
+# `thinking_budget` is null because no evaluation has set it yet. `eval.result` names the record of
+# Fire's evaluation harness for this schema major (brains/eval/1/<slug>.json, spec K10 D-K10-11) where
+# there is one; `kb gate` holds it against eval/scenarios/gate.json and the inputs it was made over.
+# A brain without one is offered without a grade, and the plan review is what protects the user.
+brains:
+  - id: brain.qwen3-5-4b
+    title: Qwen3.5 4B on this machine
+    kind: local
+    reach: local
+    engine: runtime.llama-server-sidecar
+    artifacts: [qwen3-5-4b.gguf.q4-k-m]
+    licence:
+      spdx: Apache-2.0
+      url: "https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE"
+      commercial: yes
+      restricted: none
+    limits: >-
+      A 2.74 GB download before the first decision, then processor time for every call. Its
+      tool-calling score is published by the team that trained it, and it has not been through Fire's
+      own evaluation, so it is offered without a grade.
+    minimum:
+      all:
+        - { fact: memory.total_bytes, gte: 8589934592 }
+        - { fact: cpu.cores.logical, gte: 4 }
+        - { fact: "storage[state_root].free_bytes", gte: 4294967296 }
+    thinking_budget: null
+    eval: { kb_schema: 1, result: brains/eval/1/qwen3-5-4b.json }
+    sources:
+      - { url: "https://huggingface.co/api/models/unsloth/Qwen3.5-4B-GGUF?blobs=true", read: 2026-11-13 }
+      - { url: "https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE", read: 2026-11-13 }
+
+  - id: brain.minicpm5-2b
+    title: MiniCPM5 2B on this machine
+    kind: local
+    reach: local
+    engine: runtime.llama-server-sidecar
+    artifacts: [minicpm5-2b.gguf.q4-k-m]
+    licence:
+      spdx: Apache-2.0
+      url: "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF"
+      commercial: yes
+      restricted: none
+    limits: >-
+      Half the size of the default and correspondingly weaker at following a long constrained
+      procedure, so more of a setup falls back to the knowledge base's own defaults. It has not been
+      through Fire's evaluation either.
+    minimum:
+      all:
+        - { fact: memory.total_bytes, gte: 4294967296 }
+        - { fact: cpu.cores.logical, gte: 2 }
+        - { fact: "storage[state_root].free_bytes", gte: 3221225472 }
+    thinking_budget: null
+    eval: { kb_schema: 1, result: brains/eval/1/minicpm5-2b.json }
+    sources:
+      - { url: "https://huggingface.co/api/models/openbmb/MiniCPM5-2B-GGUF?blobs=true", read: 2026-11-13 }
+      - { url: "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF", read: 2026-11-13 }
+
+  - id: brain.ever-api
+    title: Ever API brain
+    kind: cloud
+    reach: ever
+    licence: { custom: "Ever API service terms", commercial: yes, restricted: none }
+    limits: >-
+      Hosted by Ever behind a sign-in, with a per-account and per-device budget. Needs a working
+      network. The minimised context of each call leaves the machine. Which model serves it, and the
+      daily budget, are not published yet.
+    minimum: { fact: network.online, eq: true }
+    thinking_budget: null
+    eval: { kb_schema: 1, result: null }
+    sources:
+      - { url: "https://sebadob.github.io/rauthy/", read: 2026-11-11 }
+      - { url: "https://sebadob.github.io/rauthy/config/config.html", read: 2026-11-11 }
+
+  - id: brain.own-key
+    title: Your own provider key
+    kind: cloud
+    reach: byok
+    licence: { custom: "The user's own agreement with the provider", commercial: yes, restricted: none }
+    limits: >-
+      Needs a key the user holds and a working network, and the provider bills them directly. What the
+      model can be asked to do differs per provider and model; providers/capabilities.yaml carries
+      those flags. The minimised context of each call leaves the machine.
+    minimum: { fact: network.online, eq: true }
+    thinking_budget: null
+    eval: { kb_schema: 1, result: null }
+    sources:
+      - { url: "https://platform.claude.com/docs/en/api/migration-2026-10-21", read: 2026-11-11 }
+      - { url: "https://developers.openai.com/api/docs/guides/function-calling", read: 2026-11-11 }
+      - { url: "https://aistudio.google.com/docs/function-calling", read: 2026-11-11 }
+      - { url: "https://docs.rs/crate/keyring/latest", read: 2026-11-11 }
+
+reviewed: 2026-11-13

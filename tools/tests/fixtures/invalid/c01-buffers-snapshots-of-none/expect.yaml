@@ -1,0 +1,2 @@
+# Synthetic test fixture: an engine whose buffer term keeps no copy of the state at all. Overlay on valid/base; not KB content.
+codes: [C01_FRONTMATTER_SCHEMA]

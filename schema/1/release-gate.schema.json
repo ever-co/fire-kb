@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/release-gate.schema.json",
+  "title": "gates/release.yaml",
+  "description": "What a release of the knowledge base is held against before it may be a v1 release (spec K10, D-K10-5): the test matrix's cells and the facts that hold on every machine of each, the families and model types the verification gate of owner question Q33 asks evidence for, the safety class from which a variant on a default path must be verified, and the brains the evaluation gate asks a record of. Read by `kb gate`; never shipped, never read by Fire.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "intent", "path_verbs", "elevated", "families", "text", "model_types", "brains", "cells", "reviewed"],
+  "properties": {
+    "schema": { "const": "ever-fire/release-gate@1" },
+    "intent": {
+      "description": "The intent whose engine priorities give the default engine of a slot (D-K10-7).",
+      "$ref": "common.schema.json#/$defs/intent"
+    },
+    "path_verbs": {
+      "description": "The verbs of a default path, in the order a setup runs them; an engine's path is those of them its article declares.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/verb" }
+    },
+    "elevated": {
+      "description": "Rule 3: every variant of this class or higher that can be selected on a default path must be verified.",
+      "$ref": "common.schema.json#/$defs/safety_class"
+    },
+    "families": {
+      "description": "Rule 1: every hardware family whose default text path must be verified on one machine. Ids of classes/rules.yaml.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/family" }
+    },
+    "text": {
+      "description": "The slot rule 1 is about.",
+      "$ref": "common.schema.json#/$defs/slot"
+    },
+    "model_types": {
+      "description": "Rule 2: per model type, its slots and the families on each of which the slot's default path must be verified.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "slots", "families"],
+        "properties": {
+          "type": { "$ref": "common.schema.json#/$defs/slug" },
+          "slots": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "common.schema.json#/$defs/slot" }
+          },
+          "families": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/family" }
+          },
+          "why": { "$ref": "common.schema.json#/$defs/short_text" }
+        }
+      }
+    },
+    "brains": {
+      "description": "The brains the evaluation gate asks a passing record of (design §8 check 13; D-K10-11).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/brain_id" }
+    },
+    "cells": {
+      "description": "The roadmap's test matrix; a cell that spans two operating systems is two entries with one `matrix` number.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "matrix", "machine", "who", "families", "facts"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/slug" },
+          "matrix": { "type": "integer", "minimum": 1 },
+          "machine": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "who": {
+            "description": "Who provides the machine, as the roadmap says.",
+            "type": "string", "minLength": 1, "maxLength": 80
+          },
+          "families": {
+            "description": "The hardware families its machines belong to; empty for a cell that proves detection and refusal paths only.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/family" }
+          },
+          "facts": {
+            "description": "Facts that hold on every machine of the cell, by predicate fact path. A value is the fact's value, `{ one_of: [...] }` (one of these, not known which) or `{ not_in: [...] }` (none of these). A fact not stated is unknown on the cell.",
+            "type": "object",
+            "propertyNames": { "type": "string", "pattern": "^[a-z_]+(\\[(best|any|all|model_store|state_root)\\])?(\\.[a-z0-9_]+)*$" },
+            "additionalProperties": {
+              "anyOf": [
+                { "type": ["string", "number", "boolean"] },
+                { "type": "array", "items": { "type": ["string", "number", "boolean"] } },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["one_of"],
+                  "properties": { "one_of": { "type": "array", "minItems": 2, "items": { "type": ["string", "number", "boolean"] } } }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["not_in"],
+                  "properties": { "not_in": { "type": "array", "minItems": 1, "items": { "type": ["string", "number", "boolean"] } } }
+                }
+              ]
+            }
+          },
+          "note": { "$ref": "common.schema.json#/$defs/short_text" }
+        }
+      }
+    },
+    "min_fire_version": {
+      "description": "The oldest Fire that reads a release compiled from this tree. `kb compile` writes it into the manifest (`--min-fire-version` overrides it); a Fire older than it refuses the release and keeps the one it has. Raised in the same pull request that makes the tree need a newer Fire, after that Fire exists (DECISIONS.md K-52). Absent: 0.1.0.",
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "$defs": {
+    "family": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/index-recipes.schema.json",
+  "title": "Compiled index: index/recipes.json",
+  "description": "Every validated recipe as written, beside what the validator computed: the safety class and consent flags per variant and for the recipe, each variant's downloads and restarts. An `installer` step that nothing can undo (its variant declares no `rollback` steps, its subject has no `uninstall` recipe, and its pin is no `deb` or `rpm` package) is written with `irreversible: true`. KB file references (`body_ref`, a form's `text_ref`, `template`) are rewritten to their path inside the bundle (`files/…`). Sorted by id.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "ever-fire/kb@1" },
+    "index": { "const": "recipes" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": { "$ref": "common.schema.json#/$defs/kb_file_ref" },
+          "recipe": { "$ref": "recipe.schema.json" },
+          "safety": { "$ref": "common.schema.json#/$defs/safety_class" },
+          "consent": { "$ref": "#/$defs/consent" },
+          "variants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "$ref": "common.schema.json#/$defs/slug" },
+                "safety": { "$ref": "common.schema.json#/$defs/safety_class" },
+                "consent": { "$ref": "#/$defs/consent" },
+                "second_reviewer": { "type": "boolean" },
+                "downloads": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "artifact": { "$ref": "common.schema.json#/$defs/artifact_id" },
+                      "bytes": { "type": "integer", "minimum": 0 }
+                    },
+                    "required": ["artifact", "bytes"],
+                    "additionalProperties": false
+                  }
+                },
+                "download_bytes": {
+                  "description": "The most the variant can download: the bytes of every pin a step names by its id, plus, for each `enum` parameter whose values are pin ids and which a step uses as its artifact, the bytes of its largest value. `downloads` lists every pin counted, each value of such a parameter included. A `ref: artifact` parameter names its pin only on the machine, so it cannot stand where a step downloads, and the figure holds for every machine.",
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reboots": {
+                  "description": "How many steps of the variant's `steps` can make a run wait for a restart or a new sign-in: each `reboot` step, each `installer` with `reboot_required` exit codes, and each `os_setting` of setting `kernel_module_option`, `boot_param` or `group_member`. Absent: not counted (an index from before it was).",
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": ["id", "safety", "consent", "second_reviewer", "downloads", "download_bytes"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["path", "recipe", "safety", "consent", "variants"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["schema", "index", "items"],
+  "additionalProperties": false,
+  "$defs": {
+    "consent": {
+      "type": "array",
+      "items": { "$ref": "common.schema.json#/$defs/consent_flag" },
+      "uniqueItems": true
+    }
+  }
+}

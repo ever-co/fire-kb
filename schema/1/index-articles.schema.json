@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/index-articles.schema.json",
+  "title": "Compiled index: index/articles.json",
+  "description": "Every article's frontmatter and its body split at the H2 sections, with token counts, for filtering, retrieval and display (design §9). Sorted by id.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "ever-fire/kb@1" },
+    "index": { "const": "articles" },
+    "token_estimator": {
+      "description": "How `tokens` was counted: `chars-div-4` = ceil(Unicode scalar values / 4), a deterministic estimate that needs no tokenizer.",
+      "const": "chars-div-4"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/article_id" },
+          "type": { "$ref": "common.schema.json#/$defs/article_type" },
+          "path": { "$ref": "common.schema.json#/$defs/kb_file_ref" },
+          "meta": { "$ref": "#/$defs/meta" },
+          "brief_tokens": { "type": "integer", "minimum": 0 },
+          "sections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "heading": { "type": "string", "minLength": 1, "maxLength": 120 },
+                "anchor": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+                "text": { "type": "string" },
+                "tokens": { "type": "integer", "minimum": 0 }
+              },
+              "required": ["heading", "anchor", "text", "tokens"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "type", "path", "meta", "brief_tokens", "sections"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["schema", "index", "token_estimator", "items"],
+  "additionalProperties": false,
+  "$defs": {
+    "meta": {
+      "description": "The article frontmatter, validated against its type's schema; `status` is filled with `active` when the source omits it.",
+      "type": "object",
+      "required": ["id", "type", "status"],
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "engine" } } }, "then": { "$ref": "article-engine.schema.json" } },
+        { "if": { "properties": { "type": { "const": "runtime" } } }, "then": { "$ref": "article-runtime.schema.json" } },
+        { "if": { "properties": { "type": { "const": "driver" } } }, "then": { "$ref": "article-driver.schema.json" } },
+        { "if": { "properties": { "type": { "const": "class" } } }, "then": { "$ref": "article-class.schema.json" } },
+        { "if": { "properties": { "type": { "const": "family" } } }, "then": { "$ref": "article-family.schema.json" } },
+        { "if": { "properties": { "type": { "const": "model" } } }, "then": { "$ref": "article-model.schema.json" } },
+        { "if": { "properties": { "type": { "const": "guide" } } }, "then": { "$ref": "article-guide.schema.json" } },
+        { "if": { "properties": { "type": { "const": "tuning" } } }, "then": { "$ref": "article-tuning.schema.json" } },
+        { "if": { "properties": { "type": { "const": "fix" } } }, "then": { "$ref": "article-fix.schema.json" } },
+        { "if": { "properties": { "type": { "const": "result" } } }, "then": { "$ref": "article-result.schema.json" } },
+        { "if": { "properties": { "type": { "const": "brain" } } }, "then": { "$ref": "article-brain.schema.json" } },
+        { "if": { "properties": { "type": { "const": "provider" } } }, "then": { "$ref": "article-provider.schema.json" } }
+      ]
+    }
+  }
+}

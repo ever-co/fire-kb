@@ -1,0 +1,109 @@
+schema: ever-fire/recipe@1
+id: engine.llama-cpp/verify
+subject: engine.llama-cpp
+verb: verify
+summary: In a test build, read back from the running server that it serves what the plan was computed for, under the plan's name for the model, and that a short turn ends and counts its tokens.
+
+# THE TEST CATALOGUE'S STAND-IN (spec K16, D-K16-11; test/overlay.yaml). It stands in place of the
+# catalogue's recipe in a test build only. A model of 135 million parameters is not entered for what it
+# knows, and a run that fails some nights on a question of geography tests nothing: for the text slot
+# this recipe keeps the catalogue's three reads and replaces its question by two checks of the mechanics
+# of one short turn. The embeddings and speech variants are the catalogue's, word for word. There is no
+# variant for a plan of two sequences: no test model is planned for a workload that asks for tools.
+
+params:
+  context:
+    type: int
+    range: { min: 256, max: 2097152 }
+    from: plan
+    fact: plan.context
+    describe: The context the plan's memory was computed for, in tokens.
+  sequences:
+    type: int
+    range: { min: 1, max: 2 }
+    from: plan
+    fact: plan.sequences
+    describe: Sequences served at once on one shared cache.
+  model_name:
+    type: ref
+    ref: model_id
+    from: plan
+    describe: The name the engine was told to serve the model under.
+
+variants:
+  # Reads only. One variant for every system and device, as the catalogue's slot variants are: the
+  # server's routes do not depend on either.
+  - id: text
+    when: { fact: plan.slot, eq: text }
+    priority: 80
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-21 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-21 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      # The answer says how it ended (`stop`, or `length` at the request's limit), and the engine
+      # counted the tokens it wrote. What it says is not read.
+      - id: ends
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "choices[0].finish_reason", non_empty: true } }
+      - id: counts-tokens
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    rollback: auto
+
+  - id: embeddings
+    when: { fact: plan.slot, eq: embeddings }
+    priority: 90
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.xl, os: "linux ubuntu 24.04", date: 2026-11-21, evidence: "run:run_01M7ZBR0Y2YJ5TBRTXVKFEJDM0-6" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-17 }
+    steps:
+      - id: name-applied
+        kind: http_check
+        service: llama-server-embeddings
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: embeds
+        kind: http_check
+        service: llama-server-embeddings
+        request: { method: POST, path: /v1/embeddings, body_ref: proof/embed.json }
+        expect: { status: 200, json: { path: "usage.prompt_tokens", gte: 1 } }
+    rollback: auto
+
+  - id: tts
+    when: { fact: plan.slot, eq: tts }
+    priority: 90
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-17 }
+    steps:
+      - id: speaks
+        kind: http_check
+        service: llama-server-speech
+        request: { method: POST, path: /v1/audio/speech, body_ref: proof/speech.json }
+        expect: { status: 200, body: { content_type: "audio/wav", min_bytes: 1000 } }
+    rollback: auto

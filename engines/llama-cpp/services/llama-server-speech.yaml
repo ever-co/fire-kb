@@ -1,0 +1,40 @@
+# llama.cpp's server for the `tts` slot (K07, D-K07-3, D-K07-8, D-K07-13, D-K07-14).
+#
+# A speech model is two files: the backbone (`--model`) and its codec in the projector file
+# (`--mmproj`, the entry's part of role `mmproj`); the pinned server has no vocoder option (its
+# speech guide and argument list at the pin). One answer at a time. The context is this
+# definition's own, 1,024 tokens, never the server's default (a model's whole trained context, which
+# for a larger speech model is a large cache): the trained context of the one speech entry of this
+# release (Soprano 1.1 80M), and enough for a few sentences of speech. A speech entry with a shorter
+# trained context needs its own definition (D-K07-39). `/v1/audio/speech` answers WAV at the model's
+# own sample rate.
+service:
+  id: llama-server-speech
+  lifecycle: managed
+  exec:
+    bin:
+      windows: "{engine_dir}/llama-server.exe"
+      linux: "{engine_dir}/llama-{pin.build}/llama-server"
+      macos: "{engine_dir}/llama-{pin.build}/llama-server"
+    args: ["--host", "127.0.0.1", "--port", "{port}",
+           "--model", "{model_path}", "--mmproj", "{codec_path}", "--alias", "{model_name}",
+           "--ctx-size", "1024", "--parallel", "1",
+           "--threads", "{threads}", "--fit", "off", "--cache-ram", "0",
+           "--no-webui", "--offline"]
+    env: { LLAMA_API_KEY: "{upstream_key}" }
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 900 }
+  proof:
+    - http: { method: POST, path: /v1/audio/speech, body_ref: proof/speech.json }
+      expect: { status: 200, body: { content_type: "audio/wav", min_bytes: 1000 } }
+      timeout_s: 300
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  devices:
+    cuda13: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+    cuda12: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+    vulkan: { order: loader, identifier: vulkan_index, env: GGML_VK_VISIBLE_DEVICES }
+    metal: { order: single }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [chat, completions, embeddings, rerank, audio_speech], auth: bearer }

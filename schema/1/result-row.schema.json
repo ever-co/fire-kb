@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/result-row.schema.json",
+  "title": "Benchmark result row (one line of results/rows/<family>/<yyyy-mm>.jsonl)",
+  "description": "The shared benchmark format (design §6.1). No host name, user name, serial, MAC, IP, path, account or install id; the day, not the time.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "ever-fire/result@1" },
+    "row_id": { "type": "string", "pattern": "^[0-9A-Za-z_-]{6,40}$" },
+    "submitted": { "$ref": "common.schema.json#/$defs/date" },
+    "source": { "enum": ["ours", "user-shared", "public"] },
+    "source_url": { "anyOf": [{ "$ref": "common.schema.json#/$defs/source_url" }, { "type": "null" }] },
+    "licence": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "hardware": {
+      "type": "object",
+      "properties": {
+        "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{16,64}$" },
+        "class": { "$ref": "common.schema.json#/$defs/hardware_class" },
+        "os": {
+          "type": "object",
+          "properties": {
+            "family": { "$ref": "common.schema.json#/$defs/os_family" },
+            "version": { "type": "string", "pattern": "^[A-Za-z0-9._ -]+$", "maxLength": 32 }
+          },
+          "required": ["family", "version"],
+          "additionalProperties": false
+        },
+        "cpu": {
+          "type": "object",
+          "properties": {
+            "model": { "$ref": "#/$defs/device_name" },
+            "cores_performance": { "type": "integer", "minimum": 0 },
+            "cores_efficiency": { "type": "integer", "minimum": 0 },
+            "isa": { "type": "array", "items": { "$ref": "machine-profile.schema.json#/$defs/isa" }, "uniqueItems": true }
+          },
+          "required": ["model", "cores_performance", "cores_efficiency"],
+          "additionalProperties": false
+        },
+        "memory": {
+          "type": "object",
+          "properties": {
+            "total_gib": { "type": "number", "minimum": 0 },
+            "type": { "$ref": "machine-profile.schema.json#/$defs/memory_type" },
+            "configured_mts": { "type": ["integer", "null"], "minimum": 0 },
+            "measured_bandwidth_gbps": { "type": ["number", "null"], "minimum": 0 }
+          },
+          "required": ["total_gib", "type"],
+          "additionalProperties": false
+        },
+        "gpus": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vendor": { "$ref": "common.schema.json#/$defs/gpu_vendor" },
+              "model": { "$ref": "#/$defs/device_name" },
+              "vram_gib": { "type": "number", "minimum": 0 },
+              "driver": { "$ref": "common.schema.json#/$defs/version" },
+              "pcie": { "type": ["string", "null"], "pattern": "^[0-9.]+ x[0-9]+$" }
+            },
+            "required": ["vendor", "model", "vram_gib", "driver"],
+            "additionalProperties": false
+          }
+        },
+        "unified_memory": { "type": ["boolean", "null"] },
+        "storage": {
+          "type": "object",
+          "properties": {
+            "bus": { "$ref": "machine-profile.schema.json#/$defs/storage_bus" },
+            "seq_read_mbps": { "type": ["number", "null"], "minimum": 0 }
+          },
+          "required": ["bus"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["fingerprint", "class", "os", "cpu", "memory", "gpus"],
+      "additionalProperties": false
+    },
+    "engine": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/engine_id" },
+        "build": { "$ref": "common.schema.json#/$defs/version" },
+        "backend": { "$ref": "common.schema.json#/$defs/backend" },
+        "context": {
+          "description": "The context the engine was started to serve, in tokens. Absent means the row does not state it; it is never nought.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "sequences": {
+          "description": "How many sequences the engine was started to serve at once. Absent means the row does not state it.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "flags": {
+          "type": "object",
+          "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        }
+      },
+      "required": ["id", "build", "backend"],
+      "additionalProperties": false
+    },
+    "model": {
+      "description": "The file that was measured. A curated model's row names it by the model's `id` and the build's `artifact`. A row of a tier candidate, which is no model of the knowledge base and has no id anybody else knows, names it instead by `hub`, the four things a pin is written from (Fire's F18 D-F18-54; KR-FCAND-3). One or the other, never both. `sha256` is the measured file's digest either way.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/model_id" },
+        "artifact": { "$ref": "common.schema.json#/$defs/artifact_id" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "hub": {
+          "description": "A tier candidate's file on the model hub, as the candidates tier writes it (K13): the repository, the commit its files were read at, the file's path in it, and the SHA-256 the hub's large-file record publishes, which is the row's own `model.sha256` (`kb validate` refuses a row where they differ, `C01_ROW_HUB_DIGEST`) and which Fire's pin `candidate.<repo8>.<sha256>` is named after, `<repo8>` the first eight digits of the SHA-256 of the repository in lower case (Fire's F05). It names a public file and nothing of the machine or the person, so a shared row keeps it.",
+          "type": "object",
+          "properties": {
+            "repo": { "$ref": "candidate.schema.json#/properties/repo" },
+            "revision": { "$ref": "candidate.schema.json#/properties/revision" },
+            "file": { "$ref": "candidate.schema.json#/properties/builds/items/properties/file" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+          },
+          "required": ["repo", "revision", "file", "sha256"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["sha256"],
+      "oneOf": [
+        { "required": ["id", "artifact"], "not": { "required": ["hub"] } },
+        { "required": ["hub"], "not": { "anyOf": [{ "required": ["id"] }, { "required": ["artifact"] }] } }
+      ],
+      "additionalProperties": false
+    },
+    "placement": {
+      "type": "object",
+      "properties": {
+        "gpu_bytes": { "type": "integer", "minimum": 0 },
+        "cpu_bytes": { "type": "integer", "minimum": 0 },
+        "kv_bytes": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "measurements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "test": { "$ref": "#/$defs/test_kind" },
+          "tokens": { "type": "integer", "minimum": 1 },
+          "depth": { "type": "integer", "minimum": 0 },
+          "prompt_tokens": { "type": "integer", "minimum": 1 },
+          "tps": { "type": "number", "minimum": 0 },
+          "std": { "type": "number", "minimum": 0 },
+          "ms": { "type": "number", "minimum": 0 },
+          "value": { "type": "number", "minimum": 0 },
+          "engine_prompt_tokens": {
+            "description": "The prompt tokens the engine itself counted for this measurement, as its own answer states them. `tokens` and `prompt_tokens` are what the profile asked for; this is what the engine says it read. Neither is corrected by the other. Absent: the engine's answer stated no count.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "engine_completion_tokens": {
+            "description": "The tokens the engine itself counted as generated, as its own answer states them. Absent: the engine's answer stated no count.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "prompt_sizing": {
+            "description": "How the input was brought to the size the profile asked for. `estimate`: by the release's token estimator, so the asked figure is an estimate and the engine's own count is the one that was read. `engine`: by the engine's own tokeniser, so the two agree. Absent: not stated.",
+            "enum": ["estimate", "engine"]
+          },
+          "in_flight": {
+            "description": "How many other requests the same engine was serving when this one arrived. Absent: not stated; it is never nought for that reason.",
+            "type": "integer",
+            "minimum": 0
+          },
+          "queued_ms": {
+            "description": "How long the request waited before it was let through to the engine, in milliseconds. Absent: not stated.",
+            "type": "number",
+            "minimum": 0
+          },
+          "streams": {
+            "description": "With the test `tg_streams` only, and required there: how many streams were generating at once. Its `tps` is the generation of all of them together, not one stream's (Fire's F06 D-F06-112, R-F06-8).",
+            "type": "integer",
+            "minimum": 2
+          }
+        },
+        "required": ["test"],
+        "additionalProperties": false,
+        "if": { "properties": { "test": { "const": "tg_streams" } }, "required": ["test"] },
+        "then": { "required": ["streams"] },
+        "else": { "not": { "required": ["streams"] } }
+      }
+    },
+    "process": {
+      "description": "What the engine's process held once the model was loaded and proven, beside the `load` test's milliseconds. Every figure is as the operating system counted it, and `source` names the counter each came from: two rows are comparable only where their sources agree. A figure the system did not give is absent; it is never nought.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "description": "`process`: the engine's own process. `tree`: it and everything it started.",
+          "enum": ["process", "tree"]
+        },
+        "resident_bytes": {
+          "description": "Memory of the process that was in physical memory, pages backed by a file included: a model's mapped weights are in here.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "resident_peak_bytes": {
+          "description": "The highest value of `resident_bytes` the system recorded since the process started.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "private_bytes": {
+          "description": "Memory only this process held, not backed by a file and not shared: close to what an engine holds beyond its weights.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "source": {
+          "description": "Per figure, the name of the system counter it was read from.",
+          "type": "object",
+          "propertyNames": { "enum": ["resident_bytes", "resident_peak_bytes", "private_bytes"] },
+          "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._-]*$" }
+        }
+      },
+      "required": ["scope", "source"],
+      "additionalProperties": false,
+      "anyOf": [
+        { "required": ["resident_bytes"] },
+        { "required": ["resident_peak_bytes"] },
+        { "required": ["private_bytes"] }
+      ],
+      "allOf": [
+        { "if": { "required": ["resident_bytes"] }, "then": { "properties": { "source": { "required": ["resident_bytes"] } } } },
+        { "if": { "required": ["resident_peak_bytes"] }, "then": { "properties": { "source": { "required": ["resident_peak_bytes"] } } } },
+        { "if": { "required": ["private_bytes"] }, "then": { "properties": { "source": { "required": ["private_bytes"] } } } }
+      ]
+    },
+    "estimate_at_time": {
+      "type": "object",
+      "properties": {
+        "tg_d0": { "type": "number", "minimum": 0 },
+        "pp_d0": { "type": "number", "minimum": 0 },
+        "ttft_ms": {
+          "description": "The time to the first token the plan showed, in milliseconds. Absent: the plan showed none.",
+          "type": "number",
+          "minimum": 0
+        },
+        "load_ms": {
+          "description": "The load time the plan showed, in milliseconds. Absent: the plan showed none.",
+          "type": "number",
+          "minimum": 0
+        },
+        "level": { "enum": ["prior", "class", "exact", "calibrated"] },
+        "estimator_version": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "coefficients": {
+      "description": "What the row implies for the estimator's prior table (K09, D-K09-1; Fire's F18 D-F18-45): Fire's own arithmetic run backwards on the machine that measured it, and the id of the prior table's row that applied to that machine for each coefficient. The knowledge base pools rows by that id (D-K09-4) and never evaluates a prior's predicate over a row. A coefficient that cannot be stated is absent; it is never nought.",
+      "type": "object",
+      "properties": {
+        "estimator_version": {
+          "description": "The version of Fire's estimator whose arithmetic made the figures.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "pool": {
+          "description": "The memory pool the model's weights were read from.",
+          "enum": ["vram", "unified", "ram"]
+        },
+        "achieved_gbps": {
+          "description": "Gigabytes read per second during generation: the generation speed at no depth times the bytes one token reads.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "bandwidth_fraction": {
+          "description": "The same as a fraction of the fact the applying fraction row of the prior table names in `of`, on the machine measured.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "pp_reference_tps": {
+          "description": "Prompt-processing tokens per second at no depth, scaled to the `reference_params_b` of the applying `pp_reference_tps` row of the prior table.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "priors": {
+          "description": "For each coefficient stated that a row of the prior table applied to, that row's id. A coefficient with no applying row is stated without an entry.",
+          "type": "object",
+          "properties": {
+            "achieved_gbps": { "$ref": "#/$defs/prior_id" },
+            "bandwidth_fraction": { "$ref": "#/$defs/prior_id" },
+            "pp_reference_tps": { "$ref": "#/$defs/prior_id" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["estimator_version", "pool"],
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "priors": { "required": ["achieved_gbps"] } }, "required": ["priors"] }, "then": { "required": ["achieved_gbps"] } },
+        { "if": { "properties": { "priors": { "required": ["bandwidth_fraction"] } }, "required": ["priors"] }, "then": { "required": ["bandwidth_fraction"] } },
+        { "if": { "properties": { "priors": { "required": ["pp_reference_tps"] } }, "required": ["priors"] }, "then": { "required": ["pp_reference_tps"] } }
+      ]
+    },
+    "conditions": {
+      "type": "object",
+      "properties": {
+        "on_ac": {
+          "description": "Whether the machine was on mains power while the row was measured. Always stated, in one of three ways: `true`, `false`, or `null` when the machine could not tell. Not known is its own value: it is never written as `false`, and never read as `true`. A row with `false` is refused under results/rows; a row with `null` is kept and is not one a median rests on.",
+          "type": ["boolean", "null"]
+        },
+        "thermal_throttle": {
+          "description": "Whether the machine was slowing itself down for heat while the row was measured. Always stated: `true`, `false`, or `null` when the machine could not tell, which is every machine whose system does not report it. Not known is its own value: it is never written as `false`. A row with `true` is refused under results/rows; a row with `null` is kept and is not one a median rests on.",
+          "type": ["boolean", "null"]
+        },
+        "other_gpu_load_percent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "cpu_other_percent": {
+          "description": "The share of all logical processors' time, 0 to 100, that everything but the measured engine used while the row was measured. Absent means it could not be read; it is never nought for that reason.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "memory_available_gib": {
+          "description": "The memory the system called available when the measurement began, in gibibytes. Absent means it could not be read.",
+          "type": "number",
+          "minimum": 0
+        },
+        "cpu_busy_percent": {
+          "description": "The share of all logical processors' time, 0 to 100, that was not idle while the row was measured, by every program on the machine, the measured engine included. Absent means it could not be read.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "logical_processors": {
+          "description": "How many logical processors the two percentages are of.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "load_window_ms": {
+          "description": "The length of time the load figures of this row cover, in milliseconds: the window Fire sampled around the measurement. A percentage over a short window and one over a long window are not the same evidence. Absent: not stated.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "require_held": {
+          "description": "Whether the benchmark profile's `require` held while the row was measured. `false` marks a row taken on a machine the profile calls too busy: it is kept where it was measured, is not shared, replaces no prior and is no tuning's winner, so `kb validate` refuses it under results/rows. Absent: not stated.",
+          "type": "boolean"
+        },
+        "engines_beside": {
+          "description": "How many other engines were loaded while the row was measured (K07, D-K07-30; Fire's R-F-M6-8). Absent: not stated, never nought.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "knobs": {
+          "description": "Every tuning knob that was not at its base value while the row was measured, by the knob's id and its value as the tuning article writes it (R-K11-14; Fire's F06 D-F06-97, D-F06-111, R-F06-9). Drafting is one. A row with a knob here measured the engine as no plan starts it: it is never read as a plain row. Absent or empty: every knob was at its base.",
+          "type": "object",
+          "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 48 },
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        }
+      },
+      "required": ["on_ac", "thermal_throttle"],
+      "additionalProperties": false
+    },
+    "profile": { "$ref": "common.schema.json#/$defs/bench_id" }
+  },
+  "required": ["schema", "row_id", "submitted", "source", "licence", "hardware", "engine", "model", "measurements", "conditions", "profile"],
+  "additionalProperties": false,
+  "allOf": [
+    { "if": { "properties": { "source": { "const": "public" } } }, "then": { "required": ["source_url"], "properties": { "source_url": { "type": "string" } } } },
+    { "if": { "properties": { "source": { "const": "user-shared" } }, "required": ["source"] }, "then": { "properties": { "licence": { "const": "CC-BY-4.0" } } } }
+  ],
+  "$defs": {
+    "prior_id": { "type": "string", "pattern": "^prior\\.[a-z0-9]+([.-][a-z0-9]+)*$", "maxLength": 96 },
+    "device_name": { "type": "string", "minLength": 1, "maxLength": 96, "pattern": "^[A-Za-z0-9 ()@.,+/_-]+$" },
+    "test_kind": {
+      "description": "`tg_streams` is generation with several streams at once, its figure the total over the streams (Fire's F06 D-F06-112, R-F06-8): the one test that can judge serving more sequences.",
+      "enum": ["pp", "tg", "ttft", "load", "asr_rtf", "tts_rtf", "tts_ttfa_ms", "img_s", "vid_s", "emb_tps", "tg_streams"]
+    }
+  }
+}

@@ -1,0 +1,12 @@
+# The route whisper.cpp's server answers (K07, D-K07-4, D-K07-10, D-K07-11). The server is started
+# with its inference path set to the OpenAI-style one, so requests pass through unchanged. It reads
+# WAV only (its own conversion needs a program Fire does not install), so Fire converts the form's
+# `file` part to 16 kHz WAV first.
+adapter:
+  kind: passthrough
+  routes: [audio_transcriptions]
+  request_pre: [audio_to_wav_16k]
+  media_parts:
+    audio_transcriptions: { audio_to_wav_16k: file }
+  why: "The server reads WAV only, and its own conversion needs a program Fire does not install, so Fire converts the recording first."
+  one_model_per_process: true

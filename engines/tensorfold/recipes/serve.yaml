@@ -1,0 +1,143 @@
+schema: ever-fire/recipe@1
+id: engine.tensorfold/serve
+subject: engine.tensorfold
+verb: serve
+summary: Start the engine's server for the planned model folder, with the plan's context for one request at a time, on a port Fire chooses, and prove that it generates.
+
+# DECISIONS.md K-64. DERIVED: nothing of it has run. The folder is laid out by Fire from the build's pins and handed
+# over through `ref: model_folder`. Which folders the engine loads is the model entry's to say: it has one loader for
+# each family, and a build is entered only with a machine the publisher checked it on.
+#
+# NO PARAMETER READS THE PLAN'S SEQUENCES. Every stream reserves the whole context at the start, and a plan counts the
+# context once, for sequences that share it: started for two, the engine would hold twice what the plan counted. So the
+# definitions say `--parallel 1`, the article says `batching: none`, and a plan for two conversations is served one
+# request at a time (K-70). More waits for a planner that knows which of the two an engine does (K-19, request 4).
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/tensorfold/{pin.version}"
+    from: plan
+    describe: Folder holding this engine build.
+  model_dir:
+    type: ref
+    ref: model_folder
+    from: plan
+    describe: The planned build's folder, laid out by Fire.
+  model_name:
+    type: ref
+    ref: model_id
+    from: plan
+    describe: The name the engine serves the model under.
+  context:
+    type: int
+    range: { min: 256, max: 2097152 }
+    from: plan
+    fact: plan.context
+    describe: The context the plan's memory was computed for, in tokens.
+
+# The same conditions as `install`: the pinned archive has GPU code for these card generations and refuses an older
+# driver when it starts.
+variants:
+  - id: linux-x64-cuda
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].compute.cuda_cc", in: ["8.0", "8.6", "12.0", "12.1"] }
+        - { fact: "gpus[best].driver.version", ver_gte: "580" }
+        - { fact: plan.slot, eq: text }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/run-guide.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/api.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/environment.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/zig/src/server/engines.zig", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/zig/src/server/drafter.zig", read: 2026-12-13 }
+    steps:
+      - { id: register, kind: service, op: register, service: tensorfold-server }
+      - { id: start, kind: service, op: start, service: tensorfold-server }
+    verify:
+      - { id: healthy, kind: http_check, service: tensorfold-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: tensorfold-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-cuda
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].compute.cuda_cc", in: ["8.0", "8.6", "12.0", "12.1"] }
+        - { fact: "gpus[best].driver.version", ver_gte: "580" }
+        - { fact: plan.slot, eq: text }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/run-guide.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/api.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/environment.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/zig/src/server/engines.zig", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/zig/src/server/drafter.zig", read: 2026-12-13 }
+    steps:
+      - { id: register, kind: service, op: register, service: tensorfold-server-arm64 }
+      - { id: start, kind: service, op: start, service: tensorfold-server-arm64 }
+    verify:
+      - { id: healthy, kind: http_check, service: tensorfold-server-arm64, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: tensorfold-server-arm64
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: macos-arm64-metal
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: plan.slot, eq: text }
+    priority: 50
+    backend: metal
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/run-guide.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/api.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/environment.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/zig/src/server/engines.zig", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/zig/src/server/drafter.zig", read: 2026-12-13 }
+    steps:
+      - { id: register, kind: service, op: register, service: tensorfold-server-macos }
+      - { id: start, kind: service, op: start, service: tensorfold-server-macos }
+    verify:
+      - { id: healthy, kind: http_check, service: tensorfold-server-macos, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: tensorfold-server-macos
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto

@@ -1,0 +1,12 @@
+# Synthetic test fixture (not KB content): the download allowlist uses the reserved example.org domain.
+hosts:
+  - host: example.org
+    role: download
+    immutable_paths:
+      - "^/releases/download/[^/]+/[^/]+$"
+      - "^/models/[^/]+/resolve/[0-9a-f]{40}/[^/]+$"
+  - { host: objects.example.org, role: redirect, note: "release asset storage behind the download host" }
+  - { host: registry.example.org, role: registry }
+sources:
+  - { url: "https://example.org/hosts", read: 2026-11-01 }
+reviewed: 2026-11-01

@@ -1,0 +1,50 @@
+# The publisher's container images of vLLM 0.34.0, the release `engine.vllm` pins. Every value was
+# read from the registry on 2026-11-19 (the ARM one on 2026-12-13), and NOTHING WAS PULLED: a registry
+# states a manifest's digest and the size of each of its layers without handing over a layer.
+#
+# WHAT IS PINNED. Each tag (`v0.34.0`) names a list of platforms; a pin is the manifest of ONE
+# platform, so the digest names exactly the layers that machine runs:
+#   - `vllm/vllm-openai`: the tag's list is sha256:20fdb089…d1ce1 and holds x86-64 and 64-bit ARM,
+#     both pinned;
+#   - `vllm/vllm-openai-rocm`: the tag's list is sha256:3cb773d2…b7af1 and holds x86-64 only.
+# `bytes` is the sum of that manifest's layers and its configuration: what a pull downloads,
+# compressed. What the image takes on disk once unpacked is larger and is not stated by a registry.
+#
+# The project is Apache-2.0. The images also carry PyTorch and, in the first, NVIDIA's CUDA
+# libraries, in the second AMD's ROCm libraries, each under its own licence; none of them limits
+# what the result is used for. Pulled without an account: neither is gated.
+- id: vllm.0.34.0.linux-x64.cuda
+  kind: container-image
+  image: "docker.io/vllm/vllm-openai@sha256:cf5b2fdd087eb4f6d261736967cc5cde974bd22ff4df50365f8fa419b6b4c484"
+  bytes: 10036564806
+  sha256: "cf5b2fdd087eb4f6d261736967cc5cde974bd22ff4df50365f8fa419b6b4c484"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: image-digest
+  gated: false
+  note: vllm/vllm-openai:v0.34.0, the Linux x86-64 manifest, built with CUDA 13; digest and layer sizes from the registry, not pulled.
+
+- id: vllm.0.34.0.linux-arm64.cuda
+  kind: container-image
+  image: "docker.io/vllm/vllm-openai@sha256:e40eb98263fa13418dda684147d73e8ec4a2b0e056a37e955dc189cd1b11dd16"
+  bytes: 11296830568
+  sha256: "e40eb98263fa13418dda684147d73e8ec4a2b0e056a37e955dc189cd1b11dd16"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: image-digest
+  gated: false
+  note: vllm/vllm-openai:v0.34.0, the Linux 64-bit ARM manifest, built with CUDA 13; digest and layer sizes from the registry, not pulled.
+
+- id: vllm.0.34.0.linux-x64.rocm
+  kind: container-image
+  image: "docker.io/vllm/vllm-openai-rocm@sha256:2a6642bc2e5a76f42145d816031dc518258902e22ebdf2b74f71ecf78a9f5574"
+  bytes: 8984187838
+  sha256: "2a6642bc2e5a76f42145d816031dc518258902e22ebdf2b74f71ecf78a9f5574"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: image-digest
+  gated: false
+  note: vllm/vllm-openai-rocm:v0.34.0, the Linux x86-64 manifest, built on ROCm 10; digest and layer sizes from the registry, not pulled.

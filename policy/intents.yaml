@@ -1,0 +1,283 @@
+# What the five intents mean, as numbers the ranker can use. The guide `guide.intents` explains
+# each in prose; `quant_ladder` at the end of this file is the order of the quantisation labels the
+# floors below are read against, and `guide.quantisation-ladder` explains it.
+#
+# `preference` is the position on the one axis the user moves: 0 = speed above all, 1 = quality above
+# all. `weights` are the exponents of the candidate's score, a weighted geometric mean of three terms
+# that each run from 0 to 1: `quality` (how good the model is at the task), `speed` (predicted
+# generation speed) and `fidelity` (how close the chosen build is to the model at full precision).
+# The three sum to 1 in every intent. `speed_floor_tps` is the predicted generation speed, in tokens
+# per second, below which a candidate is not offered for that intent; null means no floor.
+# `min_context` is the working context, in tokens, the planner reserves before it considers
+# shrinking anything else. `quant_floors` is the lowest quantisation allowed per size class.
+#
+# The size classes are the ones a model entry declares as `size_class`: `tiny` under 5 billion
+# parameters, `small` from 5 to under 16, `medium` a dense model from 16 to 40, `large` a dense model
+# above 40, `moe` a mixture-of-experts model under 100 billion in total, `xl-moe` one of 100 billion
+# or more. Those boundaries are this project's proposal.
+#
+# Three keys of an intent rank by quality for what the model is for (K05). `quality_by_task`: the
+# candidates with a score for the workload's task come first, by the score, and one without comes
+# after every one with one and says so. `speed_cap_tps`: a candidate predicted at this speed or faster
+# counts as this fast, so above it the task's quality decides. `offload_margin`: a plan that keeps
+# part of the model in system memory beside a card stands before the best plan that runs whole on
+# the device only when its quality score is higher by this many points; `offload_never_first`: never.
+#
+# PROPOSALS, with what each rests on and where it is weak:
+#
+# - `preference`, and the split of weight between `quality` and `speed`, are first proposals and no
+#   measurement supports them. The ratio of quality to speed in each intent is unchanged from the
+#   first version of this file; the two were scaled by 0.9 to make room for the third term.
+# - `fidelity` is 0.1 everywhere. Basis: on the published 27B measurements in `sources`, every build
+#   at four bits or more is within about half a point of the unquantised model on a 70-point test,
+#   so above the floor the choice of build should move a ranking far less than the choice of model.
+#   A small fixed weight does that: it separates two builds of one model and rarely reorders two
+#   models. Weakness: what number the fidelity term reads is not settled. No build here carries a
+#   measured divergence yet, so the only per-build figure the catalogue has is bits per weight.
+# - `speed_floor_tps` of 15 and 5 are proposals: 15 tokens per second is roughly the pace of fast
+#   reading, and 5 is the slowest at which a long answer is still worth waiting for. Neither has been
+#   tested with users.
+# - `min_context` follows one rule: context is given up before a quantisation step is. 8,192 is
+#   twice the 4,096 tokens below which llama.cpp's own fitter will not shrink a context; 32,768 is
+#   where the three quality-leaning intents stop. The 16,384 of `faster` is the midpoint and nothing
+#   more. None of the three has been tested against what a working session needs.
+# - `quant_floors` follow the published measurements in `sources`. On a 27B dense model: four bits
+#   and above lose at most half a point, Q3_K_M about one, Q2_K and IQ3_XXS about three, IQ2_M five,
+#   IQ2_XXS twelve, and one-bit builds more than twenty. The same publisher reports that multi-token
+#   agreement with the unquantised model falls from about 25 per cent to under 10 between its
+#   two-bit K build and the next build down, and that tool calling breaks there. No floor therefore
+#   goes below `Q2_K`: the first version of this file allowed `IQ2_M` for `large` and `IQ2_XXS` for
+#   `xl-moe` under `smartest`, and both sit on the wrong side of that drop. Weakness: all of it was
+#   measured on one dense family by one publisher. That small models degrade faster is widely
+#   reported and not shown by these sources, which is why `tiny` and `small` never go below four
+#   bits; that a very large mixture-of-experts model tolerates fewer bits is suggested by the same
+#   publisher's task scores and not measured here.
+# - Only `smartest` ranks by quality for the task (K05, D-K05-4): its weights and floor were the
+#   first to be checked against a ranking by score. `speed_cap_tps` of 15 is the pace of fast reading
+#   above; with no cap a model ten times faster outranked one three points better even at these
+#   weights, and the smallest build of a model always beat its larger ones. On a processor most
+#   predictions sit below 15, so speed still weighs there. The margin of 3 points is the band the
+#   project's research found an engine that keeps experts in system memory had to clear to be worth
+#   its slowness (this project's research), on the benchmarks' 0 to 100 scale. Under
+#   `fastest` such a plan never comes first. None of this has been tested with users.
+#
+# Each slot but text has its own floor, cap and task (K07, D-K07-25; Fire's R-F-M6-14, D-F06-70), in
+# its own unit: tokens per second for embeddings and reranking, where more is better; seconds of
+# work per second of audio for speech, seconds per image and per clip, where less is better, so the
+# floor is the slowest figure accepted and the cap the figure at which the speed term is full.
+# PROPOSALS, all of them, the same for every intent but the floors of `fastest` and `smartest`:
+# speech keeps up with speech (a factor of one is real time; `fastest` asks four times faster), an
+# image a person waits for at the screen takes two minutes at most outside `smartest`, and the
+# embedding floors keep a store of thousands of pages indexable in minutes. Reranking, speech out,
+# images and video have no task: no benchmark every entry of theirs reports (D-K07-26).
+intents:
+  - id: fastest
+    preference: 0.0
+    weights: { quality: 0.18, speed: 0.72, fidelity: 0.1 }
+    speed_floor_tps: null
+    min_context: 8192
+    quant_floors: { tiny: Q4_K_M, small: Q4_K_M, medium: Q4_K_M, large: Q4_K_M, moe: Q4_K_M, xl-moe: Q4_K_M }
+    offload_never_first: true
+    slots:
+      embeddings: { speed_floor: 2000, speed_cap: 20000, task: retrieval }
+      rerank: { speed_floor: 2000, speed_cap: 20000 }
+      stt: { speed_floor: 0.25, speed_cap: 0.05, task: transcription }
+      tts: { speed_floor: 0.5, speed_cap: 0.1 }
+      image: { speed_floor: 30, speed_cap: 2 }
+      video: { speed_floor: 600, speed_cap: 60 }
+  - id: faster
+    preference: 0.25
+    weights: { quality: 0.315, speed: 0.585, fidelity: 0.1 }
+    speed_floor_tps: null
+    min_context: 16384
+    quant_floors: { tiny: Q4_K_M, small: Q4_K_M, medium: Q4_K_M, large: Q4_K_M, moe: Q4_K_M, xl-moe: Q4_K_M }
+    slots:
+      embeddings: { speed_floor: 500, speed_cap: 20000, task: retrieval }
+      rerank: { speed_floor: 500, speed_cap: 20000 }
+      stt: { speed_floor: 0.5, speed_cap: 0.05, task: transcription }
+      tts: { speed_floor: 1.0, speed_cap: 0.1 }
+      image: { speed_floor: 120, speed_cap: 2 }
+      video: { speed_floor: 1800, speed_cap: 60 }
+  - id: balanced
+    preference: 0.5
+    weights: { quality: 0.45, speed: 0.45, fidelity: 0.1 }
+    speed_floor_tps: null
+    min_context: 32768
+    quant_floors: { tiny: Q4_K_M, small: Q4_K_M, medium: Q4_K_M, large: Q4_K_M, moe: Q4_K_M, xl-moe: Q4_K_M }
+    slots:
+      embeddings: { speed_floor: 500, speed_cap: 20000, task: retrieval }
+      rerank: { speed_floor: 500, speed_cap: 20000 }
+      stt: { speed_floor: 0.5, speed_cap: 0.05, task: transcription }
+      tts: { speed_floor: 1.0, speed_cap: 0.1 }
+      image: { speed_floor: 120, speed_cap: 2 }
+      video: { speed_floor: 1800, speed_cap: 60 }
+  - id: smarter
+    preference: 0.75
+    weights: { quality: 0.675, speed: 0.225, fidelity: 0.1 }
+    speed_floor_tps: 15
+    min_context: 32768
+    quant_floors: { tiny: Q4_K_M, small: Q4_K_M, medium: Q4_K_M, large: Q4_K_M, moe: Q4_K_M, xl-moe: IQ3_XXS }
+    slots:
+      embeddings: { speed_floor: 500, speed_cap: 20000, task: retrieval }
+      rerank: { speed_floor: 500, speed_cap: 20000 }
+      stt: { speed_floor: 0.5, speed_cap: 0.05, task: transcription }
+      tts: { speed_floor: 1.0, speed_cap: 0.1 }
+      image: { speed_floor: 120, speed_cap: 2 }
+      video: { speed_floor: 1800, speed_cap: 60 }
+  - id: smartest
+    preference: 1.0
+    weights: { quality: 0.81, speed: 0.09, fidelity: 0.1 }
+    speed_floor_tps: 5
+    min_context: 32768
+    quant_floors: { tiny: Q4_K_M, small: Q4_K_M, medium: IQ3_XXS, large: Q2_K, moe: IQ3_XXS, xl-moe: Q2_K }
+    quality_by_task: true
+    speed_cap_tps: 15
+    offload_margin: 3
+    slots:
+      embeddings: { speed_floor: 200, speed_cap: 20000, task: retrieval }
+      rerank: { speed_floor: 200, speed_cap: 20000 }
+      stt: { speed_floor: 1.0, speed_cap: 0.05, task: transcription }
+      tts: { speed_floor: 1.0, speed_cap: 0.1 }
+      image: { speed_floor: 600, speed_cap: 2 }
+      video: { speed_floor: 3600, speed_cap: 60 }
+
+# --- The ladder ---------------------------------------------------------------------------------
+# The quantisation labels in order, best first. It is what gives a floor its meaning: a build is at
+# or above a floor when its label stands at or before the floor's label in this list. Fire's code
+# holds no such order, so without this list a floor named by label could be compared with nothing.
+#
+# The validator holds both ends to it. Every label a floor above names, and every `quant` a model
+# entry's artifact names, must stand here, or validation fails: a floor naming a label that is not
+# on the ladder would otherwise admit or refuse builds by accident, and nobody would be told.
+#
+# What the order rests on, and where it is weak:
+#
+# - Between plain labels it follows bits per weight in the engine's own table in `sources`
+#   (8.5, 6.6, 5.7, 4.9, 4.5, 4.0, 3.3, 3.2 for Q8_0, Q6_K, Q5_K_M, Q4_K_M, IQ4_XS, Q3_K_M, IQ3_XXS,
+#   Q2_K), which is also the order of the quality measurements cited above. Weakness: IQ3_XXS and
+#   Q2_K score within half a point of each other on the one test cited; the three-bit label is put
+#   first because its files are larger.
+# - A label with the prefix `UD-` is one publisher's mixed build of that type, with the tensors
+#   that matter most kept at more bits. It stands just before its plain label: on that publisher's
+#   own table in `sources` the mixed build of a label is a little larger than the standard one and
+#   diverges a little less from the unquantised model. That is the publisher measuring its own
+#   work, and no measurement of this project's supports it.
+# - `MXFP4` and `QAT-Q4_0` are builds whose weights were trained for four bits. They stand at the
+#   four-bit rung, before the plain four-bit labels, so that a four-bit floor admits them and a
+#   tie at four bits goes to the build its publisher trained. Their place relative to the five-bit
+#   labels above them is a proposal: nothing cited here compares a four-bit-trained build with a
+#   five-bit conversion.
+# - `F32`, `BF16` and `F16` are no quantisation at all: the type a folder build's weights are stored
+#   in when its configuration names no quantisation of its own (spec K17, D-K17-6; the hub counts a
+#   repository's parameters by that type). They stand first, before `Q8_0`, because every GGUF label
+#   below is a lossy copy of weights stored in one of them, and `F32` before the two 16-bit types
+#   because it holds twice the bits; an `F32` upload of a model trained in `BF16` is an upcast, and
+#   nothing cited measures the difference. `BF16` before `F16` is a proposal. Assumed, and counted by
+#   no source here: that a `BF16` folder is more often stored in its training type and an `F16` one
+#   more often converted. A GGUF file is never read as one of these three: the unverified tier
+#   offers quantised GGUF builds only (D-K13-5), and `kb validate` refuses a GGUF candidate labelled
+#   with one (C05_CANDIDATE_QUANT).
+# - `MLX-4bit` is a folder build quantised evenly: every weight at four bits, with a scale and an offset
+#   for each group of 64, so 4.5 bits a weight, and no data on which tensors matter. It stands below
+#   `Q4_K_M` because the one comparison found of the two on one model, a 35B mixture of experts, scored
+#   it lower on two tests of three (83.6 to 91.2 and 64.5 to 68.0; level within noise on the third), so
+#   a floor of `Q4_K_M` keeps it out. Its place before `IQ4_XS`, which has the same 4.5 bits, is a
+#   proposal: nothing cited compares them.
+# - Nothing under the two-bit K build is listed, so nothing under it can be named by a floor or
+#   offered by a model entry. That is the same line the floors stop at, for the same reason.
+quant_ladder:
+  - F32
+  - BF16
+  - F16
+  - Q8_0
+  - UD-Q6_K
+  - Q6_K
+  - UD-Q5_K_M
+  - Q5_K_M
+  - MXFP4
+  - QAT-Q4_0
+  - UD-Q4_K_M
+  - Q4_K_M
+  - MLX-4bit
+  - UD-IQ4_XS
+  - IQ4_XS
+  - Q3_K_M
+  - UD-IQ3_XXS
+  - IQ3_XXS
+  - UD-Q2_K_XL
+  - Q2_K
+
+sources:
+  # Bits per weight, size and raw speed per GGUF quantisation type, on one 8B model.
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/quantize/README.md", read: 2026-11-13 }
+  # One model in an even four-bit folder, in Q4_K_M, in Q8_0 and through an API: three tests.
+  - { url: "https://lilting.ch/en/articles/qwen4-35b-a3b-quantization-vs-api", read: 2026-12-13 }
+  # Divergence and test scores against quantisation size on a 27B model, and where tool calling breaks.
+  - { url: "https://unsloth.ai/docs/basics/unsloth-dynamic-2.0-ggufs", read: 2026-11-13 }
+reviewed: 2026-11-17
+
+# --- Workloads (K05, D-K05-1) ------------------------------------------------------------------
+# What the model is for. Each names the task its quality is judged on (as model entries name their
+# tasks) and the floor every plan for it keeps, whatever the intent: the larger of the intent's and
+# the workload's `min_context` is reserved, the plan serves `sequences` conversations at once on one
+# shared cache, and with `requires_tools` a model must state `capabilities.tools: true`. Exactly one
+# is the default, used when the person names none.
+#
+# PROPOSALS: `coding` and `agent` keep a working window of 64 Ki tokens shared by two sequences (one
+# for the tool loop, one for a side task or a second client) and need tool calling, after this
+# project's research into a working agent setup, which found that window enough and twice it no
+# better. `agent` is judged on `chat`: no tool-use benchmark is reported in
+# comparable settings for eight or more entries (K02, D-K02-9), and GPQA Diamond stands in. `chat`
+# states no floor of its own, so it keeps each intent's. None has been tested with users.
+#
+# `title` and `summary` are what a person reads to choose one (K05, D-K05-9): plain words, and no
+# figure, because a view shows the figures of the fields above beside them.
+workloads:
+  - id: chat
+    title: Chat and everyday help
+    summary: Talking with an assistant to answer questions, write and explain things, one conversation at a time.
+    task: chat
+    default: true
+  - id: coding
+    title: Coding
+    summary: Writing, reading and fixing code with an assistant that calls tools and keeps long files in view.
+    task: coding
+    min_context: 65536
+    sequences: 2
+    requires_tools: true
+  - id: agent
+    title: Agents and automation
+    summary: An assistant that carries out tasks on its own, calling tools step by step, with room for long work.
+    task: chat
+    min_context: 65536
+    sequences: 2
+    requires_tools: true
+
+# --- How a quality score is read (K05, D-K05-2) -----------------------------------------------
+# `metrics`: the one benchmark a task's scores are compared on (K02, D-K02-9); a row on another
+# metric is not compared. `basis_factors`: what a score is taken at, by who measured it. A score one
+# publisher measured of another's model is taken at 0.95: on these 0 to 100 scales that moves it by
+# about four points, enough to give a near tie to the publisher's own figure and not enough to reverse
+# models far apart, which a rule "below every publisher's score" would (it would put a 2B model's own
+# 51.6 above a 117B model's 82.7 measured by another publisher). Proposal. `retention_metrics`: the
+# build rows whose value is the share of the model's score its build keeps.
+quality:
+  metrics:
+    chat: gpqa_diamond
+    coding: livecodebench_v6
+    # Embeddings: the mean over the tasks of the publisher's multilingual benchmark, which every
+    # embedding entry's card reports. Speech to text: the word error rate on LibriSpeech test-clean,
+    # an error rate, scored as 100 less it (K07, D-K07-26).
+    retrieval: mteb_multilingual_mean
+    transcription: librispeech_test_clean_wer
+  # Whether a higher figure is better, per metric: every score Fire reads is higher-is-better.
+  metric_kinds:
+    gpqa_diamond: higher
+    livecodebench_v6: higher
+    mteb_multilingual_mean: higher
+    librispeech_test_clean_wer: complement_of_100
+  basis_factors:
+    publisher: 1.0
+    measured: 1.0
+    third_party: 0.95
+  retention_metrics: [published_score_retention]

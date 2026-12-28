@@ -1,0 +1,2 @@
+# Synthetic test fixture: an engine whose buffer term rounds a sliding cache and states no cells beyond its windows. Overlay on valid/base; not KB content.
+codes: [C01_FRONTMATTER_SCHEMA]

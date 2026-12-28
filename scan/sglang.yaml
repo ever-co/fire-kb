@@ -1,0 +1,23 @@
+# An SGLang a person installed with pip for their own user: its program `sglang` in the user scheme's scripts
+# folder, `~/.local/bin` (Python's sysconfig and site docs). Read only. Its server starts at port 30000.
+# The route asked is /model_info. A server with a key answers it with 401, and that counts as running: any answer
+# below 500 does. /health needs no key, and at this release it has the engine generate a token and takes a second
+# or more, where two seconds are all a server is given.
+# Linux only, as the engine here. An install in an environment of its own, the publisher's first way, stands
+# wherever the person made it, and one in a container has no path: neither is found.
+id: scan.sglang
+tool: SGLang
+kind: engine-install
+paths:
+  - { os: linux, path: "~/.local/bin/sglang" }
+layout: plain-files
+liveness: { port: 30000, method: GET, path: /model_info }
+sources:
+  - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/pyproject.toml", read: 2026-12-13 }
+  - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/docs/docs/get-started/install.mdx", read: 2026-12-13 }
+  - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/arg_groups/fields/serving.py", read: 2026-12-13 }
+  - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/entrypoints/http_server.py", read: 2026-12-13 }
+  - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/utils/auth.py", read: 2026-12-13 }
+  - { url: "https://docs.python.org/3/library/sysconfig.html", read: 2026-12-13 }
+  - { url: "https://docs.python.org/3/library/site.html", read: 2026-12-13 }
+reviewed: 2026-12-13

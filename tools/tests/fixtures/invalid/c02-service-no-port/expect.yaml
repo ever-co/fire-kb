@@ -1,0 +1,2 @@
+# Synthetic test fixture: a managed service that is never told the port Fire chose. Overlay on valid/base; not KB content.
+codes: [C02_SERVICE_REF]

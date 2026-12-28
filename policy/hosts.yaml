@@ -1,0 +1,120 @@
+# The only hosts an artifact pin may name, and the URL path forms each accepts as an immutable
+# revision. This list becomes the manifest's `hosts` list: Fire refuses a download whose URL names a
+# host that is not here with role `download`, and refuses a redirect that leaves the list entirely.
+#
+# A `download` host is one a pin's `urls` may name. Its `immutable_paths` are anchored expressions
+# over the URL path, and a path that matches none of them is rejected (`C06_MUTABLE_URL`), so the
+# shape of the path is what makes the pin immutable, not the author's promise. Both forms used here
+# name a revision that cannot be moved: a release asset under a fixed tag, and a hub file under a
+# full 40-character commit id. A branch name, a `latest` segment and a query string are all excluded
+# by the patterns or by the validator.
+#
+# A `redirect` host is never named by a pin; it is only reachable because a download host sent Fire
+# there. The two file hosts both serve the bytes from a separate storage domain, so a list holding
+# only the two download hosts would fail every download.
+#
+# Adding a host here needs TWO REVIEWERS (CONTRIBUTING.md). That rule is the whole point
+# of the file: a host added here can serve bytes to every Fire installation that trusts this bundle.
+hosts:
+  - host: github.com
+    role: download
+    immutable_paths:
+      - "^/[A-Za-z0-9][-A-Za-z0-9._]*/[A-Za-z0-9][-A-Za-z0-9._]*/releases/download/[A-Za-z0-9][-A-Za-z0-9._]*/[A-Za-z0-9][-A-Za-z0-9._+]*$"
+    note: >-
+      Release assets only, under a fixed tag. The source archives under /archive/ and every other
+      path are excluded on purpose: only a release asset has a digest published per file.
+
+  - host: release-assets.githubusercontent.com
+    role: redirect
+    note: >-
+      Where a release asset download is redirected. The target carries a signed, short-lived query
+      string, which is why it can never be a pin URL: only the github.com form is immutable.
+
+  - host: huggingface.co
+    role: download
+    immutable_paths:
+      - "^/[A-Za-z0-9][-A-Za-z0-9._]*/[A-Za-z0-9][-A-Za-z0-9._]*/resolve/[0-9a-f]{40}/[A-Za-z0-9][-A-Za-z0-9._/]*$"
+    note: >-
+      One file of one model repository at a full commit id. A branch or tag name in that position is
+      rejected by the pattern, so a repository owner cannot change what a pin resolves to.
+
+  # The file hosts below are published by the hub as the domains a download is redirected to. They
+  # are listed as `redirect` so a pin can never name one directly: those URLs expire.
+  - host: cdn-lfs.hf.co
+    role: redirect
+  - host: cdn-lfs-us-1.hf.co
+    role: redirect
+  - host: cdn-lfs-eu-1.hf.co
+    role: redirect
+  - host: transfer.xethub.hf.co
+    role: redirect
+  - host: transfer.xethub-eu.hf.co
+    role: redirect
+  - host: aws.cdn.hf.co
+    role: redirect
+  - host: us.aws.cdn.hf.co
+    role: redirect
+  - host: us-east-1.aws.cdn.hf.co
+    role: redirect
+  - host: us-west-2.aws.cdn.hf.co
+    role: redirect
+  - host: eu-west-3.aws.cdn.hf.co
+    role: redirect
+  - host: ap-southeast-1.aws.cdn.hf.co
+    role: redirect
+  - host: us.gcp.cdn.hf.co
+    role: redirect
+  - host: us-east1.us.gcp.cdn.hf.co
+    role: redirect
+  - host: us-central1.us.gcp.cdn.hf.co
+    role: redirect
+  - host: us-west4.us.gcp.cdn.hf.co
+    role: redirect
+  - host: europe-west4.us.gcp.cdn.hf.co
+    role: redirect
+  - host: asia-southeast1.us.gcp.cdn.hf.co
+    role: redirect
+
+  # Microsoft's download host for the Visual C++ redistributable (specs/K06-m4-workloads-serve
+  # D-K06-4). Asked directly, a versioned address answers with the file itself, no redirect.
+  - host: download.visualstudio.microsoft.com
+    role: download
+    immutable_paths:
+      - "^/download/pr/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9A-F]{64}/[A-Za-z0-9][-A-Za-z0-9._]*$"
+    note: >-
+      A file under a release id and its own SHA-256, the form Microsoft's permalinks resolve to: the
+      digest in the path names one file. The permalinks move and are never a pin.
+
+# Container registries (specs/K12-mainstream-engines D-K12-11). A `registry` host is one an image
+# pin's `image` may name, and only by digest: the pin's SHA-256 is the image manifest's, so the
+# registry chooses nothing about what is run, and a runtime that holds another digest after the pull
+# is refused by Fire. Fire pulls an image only on a machine that already has a container runtime, and
+# only for a recipe that says so. Where the bytes of the layers come from is the runtime's business
+# and the registry's: they are checked against the manifest, which is checked against the pin.
+  - host: docker.io
+    role: registry
+    note: >-
+      Docker Hub, by digest only. The first image pinned from it is the publisher's own image of
+      vLLM, which that project publishes nowhere else.
+  - host: ghcr.io
+    role: registry
+    note: >-
+      GitHub's container registry, by digest only. The first images pinned from it are the
+      publishers' own images of the embedding server and of the transcription server.
+
+# The hub's own published list also carries two object-storage domains outside its own namespace and
+# two protocol endpoints used by its transfer client. Neither is on the path a plain HTTPS download
+# takes, so neither is listed: a redirect to object storage would be a change worth a review.
+sources:
+  - { url: "https://huggingface.co/.well-known/meta.json", read: 2026-11-13 }
+  - { url: "https://huggingface.co/docs/hub/models-downloading", read: 2026-11-13 }
+  - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-13 }
+  - { url: "https://github.com/ggml-org/llama.cpp/releases/download/b12287/llama-b12287-bin-win-cpu-x64.zip", read: 2026-11-13 }
+  - { url: "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf", read: 2026-11-13 }
+  - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+  - { url: "https://aka.ms/vc14/vc_redist.x64.exe", read: 2026-11-16 }
+  - { url: "https://docs.docker.com/reference/cli/docker/image/pull/", read: 2026-11-19 }
+  - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docs/getting_started/installation/gpu.cuda.inc.md", read: 2026-11-19 }
+  - { url: "https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry", read: 2026-11-19 }
+  - { url: "https://github.com/huggingface/text-embeddings-inference/blob/v1.9.4/README.md", read: 2026-11-19 }
+reviewed: 2026-11-19

@@ -1,0 +1,20 @@
+# Synthetic test fixture (not KB content): a driver's check whose failed step names the same driver's update recipe.
+schema: ever-fire/recipe@1
+id: driver.other.linux/verify
+subject: driver.other.linux
+verb: verify
+summary: Read whether the example driver is present.
+variants:
+  - id: any
+    when: { fact: os.distro, in: [ubuntu, debian] }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from: [{ url: "https://example.org/driver/packages", read: 2026-11-01 }]
+    steps:
+      - { id: present, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.version", ver_gte: "1.2" } }
+    on_failure:
+      present:
+        - { alt: change-driver, do: switch_variant, to: driver.other.linux/update }
+        - { alt: stop, do: abort }
+    rollback: auto

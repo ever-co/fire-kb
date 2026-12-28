@@ -1,0 +1,86 @@
+schema: ever-fire/recipe@1
+id: engine.faster-whisper-server/install
+subject: engine.faster-whisper-server
+verb: install
+summary: Pull the publisher's pinned container image of the transcription server into the container runtime this machine already has, then prove the image runs.
+
+# A CONTAINER, AND ONLY WHERE A RUNTIME ALREADY IS (specs/K12-mainstream-engines
+# D-K12-3). The server is a Python program; its publisher's other way to install it is a Python
+# environment, which is not written (K12 section 4). Fire installs no container runtime: each
+# variant asks that one is installed and that Fire itself is not inside a container.
+#
+# TWO VARIANTS. The NVIDIA image for a card of compute capability 7.5 or higher with a driver that
+# supports CUDA 12.9: the image's build file takes that release as its base unless told otherwise,
+# and the tag does not say it was told otherwise. That bound is read from the build file and not
+# from the image. The processor image for every other machine, offered below the NVIDIA one.
+#
+# WHAT A VARIANT CANNOT ASK: whether the runtime can give a container the cards (`R-K12-9`).
+#
+# WHAT IS CHANGED, AND WHERE. The image is stored by the container runtime, outside Fire's folder:
+# class S2. Undo removes the image.
+#
+# WHAT VERIFICATION PROVES. The image has no fixed start program, only a default command, which
+# would start the server and never end. The check replaces it with the web server's own version
+# question, which loads the program from the image's environment and ends. The NVIDIA run is given
+# the cards, so a runtime that cannot give them fails here. Nothing is proved about a model.
+variants:
+  - id: linux-x64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.9" }
+    priority: 60
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://ghcr.io/v2/speaches-ai/speaches/manifests/0.8.3-cuda", read: 2026-11-19 }
+        - { url: "https://github.com/speaches-ai/speaches/blob/v0.8.3/README.md", read: 2026-11-19 }
+        - { url: "https://github.com/speaches-ai/speaches/blob/v0.8.3/Dockerfile", read: 2026-11-19 }
+    steps:
+      - { id: get-image, kind: fetch, artifact: faster-whisper-server.0.8.3.linux-x64.cuda }
+    verify:
+      - id: image-runs
+        kind: container
+        image: faster-whisper-server.0.8.3.linux-x64.cuda
+        run: { args: ["uvicorn", "--version"], gpus: all, remove: true }
+        expect: { exit: 0 }
+    on_failure:
+      image-runs:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-cpu-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://ghcr.io/v2/speaches-ai/speaches/manifests/0.8.3-cpu", read: 2026-11-19 }
+        - { url: "https://github.com/speaches-ai/speaches/blob/v0.8.3/README.md", read: 2026-11-19 }
+        - { url: "https://github.com/speaches-ai/speaches/blob/v0.8.3/Dockerfile", read: 2026-11-19 }
+    steps:
+      - { id: get-image, kind: fetch, artifact: faster-whisper-server.0.8.3.linux-x64.cpu }
+    verify:
+      - id: image-runs
+        kind: container
+        image: faster-whisper-server.0.8.3.linux-x64.cpu
+        run: { args: ["uvicorn", "--version"], gpus: none, remove: true }
+        expect: { exit: 0 }
+    on_failure:
+      image-runs:
+        - { alt: stop, do: abort }
+    rollback: auto

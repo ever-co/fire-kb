@@ -1,0 +1,19 @@
+# A TensorFold a person installed on a Mac with Homebrew, the publisher's own way there: its formula links the
+# program as `tensorfold` and `tensorfold-native`, and Homebrew's prefix on Apple silicon is `/opt/homebrew`. Read
+# only. Its server listens at port 8080 of the loopback address and answers GET /health without a key.
+# On Linux the publisher gives an archive, unpacked wherever the person stood, so no path is stated. 8080 is the
+# default of other servers too: the address is asked only where the program was found.
+id: scan.tensorfold
+tool: TensorFold
+kind: engine-install
+paths:
+  - { os: macos, path: "/opt/homebrew/bin/tensorfold" }
+layout: plain-files
+liveness: { port: 8080, method: GET, path: /health }
+sources:
+  - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/README.md", read: 2026-12-13 }
+  - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/run-guide.md", read: 2026-12-13 }
+  - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/api.md", read: 2026-12-13 }
+  - { url: "https://github.com/ashhart/homebrew-tensorfold/blob/c3e9147ad7cb72c24df7bab7e4582c9f0596ac51/Formula/tensorfold.rb", read: 2026-12-13 }
+  - { url: "https://docs.brew.sh/Installation", read: 2026-12-13 }
+reviewed: 2026-12-13

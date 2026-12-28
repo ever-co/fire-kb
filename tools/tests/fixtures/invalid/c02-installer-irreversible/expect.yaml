@@ -1,0 +1,2 @@
+# Synthetic test fixture: an installer nothing can undo, which the recipe calls reversible. Overlay on valid/base; not KB content.
+codes: [C02_INSTALLER_IRREVERSIBLE]

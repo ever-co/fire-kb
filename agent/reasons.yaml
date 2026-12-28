@@ -1,0 +1,28 @@
+# The fixed set of reasons Fire gives when it declines, pauses or asks for a restart. A reason is
+# chosen by id by the brain's `none_fits` action, by a `reboot` step and by a declined plan, so the
+# user always reads a sentence written here rather than a model's improvisation.
+reasons:
+  - { id: reason.no-engine-for-this-machine, text: "No engine in this knowledge base supports this combination of operating system, processor and graphics hardware." }
+  - { id: reason.no-model-fits, text: "No model of this kind fits in the memory this machine can give it, even at the lowest quantisation allowed for the chosen intent." }
+  - { id: reason.below-speed-floor, text: "Every model that fits is predicted to answer more slowly than this intent allows." }
+  - { id: reason.disk-too-small, text: "The volume that holds the models has too little free space for this download and the files it unpacks to." }
+  - { id: reason.backend-blocked, text: "The graphics backend this engine needs is blocked on this machine, and no other backend is available for it." }
+  - { id: reason.driver-too-old, text: "The installed graphics driver is older than this backend requires. Updating it is a separate step that asks first." }
+  - { id: reason.driver-change-declined, text: "A driver update would be needed and driver changes were declined for this machine." }
+  - { id: reason.restart-needed, text: "The driver was installed but cannot be used until the machine restarts." }
+  - { id: reason.restart-for-kernel-module, text: "New graphics libraries are in place while the previously loaded kernel module is still running. A restart resolves it; reinstalling does not." }
+  - { id: reason.licence-not-accepted, text: "This model's licence has to be accepted before its files may be downloaded, and it was not accepted." }
+  - { id: reason.restricted-licence-commercial, text: "This model's licence excludes commercial use, and this machine was marked as commercial." }
+  - { id: reason.offline, text: "This machine has no network connection, so nothing can be downloaded." }
+  - { id: reason.metered-network, text: "The only connection is metered and the download is larger than the limit agreed for metered links." }
+  - { id: reason.on-battery, text: "The machine is running on battery, where speed is capped and a measurement would mislead the tuning." }
+  - { id: reason.thermal-throttling, text: "The machine is thermally throttled, so a measurement taken now would understate what it can do." }
+  - { id: reason.brain-unavailable, text: "The chosen brain is unreachable or out of budget. The run is paused and can continue with another brain or later." }
+  - { id: reason.too-many-failed-steps, text: "Too many steps failed in this run. Fire stopped rather than continuing to guess." }
+  - { id: reason.slot-not-practical-here, text: "This kind of model is not practical on this class of machine: the time per result would be far beyond what the plan promises." }
+  - { id: reason.probe-incomplete, text: "A fact this decision depends on could not be read from this machine, so the decision was not taken on a guess." }
+  - { id: reason.unsupported-platform, text: "This operating system and processor combination has no supported path in this knowledge base yet." }
+  - { id: reason.user-cancelled, text: "The plan was cancelled before anything was installed." }
+  - { id: reason.vc-runtime-system-wide, text: "The engine loads the Visual C++ runtime from the system folder, and Microsoft publishes it only as an installer for the whole machine, which needs an administrator." }
+  - { id: reason.vulkan-loader-system-package, text: "The engine's Vulkan build loads the system's Vulkan loader, which only the distribution's package manager installs, and that needs an administrator." }
+reviewed: 2026-11-16

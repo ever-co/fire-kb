@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/article-result.schema.json",
+  "title": "Measured result frontmatter (results/summaries/<class>/<engine>/<model>.md)",
+  "description": "A generated summary of the raw rows for one class × engine × model artifact (design §4.10). Authors never edit these.",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "pattern": "^result\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "type": { "const": "result" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "brief": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "applies_to": { "$ref": "predicate.schema.json" },
+    "slots": { "$ref": "common.schema.json#/$defs/slots" },
+    "status": { "$ref": "common.schema.json#/$defs/status" },
+    "superseded_by": { "anyOf": [{ "$ref": "common.schema.json#/$defs/article_id" }, { "type": "null" }] },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" },
+
+    "class": { "$ref": "common.schema.json#/$defs/hardware_class" },
+    "engine": { "$ref": "common.schema.json#/$defs/engine_id" },
+    "model_artifact": { "$ref": "common.schema.json#/$defs/artifact_id" },
+    "rows": {
+      "type": "object",
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "verified": { "type": "integer", "minimum": 0 },
+        "user_shared": { "type": "integer", "minimum": 0 },
+        "public": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["total", "verified", "user_shared", "public"],
+      "additionalProperties": false
+    },
+    "engine_builds": {
+      "type": "object",
+      "properties": {
+        "from": { "anyOf": [{ "$ref": "common.schema.json#/$defs/version" }, { "type": "null" }] },
+        "to": { "anyOf": [{ "$ref": "common.schema.json#/$defs/version" }, { "type": "null" }] }
+      },
+      "required": ["from", "to"],
+      "additionalProperties": false
+    },
+    "tg_tps_d0": { "$ref": "#/$defs/spread" },
+    "pp_tps_512": { "$ref": "#/$defs/spread" },
+    "generated": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "type", "title", "brief", "sources", "reviewed", "class", "engine", "model_artifact", "rows", "engine_builds", "generated"],
+  "additionalProperties": false,
+  "$defs": {
+    "spread": {
+      "type": "object",
+      "properties": {
+        "median": { "type": ["number", "null"] },
+        "p10": { "type": ["number", "null"] },
+        "p90": { "type": ["number", "null"] }
+      },
+      "required": ["median", "p10", "p90"],
+      "additionalProperties": false
+    }
+  }
+}

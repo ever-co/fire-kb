@@ -1,0 +1,41 @@
+# The fixed inputs of the benchmarks and proofs of the other slots (K07, D-K07-29, D-K07-36; Fire's
+# R-F-M6-7, R-F-M6-17). Shipped in the bundle as files, each hashed here; a recording states its
+# length and rate, an image its size. In WAV, which Fire converts (not AAC, M4A or Opus: Fire's
+# Q-F11-12).
+#
+# The recording is made by this project: its own two-part text, 11 seconds of English, 16 kHz, one
+# channel, 16-bit, read by a synthetic voice and by no person (K07 D-K07-36 has the text and how it
+# was made). The cut is its first three seconds, one whole sentence: a one-second cut may decode to
+# no text, and the proof asks for text. The image is drawn by this project.
+- id: bench-input.speech-en
+  kind: bench-input
+  kb_file: bench/clips/speech-en.wav
+  bytes: 352044
+  sha256: "faaa95053e88aaead247659b606ca0cb48e1d591934a7ed2d073c29d76cb4eef"
+  licence: Apache-2.0
+  supply_chain: hashed-archive
+  format: wav
+  media: { seconds: 11, sample_rate: 16000 }
+  note: A text of this project, read by a synthetic voice; NOTICE names the synthesiser.
+
+- id: bench-input.speech-en-3s
+  kind: bench-input
+  kb_file: bench/clips/speech-en-3s.wav
+  bytes: 96044
+  sha256: "ffd9168b09c83013fcd39568b99f262966d82847c446766b5492c66a814156c2"
+  licence: Apache-2.0
+  supply_chain: hashed-archive
+  format: wav
+  media: { seconds: 3, sample_rate: 16000 }
+  note: The first three seconds of bench-input.speech-en, one whole sentence.
+
+- id: bench-input.image-512
+  kind: bench-input
+  kb_file: bench/clips/image-512.png
+  bytes: 2410
+  sha256: "adccb059d7517f9053b6bdcd6046fec466836372c16b33a65f8822841b7dc1bd"
+  licence: Apache-2.0
+  supply_chain: hashed-archive
+  format: png
+  media: { width: 512, height: 512 }
+  note: A red square and a blue disc on white, drawn by this project for the image-edit route.

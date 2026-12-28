@@ -1,0 +1,2 @@
+# Synthetic test fixture: a recipe that carries a URL. Overlay on valid/base; not KB content.
+codes: [C02_URL_IN_RECIPE]

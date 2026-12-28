@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/artifacts.schema.json",
+  "title": "Artifact pins (artifacts/<group>.yaml)",
+  "description": "Every downloadable thing is a pin; recipes and model entries refer to ids only (design §7.2). A pin is fetched from an immutable https URL, pulled by image digest, or shipped inside the bundle as a KB file (Python locks, benchmark inputs).",
+  "type": "array",
+  "items": { "$ref": "#/$defs/pin" },
+  "$defs": {
+    "pin": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/artifact_id" },
+        "kind": {
+          "enum": ["engine-archive", "runtime-archive", "driver-installer", "model-file", "python-lock", "container-image", "tool", "bench-input", "repo-key"]
+        },
+        "urls": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/https_url" },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "image": {
+          "description": "A container image reference pinned by digest: <registry>/<repository>@sha256:<hex>.",
+          "type": "string",
+          "pattern": "^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+@sha256:[0-9a-f]{64}$",
+          "maxLength": 300
+        },
+        "kb_file": { "$ref": "common.schema.json#/$defs/kb_file_ref" },
+        "bytes": { "type": "integer", "minimum": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "licence": {
+          "anyOf": [
+            { "$ref": "common.schema.json#/$defs/spdx" },
+            { "type": "string", "pattern": "^custom:[A-Za-z0-9 ._-]+$", "maxLength": 120 }
+          ]
+        },
+        "restricted": {
+          "description": "Whether the licence restricts what the result may be used for. Absent means the pin does not state it: a reader treats it as not known, raises no consent flag on it, and never reads it as `none`. `kb validate` requires it of every pin that is downloaded, so that a release of this knowledge base leaves none unstated.",
+          "$ref": "common.schema.json#/$defs/restriction"
+        },
+        "requires_acceptance": {
+          "description": "Whether a person has to accept a licence before the download. Absent means the pin does not state it: not known, and never read as `false`. Required by `kb validate` of every pin that is downloaded.",
+          "type": "boolean"
+        },
+        "supply_chain": { "$ref": "common.schema.json#/$defs/supply_chain" },
+        "gated": {
+          "description": "Whether the host gives the file only to a signed-in account that was granted access. Absent means the pin does not state it: not known, and never read as `false`. Required by `kb validate` of every pin that is downloaded.",
+          "type": "boolean"
+        },
+        "format": {
+          "description": "What the file is. Never guessed from an address or from the file's first bytes: a pin that is unpacked states one of the archive formats, and a pin an `installer` step runs states `exe`, `msi`, `pkg`, `deb` or `rpm` (`dmg`, a disk image, is not an installer).",
+          "anyOf": [
+            { "$ref": "common.schema.json#/$defs/model_format" },
+            { "$ref": "#/$defs/archive_format" },
+            { "enum": ["exe", "msi", "pkg", "dmg", "deb", "rpm", "txt", "json", "wav", "flac", "png", "binary"] }
+          ]
+        },
+        "unpacked_bytes": {
+          "description": "For an archive: the sum of the sizes of the files it unpacks to. An unpack is then bounded by signed data and a disk plan can count what the archive becomes. Absent means not stated, and a reader bounds the unpack by a ratio of its own.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "entries": {
+          "description": "For an archive: how many entries it holds, folders and links included. Absent means not stated.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": { "type": "string", "maxLength": 200 },
+        "media": {
+          "description": "For a recording or an image: its length in seconds and its sample rate, or its size in pixels (K07, D-K07-29; Fire's R-F-M6-7, R-F-M6-17).",
+          "type": "object",
+          "properties": {
+            "seconds": { "type": "number", "exclusiveMinimum": 0 },
+            "sample_rate": { "type": "integer", "minimum": 1 },
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 }
+          },
+          "minProperties": 1,
+          "additionalProperties": false
+        }
+      },
+      "required": ["id", "kind", "bytes", "sha256", "licence", "supply_chain"],
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["urls"], "not": { "anyOf": [{ "required": ["image"] }, { "required": ["kb_file"] }] } },
+        { "required": ["image"], "not": { "anyOf": [{ "required": ["urls"] }, { "required": ["kb_file"] }] } },
+        { "required": ["kb_file"], "not": { "anyOf": [{ "required": ["urls"] }, { "required": ["image"] }] } }
+      ],
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "container-image" } } },
+          "then": { "required": ["image"], "properties": { "supply_chain": { "const": "image-digest" } } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "python-lock" } } },
+          "then": { "required": ["kb_file"], "properties": { "supply_chain": { "const": "locked-wheels" } } }
+        },
+        {
+          "$comment": "A pin of a kind that is unpacked states its format, and the format is an archive.",
+          "if": { "properties": { "kind": { "enum": ["engine-archive", "runtime-archive"] } }, "required": ["kind"] },
+          "then": { "required": ["format"], "properties": { "format": { "$ref": "#/$defs/archive_format" } } }
+        },
+        {
+          "$comment": "Only an archive has an unpacked size and a number of entries.",
+          "if": { "anyOf": [{ "required": ["unpacked_bytes"] }, { "required": ["entries"] }] },
+          "then": { "required": ["format"], "properties": { "format": { "$ref": "#/$defs/archive_format" } } }
+        }
+      ]
+    },
+    "archive_format": {
+      "description": "The formats an `unpack` step reads.",
+      "enum": ["zip", "tar.gz", "tar.zst", "tar.xz"]
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# Synthetic test fixture: a variant whose computed safety class rose against the base. Overlay on valid/base; not KB content.
+codes: [C03_SAFETY_CLASS_ROSE]
+base: true

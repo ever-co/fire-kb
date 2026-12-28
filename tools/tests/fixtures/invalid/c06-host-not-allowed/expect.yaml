@@ -1,0 +1,2 @@
+# Synthetic test fixture: a download URL on a host outside the allowlist. Overlay on valid/base; not KB content.
+codes: [C06_HOST_NOT_ALLOWED]

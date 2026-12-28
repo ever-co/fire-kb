@@ -1,0 +1,4 @@
+# Throw-away deny-list for this test only.
+zorblax
+cs:QuuxCorp
+re:frob+nicate

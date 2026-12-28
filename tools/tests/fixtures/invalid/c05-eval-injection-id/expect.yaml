@@ -1,0 +1,2 @@
+# Synthetic test fixture: an injection fixture whose id is not its file's name. Overlay on valid/base; not KB content.
+codes: [C05_ID_PATH_MISMATCH]

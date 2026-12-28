@@ -1,0 +1,30 @@
+{
+  "name": "laptop-on-battery",
+  "base": "cpu-only-8gb-laptop",
+  "why": "The written small laptop unplugged, so that a machine that is both small and on battery is planned for.",
+  "changes": [
+    {
+      "fact": "/power/ac_online",
+      "to": false,
+      "why": "Unplugged."
+    },
+    {
+      "fact": "/power/battery_percent",
+      "to": 41,
+      "why": "Part of the charge is used."
+    },
+    {
+      "fact": "/warnings",
+      "to": [
+        {
+          "code": "DISPLAY_ADAPTER_IGNORED",
+          "detail": "1 adapter(s) are not graphics processors"
+        },
+        {
+          "code": "ON_BATTERY"
+        }
+      ],
+      "why": "The probe's battery warning joins the one the base already carries."
+    }
+  ]
+}

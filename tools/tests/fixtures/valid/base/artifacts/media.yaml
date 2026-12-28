@@ -1,0 +1,92 @@
+# Synthetic test fixture (not KB content): invented pins on the reserved example.org domain.
+- id: media.engine.linux-x64
+  kind: engine-archive
+  urls: ["https://example.org/releases/download/m10/media-linux-x64.tar.gz"]
+  bytes: 1048576
+  sha256: "4444444444444444444444444444444444444444444444444444444444444444"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: tar.gz
+
+- id: media-embed.gguf
+  kind: model-file
+  urls: ["https://example.org/models/media/resolve/0123456789abcdef0123456789abcdef01234567/embed.gguf"]
+  bytes: 600000000
+  sha256: "5555555555555555555555555555555555555555555555555555555555555555"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: gguf
+
+- id: media-stt.bin
+  kind: model-file
+  urls: ["https://example.org/models/media/resolve/0123456789abcdef0123456789abcdef01234567/stt.bin"]
+  bytes: 150000000
+  sha256: "6666666666666666666666666666666666666666666666666666666666666666"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: ggml
+
+- id: media-image.gguf
+  kind: model-file
+  urls: ["https://example.org/models/media/resolve/0123456789abcdef0123456789abcdef01234567/image.gguf"]
+  bytes: 2000000000
+  sha256: "7777777777777777777777777777777777777777777777777777777777777777"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: gguf
+
+- id: media-image.vae
+  kind: model-file
+  urls: ["https://example.org/models/media/resolve/0123456789abcdef0123456789abcdef01234567/vae.safetensors"]
+  bytes: 300000000
+  sha256: "8888888888888888888888888888888888888888888888888888888888888888"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: safetensors
+
+- id: media-video.gguf
+  kind: model-file
+  urls: ["https://example.org/models/media/resolve/0123456789abcdef0123456789abcdef01234567/video.gguf"]
+  bytes: 3000000000
+  sha256: "9999999999999999999999999999999999999999999999999999999999999999"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: gguf
+
+- id: bench-input.speech
+  kind: bench-input
+  kb_file: bench/clips/speech.wav
+  bytes: 3244
+  sha256: "2976da01e205a110c9fa41d47659e238a5c6d3c3f3137582f2949853faa201dd"
+  licence: Apache-2.0
+  supply_chain: hashed-archive
+  format: wav
+  media: { seconds: 0.1, sample_rate: 16000 }
+
+- id: bench-input.square
+  kind: bench-input
+  kb_file: bench/clips/square.png
+  bytes: 71
+  sha256: "8af0ba0b856d17c9ff063bd6bda1bbbf30203411d47f84f72cc998b10af11325"
+  licence: Apache-2.0
+  supply_chain: hashed-archive
+  format: png
+  media: { width: 4, height: 4 }

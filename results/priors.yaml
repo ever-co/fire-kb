@@ -1,0 +1,1878 @@
+# The speed estimator's prior table: the coefficients it reads before anything is installed on a
+# machine, when no measurement of that machine exists yet. Fire's code holds none of these numbers.
+# The list below compiles into `index/results.json` `priors`, unchanged and in this order.
+#
+# EVERY FIGURE HERE IS A PROPOSAL. Each was derived by this project on 2026-11-13, 2026-11-15,
+# 2026-11-19, 2026-12-13 or 2026-12-20 (the day each row states) from tables and files published by others, as arithmetic
+# over their rows; no row is copied here, and nothing was
+# measured by this project. `basis: derived` means exactly that. `basis: proposal` means there is
+# no measurement behind the figure at all, and its `note` says what it was set against. Results
+# from `results/rows/` are expected to replace all of them.
+#
+# --- How a row is chosen ------------------------------------------------------------------------
+# The estimator asks for one coefficient at a time. The rows of that coefficient are tried in the
+# order of this file. A row applies when the candidate's backend is among its `backends` (or it
+# names none), its `pool` is the memory pool being asked about (or it names none), and its `when`
+# holds (or it has none). The first row that applies is the prior, and its `id` is what the
+# estimate names as its evidence, beside `rows` and the range from `low` to `high`.
+#
+# When no row applies there is NO PRIOR for that coefficient on this machine, and the estimator
+# says so instead of guessing. That is the intended answer for everything this table does not
+# cover, which today is a good deal: a card of 97.5 GiB or more on CUDA, an NVIDIA machine whose card
+# shares system memory outside CUDA and GB10 Vulkan, processor graphics on any backend but Vulkan (one AMD
+# chip has a row for ROCm too), an Apple chip the table does not name when the probe states no rated
+# bandwidth, any card on a backend not named in its row, prompt processing on unified memory outside
+# the listed chips and backends, and the fixed cost per token.
+#
+# The rows of one coefficient are written so that no two apply to the same machine and backend,
+# with four exceptions, where the order decides: the first row, `prior.card.rated.fraction`, stands
+# before the rows by memory size and by vendor and answers wherever a card's rated bandwidth is
+# known, and they answer for every other card; the row of the one processor-graphics chip that
+# was measured stands before the row for all the others; for reading a prompt, the rows of two
+# measured cards stand before the rows by memory size; and four rows for one build of one engine,
+# which drafts, stand before the rows of their chips.
+#
+# --- The coefficients ---------------------------------------------------------------------------
+# achieved_gbps       GB read per second during generation. Generation speed is this over the
+#                     bytes read per token: the file for a dense model.
+# bandwidth_fraction  the same, as a fraction of the numeric fact named by `of`.
+# moe_factor          multiplier on achieved bandwidth for a mixture-of-experts model, when its
+#                     bytes per token are taken as file bytes times active over total parameters.
+# pp_reference_tps    prompt-processing tokens per second, with an empty context, of a dense model
+#                     of `reference_params_b` billion parameters. Scaled to a candidate by
+#                     reference parameters over the candidate's active parameters.
+# pp_depth_slope      fractional increase in prompt-processing time per token, for each token
+#                     already in the context: time at depth d is time at none times (1 + value x d).
+# moe_pp_factor       multiplier on the prompt-processing speed scaled as above, for a
+#                     mixture-of-experts model.
+# token_overhead_ms   the fixed cost of a token, as a correction around the 3.82 GB the bandwidth
+#                     rows were derived at. THE SCHEMA KNOWS THE WORD AND THIS FILE HAS NO ROW OF
+#                     IT YET: Fire reads `coefficient` as a closed list, so a row would make the
+#                     whole table unreadable to a Fire built before the word. The row is written
+#                     in spec specs/K14-rated-bandwidth-priors, §4, and follows that Fire.
+#
+# `value` is the median of the pooled rows, or their mean where there are only two. `low` and
+# `high` are the tenth and ninetieth percentile (`spread: p10-p90`), or the smallest and largest row
+# where the rows are too few for percentiles (`spread: range`).
+#
+# --- What the bandwidth rows rest on ------------------------------------------------------------
+# Three published tables run one dense file of 3.56 GiB (3.82 GB, 6.74 billion parameters) on many
+# devices, with flash attention on. Achieved bandwidth is each row's generation speed times
+# 3.82 GB. Weaknesses that every row below shares: the tables span engine builds from several
+# years, and one chip in one of them gained a third between an early build and a recent one; and
+# a small file flatters a slow device and penalises a fast one, because the fixed cost per token
+# is a larger share of a short token time.
+#
+# --- The rows of 2026-11-19 ------------------------------------------------------------------------
+# Derived from benchmark files that people shared in the open: the source `shared-benchmark-files`
+# of policy/citable-sources.yaml, credited in CREDITS.md and named nowhere in this file but in the
+# address each row cites (specs K14-rated-bandwidth-priors, §5, and K19). 610 of its rows were usable,
+# on 43 machines: each tied to the real size of the file it ran, and counted only where the file
+# sat whole in the fast memory. A machine has ONE vote, the median of its dense rows near the size of
+# the file the older rows were derived from (3.5 to 6.5 GB read per token), so `rows` on these rows
+# counts machines. What every one of them shares: no file records the backend, the engine build,
+# the context or the power state, and most cards appear on one machine only.
+#
+# --- The rows of 2026-12-13 ------------------------------------------------------------------------
+# Two machine kinds that share one large memory between processor and graphics: the NVIDIA GB10 and
+# AMD's Ryzen AI Max. Their owners ran the same 3.56 GiB file and posted the runs under the published
+# tables. Only runs on one device that record the backend, the build and flash attention switched on
+# count, as in the tables. An owner has ONE vote, the median of their runs on that backend, so `rows`
+# on these rows counts owners. Two NVIDIA cards got a row for reading a prompt the same way. Spec K14,
+# D-K14-25 and D-K14-26, lists every vote with the address of its run.
+priors_version: 1
+
+priors:
+  # --- A card whose rated memory bandwidth is known: a fraction of it ---------------------------
+  # FIRST, so that it answers before the rows by memory size and by vendor wherever it can.
+  # classes/cards.yaml holds what a card's maker rates its memory for, and Fire lays the figure of
+  # the row that answers for the best device over the probe's facts, as
+  # `summary.best_device_rated_bandwidth_gbps`. On 12 shared machines with such a card, achieved
+  # over rated was 0.73 at the median and 0.64 to 0.80 from the tenth to the ninetieth percentile,
+  # NVIDIA and AMD alike (0.74 over six machines, 0.72 over six). Predicting each machine from the
+  # other eleven with that one constant was wrong by a factor of 1.11 at the median and 1.28 at
+  # worst; the rows by memory size and by vendor, on the same machines, by 1.42 and 2.29. Each of
+  # the twelve cards has a row in classes/cards.yaml: the rated figures are that table's.
+  #
+  # THE `exists` TERM IS NOT OPTIONAL. The estimator does not search past a row that applies and
+  # cannot be used. Without the term this row would apply to every card and silence the rows
+  # below; with it the row applies only where the fact is there. A Fire that has no lookup yet
+  # never states the fact, so there the rows below answer as before.
+  #
+  # No backend is named, because no shared file records the one it ran on: this is a fraction of
+  # a physical limit, laid on every backend as a proposal, as the mixture-of-experts factor is.
+  # Not on a laptop: the twelve are desktop and workstation cards, and the one laptop part among
+  # the shared machines read 215 GB/s where the desktop card of its name read 514. What the row
+  # does not fix: a file under about 3.5 GB, which no row can until the table has a term for the
+  # fixed cost of a token; and the quantisation, since this is a four-bit constant (one 16-bit
+  # build read 1.5 times the four-bit rate on one card).
+  - id: prior.card.rated.fraction
+    coefficient: bandwidth_fraction
+    pool: vram
+    of: summary.best_device_rated_bandwidth_gbps
+    when:
+      all:
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd] }
+        - { fact: summary.best_device_rated_bandwidth_gbps, exists: true }
+        - { fact: power.form_factor, ne: laptop }
+    value: 0.73
+    low: 0.64
+    high: 0.80
+    spread: p10-p90
+    rows: 12
+    basis: derived
+    derived: 2026-11-19
+    sources:
+      - { url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }
+    note: >-
+      Twelve shared machines, nine card models, NVIDIA and AMD alike; no file records its backend.
+      Desktop and workstation cards only. A four-bit constant, and a file under about 3.5 GB is
+      predicted too fast.
+
+  # --- NVIDIA cards, CUDA, by the card's total memory -------------------------------------------
+  # These rows answer for a card that classes/cards.yaml does not hold, and on a Fire that has no
+  # lookup of that table yet.
+  # Grouped by memory because that is what a profile carries about a card: it has no fact for a
+  # card's memory bandwidth, which is what actually sets the figure. The groups are the tier
+  # boundaries of classes/rules.yaml moved up by 1.5 GiB, the margin that file takes off a card's
+  # total when it has no free reading, so a nominal 8, 12, 16, 24 or 48 GiB card sits well inside a
+  # group. THE WEAKEST THING IN THIS FILE: a group holds a current card beside a ten-year-old one
+  # of the same size. Within a group the ninetieth percentile is two to four times the tenth and
+  # the fastest card three to ten times the slowest, so `low` to `high` is that wide and an
+  # estimate built on it is too. A table keyed by card name would be far tighter and would mean
+  # publishing other people's rows one by one, whose licence is not stated. One row of the source
+  # table repeats its generation figure in the prompt column and was left out.
+  - id: prior.nvidia-cuda.under-7g5.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", lt: 8053063680 }
+    value: 108
+    low: 68
+    high: 142
+    spread: p10-p90
+    rows: 5
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+    note: Cards of 4 to 6 GiB, all several generations old. Five rows.
+
+  - id: prior.nvidia-cuda.7g5-to-13g5.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", gte: 8053063680 }
+        - { fact: "gpus[best].vram_total_bytes", lt: 14495514624 }
+    value: 270
+    low: 132
+    high: 472
+    spread: p10-p90
+    rows: 14
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+    note: Cards of 8 to 12 GiB from a ten-year span; the fastest is about ten times the slowest.
+
+  - id: prior.nvidia-cuda.13g5-to-25g5.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", gte: 14495514624 }
+        - { fact: "gpus[best].vram_total_bytes", lt: 27380416512 }
+    value: 508
+    low: 196
+    high: 704
+    spread: p10-p90
+    rows: 23
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+    note: Cards of 16 to 24 GiB. Mixes current desktop cards with old data-centre cards of the same size.
+
+  - id: prior.nvidia-cuda.25g5-to-49g5.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", gte: 27380416512 }
+        - { fact: "gpus[best].vram_total_bytes", lt: 53150220288 }
+    value: 571
+    low: 457
+    high: 825
+    spread: p10-p90
+    rows: 8
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+    note: Cards of 32 and 48 GiB. The fastest, a current 32 GiB card, is twice the median.
+
+  - id: prior.nvidia-cuda.49g5-to-97g5.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", gte: 53150220288 }
+        - { fact: "gpus[best].vram_total_bytes", lt: 104689827840 }
+    value: 1073
+    low: 768
+    high: 1075
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+    note: Three cards of 80 and 96 GiB only, so the range is their smallest and largest and not a percentile.
+
+  # --- AMD and Intel cards, Vulkan -----------------------------------------------------------------
+  # The Vulkan table has no memory column, so these two rows pool every card of a vendor into one
+  # figure, whatever its size. Cards were told from processor graphics by device name, by eye, and
+  # only the cards are pooled here; a profile says the same thing with `best_device_rule: discrete`.
+  # Vulkan only: the same cards on a vendor's own backend are not in this table and get no prior.
+  # NVIDIA cards through Vulkan, which is the build Fire installs for them today (the CUDA build's
+  # libraries are a second archive Fire cannot place beside it; specs/K01-m4-families/spec.md). The
+  # Vulkan table's flash-attention rows of NVIDIA cards with memory of their own, pooled like the AMD
+  # and Intel rows: 42 rows from a ten-year-old data-centre card to the newest desktop one, so the
+  # range is the widest in the file. The one NVIDIA device that shares system memory is left out.
+  # Derived on 2026-11-15.
+  - id: prior.nvidia-vulkan.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+    value: 299
+    low: 109
+    high: 656
+    spread: p10-p90
+    rows: 42
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-11-15 }]
+    note: Every NVIDIA card of the Vulkan table in one group, old and new; the table has no memory column to split by.
+
+  - id: prior.amd-vulkan.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: summary.best_device_rule, eq: discrete }
+    value: 313
+    low: 154
+    high: 477
+    spread: p10-p90
+    rows: 31
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-11-13 }]
+    note: Every AMD card in the table in one group, old and new; the table has no memory column to split by.
+
+  - id: prior.intel-vulkan.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: intel }
+        - { fact: summary.best_device_rule, eq: discrete }
+    value: 198
+    low: 173
+    high: 322
+    spread: p10-p90
+    rows: 8
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-11-13 }]
+    note: Eight cards of two generations. Other backends for these cards are not in the table.
+
+  - id: prior.nvidia-shared-vulkan.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].pci.device_id", eq: "2e12" }
+        - { fact: summary.best_device_rule, in: [integrated, unified] }
+    value: 231
+    low: 224
+    high: 231
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-12-20
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-12-20 }]
+    note: One GB10 on build 657e011. Flash attention on supplies the estimate and off the lower bound (D-K14-27).
+
+  # --- The NVIDIA machine whose card shares system memory -------------------------------------------
+  # One row, where there was none. One shared machine of this kind (128 GB; 16 dense rows near the
+  # reference size, 58 in all) reads 208 GB/s, and three owners ran the 3.82 GB file at 210, 217 and
+  # 226: four votes within 9 per cent. The maker rates its memory at 273 GB/s, so this is 0.78 of
+  # rated. CUDA only: every one of them is CUDA, and nothing here measured another backend on it. The
+  # row answers for any NVIDIA machine of the kind. One owner of a Jetson AGX Thor read 206; an AGX
+  # Orin, an older one with slower memory, read about 140, which this row overstates. The class rules reach such a device through the
+  # rule for a large shared pool (`integrated`); `unified` is named too, for a probe that says so.
+  - id: prior.nvidia-shared.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, in: [integrated, unified] }
+    value: 213
+    low: 208
+    high: 226
+    spread: range
+    rows: 4
+    basis: derived
+    derived: 2026-12-13
+    sources:
+      - { url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-12-13 }
+    note: One shared machine (16 rows near the reference size) and three owners' runs of the reference file. One machine kind.
+
+  # --- One engine and one model with a drafter, on four Apple chips --------------------------------
+  # FIRST among the Apple rows, so that they answer before the row of the chip. THESE ARE NO MEMORY BANDWIDTH. The
+  # 27B build of TensorFold carries a second model that drafts tokens, and the engine keeps several of them for one
+  # reading of the weights. The table has no word for that, so each row states the bandwidth that would give the
+  # published speed: tokens a second times the 19.92 GB of the build as Fire counts it, the drafter's 3.85 GB
+  # included. On another model, another build or another chip they say nothing, and their conditions hold them to this one.
+  #
+  # How much a drafter gains depends on the text: code is two to three times as fast as chat. `value` is the median of
+  # the published figures of one stream, `low` is the slowest (chat or prose) and `high` the fastest (code), and an
+  # estimate built on them is that wide. All are the publisher's, or of a person its page names, each on ONE machine and
+  # with an earlier release of the pinned engine (1.0.3 to 1.2.6; the pin is 1.4.2). Figures of the older engine
+  # (0.6.6 and before) are left out, the only ones for this build on a GB10 among them, so that machine has no row
+  # of its own here: `prior.nvidia-shared.achieved` answers on it, for any engine that runs through CUDA.
+  # Without its drafter the engine is no faster than others: 17.3 tokens a second on the M5 Pro, about what the
+  # row of the chip gives. DECISIONS.md K-70.
+  - id: prior.tensorfold.qwen3-8-27b.m5-pro.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    backends: [metal]
+    when:
+      all:
+        - { fact: plan.engine, eq: engine.tensorfold }
+        - { fact: plan.model, eq: model.qwen3-8-27b }
+        - { fact: "gpus[best].name", matches: "^Apple M5 Pro$" }
+    value: 1352
+    low: 940
+    high: 1775
+    spread: range
+    rows: 4
+    basis: derived
+    derived: 2026-12-13
+    sources:
+      - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/recipes/qwen3.8-27b.md", read: 2026-12-13 }
+    note: >-
+      Four figures of one 48 GB Mac mini with release 1.2.1, at the pinned files of both models. Sampled: 47 tokens
+      a second on chat and 89 on code. Greedy: 56 on chat and 79 on code. A drafted speed, not a bandwidth.
+
+  - id: prior.tensorfold.qwen3-8-27b.m5-max.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    backends: [metal]
+    when:
+      all:
+        - { fact: plan.engine, eq: engine.tensorfold }
+        - { fact: plan.model, eq: model.qwen3-8-27b }
+        - { fact: "gpus[best].name", matches: "^Apple M5 Max$" }
+    value: 1534
+    low: 1275
+    high: 3008
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-12-13
+    sources:
+      - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/CHANGELOG.md", read: 2026-12-13 }
+    note: >-
+      One release note (1.0.3), replies of 512 tokens, sampling not stated: 64 to 77 tokens a second on prose,
+      counted as two figures, and 151 on code. A drafted speed, not a bandwidth.
+
+  - id: prior.tensorfold.qwen3-8-27b.m3-ultra.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    backends: [metal]
+    when:
+      all:
+        - { fact: plan.engine, eq: engine.tensorfold }
+        - { fact: plan.model, eq: model.qwen3-8-27b }
+        - { fact: "gpus[best].name", matches: "^Apple M3 Ultra$" }
+    value: 1813
+    low: 1092
+    high: 3082
+    spread: range
+    rows: 5
+    basis: derived
+    derived: 2026-12-13
+    sources:
+      - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/CHANGELOG.md", read: 2026-12-13 }
+    note: >-
+      Five figures of three release notes (1.0.9, 1.2.0 and 1.2.6): 55 tokens a second on prose and 155 on code,
+      greedy; 77 and 110 on chat and code, sampled; 91 on a text not stated. Only the note of 1.2.0 names the
+      checkpoint. A drafted speed, not a bandwidth.
+
+  - id: prior.tensorfold.qwen3-8-27b.m5-ultra.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    backends: [metal]
+    when:
+      all:
+        - { fact: plan.engine, eq: engine.tensorfold }
+        - { fact: plan.model, eq: model.qwen3-8-27b }
+        - { fact: "gpus[best].name", matches: "^Apple M5 Ultra$" }
+    value: 2869
+    low: 2032
+    high: 8607
+    spread: range
+    rows: 8
+    basis: derived
+    derived: 2026-12-13
+    sources:
+      - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/CHANGELOG.md", read: 2026-12-13 }
+      - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/recipes/qwen3.8-27b.md", read: 2026-12-13 }
+    note: >-
+      Four figures of one release note (1.1.0), 104 and 126 tokens a second on prose and 325 and 432 on code, sampled
+      and greedy, and four greedy ones from a table of raw documents by length, 162 to 226 at 2,000 tokens, 102 at
+      8,000 and 120 at 32,000. A drafted speed, not a bandwidth.
+
+  # --- Unified memory, Apple chips -------------------------------------------------------------------
+  # One row per chip, read from the Apple table: its rows of that chip, as achieved bandwidth (the same
+  # 3.82 GB file times the generation speed). A chip table is knowledge-base data: no profile carries a
+  # chip's rated bandwidth (the probe does not report it on macOS), so the fraction row below cannot be
+  # used, and these rows say which chip they are for.
+  #
+  # Which chip: the graphics generation token the probe reads from the accelerator's registry class
+  # (`AGXAcceleratorG13X` gives `g13x`) and the GPU's core count, where a source maps the token. The
+  # Linux kernel's device trees for Apple silicon name the M1 family's GPUs `agx-g13g/s/c/d` and the
+  # M2 family's `agx-g14g/s/c/d` (g: the base chip; s, c, d: Pro, Max, Ultra); the registry class
+  # collapses the larger dies into `x` (one recorded M1 Max reads `AGXAcceleratorG13X`), so Pro, Max
+  # and Ultra are told apart by core count. Apple publishes up to 16, 32 and 64 cores for the M1 Pro,
+  # Max and Ultra and up to 19, 38 and 76 for the M2's, and the rows' own source has the smaller
+  # configurations (14, 24, 48; 16, 30, 60), so the M1 boundaries are 20 and 40 and the M2's 25 and
+  # 50. Each of those rows also takes the GPU's name as Metal gives it, for a Mac whose registry
+  # reading failed. No source maps the M3 to M6 tokens, so those rows keep the name alone until a
+  # probe on each generation is recorded (specs/K02-m4-probe-facts D-K02-3, R-K02-2).
+  #
+  # They name no backend: Fire states the candidate's backend from the engine article, and on Apple
+  # silicon the GPU is reached through Metal and nothing else, so the row describes that whatever
+  # Fire calls it. `value` is the mean of the chip's
+  # rows, `low` and `high` their range. Weakness: the M1 to M4 rows were measured on a 2023 build, and
+  # the same table shows one chip a third faster on a later build with flash attention, so `high` on
+  # those rows is their largest row times 4/3. The M5 and M6 rows are from recent builds and are not
+  # widened. Derived on 2026-11-15; specs/K01-m4-families/spec.md D-K01-10.
+  #
+  # Five rows were pooled again on 2026-11-19 with the shared benchmark files (K14, D-K14-19): each
+  # shared machine of a chip is one more row of that chip, `value` the mean over all of them, `low`
+  # and `high` widened only where a shared machine fell outside. Eight shared machines read 1.09
+  # times the older value at the median (0.96 to 1.18): today's builds are about a tenth faster than
+  # the 2023 build, inside the third the older rows already allowed, and no chip contradicts its row.
+  - id: prior.apple.m1.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g13g$" }
+            - { fact: "gpus[best].name", matches: "^Apple M1$" }
+    value: 54
+    low: 54
+    high: 72
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows, 7 and 8 GPU cores, on a 2023 build; high allows the third a later build gained.
+
+  - id: prior.apple.m1-pro.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g13[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", lt: 20 }
+            - { fact: "gpus[best].name", matches: "^Apple M1 Pro$" }
+    value: 137
+    low: 136
+    high: 186
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows, 14 and 16 GPU cores, on a 2023 build; high allows a later build's gain.
+
+  - id: prior.apple.m1-max.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g13[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", gte: 20 }
+                - { fact: "gpus[best].compute.core_count", lt: 40 }
+            - { fact: "gpus[best].name", matches: "^Apple M1 Max$" }
+    value: 221
+    low: 209
+    high: 312
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows, 24 and 32 GPU cores, on a 2023 build; high allows a later build's gain.
+
+  - id: prior.apple.m1-ultra.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g13[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", gte: 40 }
+            - { fact: "gpus[best].name", matches: "^Apple M1 Ultra$" }
+    value: 303
+    low: 286
+    high: 427
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows, 48 and 64 GPU cores, on a 2023 build; high allows a later build's gain.
+
+  - id: prior.apple.m2.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g14g$" }
+            - { fact: "gpus[best].name", matches: "^Apple M2$" }
+    value: 83
+    low: 83
+    high: 112
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows, 8 and 10 GPU cores, on a 2023 build; high allows a later build's gain.
+
+  - id: prior.apple.m2-pro.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g14[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", lt: 25 }
+            - { fact: "gpus[best].name", matches: "^Apple M2 Pro$" }
+    value: 153
+    low: 145
+    high: 198
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-11-19
+    sources:
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }
+      - { url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }
+    note: Two rows on a 2023 build (16 and 19 GPU cores) and one shared machine on a recent one, which read 165; high allows a later build's gain.
+
+  - id: prior.apple.m2-max.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g14[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", gte: 25 }
+                - { fact: "gpus[best].compute.core_count", lt: 50 }
+            - { fact: "gpus[best].name", matches: "^Apple M2 Max$" }
+    value: 243
+    low: 233
+    high: 336
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows, 30 and 38 GPU cores, on a 2023 build; high allows a later build's gain.
+
+  - id: prior.apple.m2-ultra.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g14[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", gte: 50 }
+            - { fact: "gpus[best].name", matches: "^Apple M2 Ultra$" }
+    value: 350
+    low: 339
+    high: 480
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows, 60 and 76 GPU cores, on a 2023 build; on a later build one of them was a third faster.
+
+  - id: prior.apple.m3.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M3$" }
+    value: 82
+    low: 82
+    high: 109
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: One row, 10 GPU cores, on a 2023 build; the 8-core part has no row. High allows a later build's gain.
+
+  - id: prior.apple.m3-pro.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M3 Pro$" }
+    value: 118
+    low: 112
+    high: 157
+    spread: range
+    rows: 4
+    basis: derived
+    derived: 2026-11-19
+    sources:
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }
+      - { url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }
+    note: Two rows on a 2023 build (14 and 18 GPU cores) and two shared machines on recent ones, which read 112 and 126; high allows a later build's gain.
+
+  - id: prior.apple.m3-max.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M3 Max$" }
+    value: 235
+    low: 216
+    high: 338
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows of two memory widths (300 and 400 GB/s rated), on a 2023 build; high allows a later build's gain.
+
+  - id: prior.apple.m3-ultra.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M3 Ultra$" }
+    value: 345
+    low: 338
+    high: 470
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows, 60 and 80 GPU cores, on a 2023 build; high allows a later build's gain.
+
+  - id: prior.apple.m4.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M4$" }
+    value: 98
+    low: 92
+    high: 123
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-11-19
+    sources:
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }
+      - { url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }
+    note: One row on a 2023 build (10 GPU cores) and two shared machines on recent ones, which read 98 and 105; the 8-core part is not told apart. High allows a later build's gain.
+
+  - id: prior.apple.m4-pro.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M4 Pro$" }
+    value: 203
+    low: 190
+    high: 259
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-11-19
+    sources:
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }
+      - { url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }
+    note: Two rows on a 2023 build (16 and 20 GPU cores) and one shared machine on a recent one, which read 226 over 14 rows; high allows a later build's gain.
+
+  - id: prior.apple.m4-max.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M4 Max$" }
+    value: 292
+    low: 267
+    high: 423
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: Two rows of two memory widths (410 and 546 GB/s rated), on a 2023 build; high allows a later build's gain.
+
+  - id: prior.apple.m5.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M5$" }
+    value: 122
+    low: 122
+    high: 122
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: One row, 10 GPU cores, on a recent build; the 8-core part has no row.
+
+  - id: prior.apple.m5-pro.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M5 Pro$" }
+    value: 265
+    low: 254
+    high: 283
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-11-19
+    sources:
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }
+      - { url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }
+    note: Two rows on two recent builds (16 and 20 GPU cores) and one shared machine, which read 283 on one large file.
+
+  - id: prior.apple.m5-max.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M5 Max$" }
+    value: 401
+    low: 343
+    high: 458
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: One row, the 40-core part (614 GB/s rated); low scales it to the 32-core part's 460 GB/s, value is the middle.
+
+  - id: prior.apple.m5-ultra.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M5 Ultra$" }
+    value: 685
+    low: 685
+    high: 685
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: One row, 80 GPU cores, on a recent build; the 64-core part has the same rated bandwidth and no row.
+
+  - id: prior.apple.m6.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M6$" }
+    value: 137
+    low: 137
+    high: 137
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-15 }]
+    note: One row, 8 GPU cores, on a recent build.
+
+  # --- Unified memory, Metal -------------------------------------------------------------------------
+  # The one table that prints each chip's rated bandwidth beside its speed, so this row is a
+  # fraction of a fact the profile carries rather than an absolute figure. Weakness: the fraction
+  # falls as rated bandwidth rises, from about 0.8 on the smallest chips to 0.4 to 0.55 on the
+  # largest, so one pooled number over-predicts the large ones and under-predicts the small. Four
+  # of the 38 rows are one chip on four different builds.
+  - id: prior.unified-metal.fraction
+    coefficient: bandwidth_fraction
+    pool: unified
+    backends: [metal]
+    of: memory.theoretical_bandwidth_gbps
+    when: { fact: summary.best_device_rule, eq: unified }
+    value: 0.69
+    low: 0.44
+    high: 0.82
+    spread: p10-p90
+    rows: 38
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-13 }]
+    note: Fraction of rated bandwidth. Falls from about 0.8 on the smallest chips to about 0.4 on the largest.
+
+  # --- AMD's Ryzen AI Max, whose graphics share up to 128 GB ------------------------------------------
+  # One chip family, by its PCI device id and at least eight cores: a 256-bit bus to soldered memory of
+  # up to 8000 MT/s, so rated for up to 256 GB/s. THE COUNT OF CORES IS NOT OPTIONAL: the same device id
+  # is on a six-core part with a 128-bit bus, whose memory is rated for half of that, below these rows.
+  # Its graphics read nearly twice what its processor's cores do (one owner ran the file on both: 53.4
+  # tokens per second against 29.3), so the row for all processor graphics below, which takes the
+  # processor's figure, would say about half. These two rows stand before it for that reason. Vulkan:
+  # six owners, builds of 2025-08 to 2026-10. ROCm: nine owners, builds of 2025-09 to 2026-10. Every one
+  # has the part with 40 graphics cores and runs Linux. A bench of larger dense files on the same chip
+  # (14 to 43 GB) reached 199 to 222 GB/s with Vulkan, so the file's size hides little here.
+  - id: prior.amd-ryzen-ai-max-vulkan.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].pci.device_id", eq: "1586" }
+        - { fact: cpu.cores.physical, gte: 8 }
+        - { fact: summary.best_device_rule, eq: integrated }
+    value: 201
+    low: 186
+    high: 209
+    spread: range
+    rows: 6
+    basis: derived
+    derived: 2026-12-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-12-13 }]
+    note: Six owners, all on Linux. The lowest ran two drivers, one of them since given up by its maker.
+
+  - id: prior.amd-ryzen-ai-max-rocm.achieved
+    coefficient: achieved_gbps
+    pool: unified
+    backends: [rocm]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].pci.device_id", eq: "1586" }
+        - { fact: cpu.cores.physical, gte: 8 }
+        - { fact: summary.best_device_rule, eq: integrated }
+    value: 192
+    low: 188
+    high: 195
+    spread: range
+    rows: 9
+    basis: derived
+    derived: 2026-12-13
+    sources:
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/15021", read: 2026-12-13 }
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-12-13 }
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-12-13 }
+    note: Nine owners, all on Linux, within 4 per cent of each other. One is a laptop held to 70 W.
+
+  # --- Processor graphics, Vulkan ---------------------------------------------------------------------
+  # NO PUBLISHED BASIS for a fraction. A GPU that shares system memory reads the same memory the
+  # probe's own measurement read, so this row takes that measured figure as it is. Newer chips with a
+  # wide memory bus reach more from the GPU than from the processor's cores (the one that was measured
+  # has the rows above), older ones less; nothing here measured the others. It applies to the device the `integrated` rule of classes/rules.yaml chose
+  # (a large shared pool), on the one backend Fire installs for it.
+  - id: prior.integrated-vulkan.fraction
+    coefficient: bandwidth_fraction
+    pool: unified
+    backends: [vulkan]
+    of: memory.measured_bandwidth_gbps
+    when: { fact: summary.best_device_rule, eq: integrated }
+    value: 1.0
+    rows: 0
+    basis: proposal
+    note: The processor's measured memory bandwidth as it is. Nothing measured behind it; recorded rows replace it.
+
+  # --- System memory read by the processor ----------------------------------------------------------
+  # NO PUBLISHED BASIS. No table read for this file covers a processor generating from system
+  # memory. The probe measures that memory's bandwidth; this row says what fraction of the measured
+  # figure generation reaches. 0.6 is set a little under the unified-memory median above, on the
+  # assumption that a processor does no better than a GPU reading the same kind of memory. It has
+  # no `when`: it describes the system-memory pool on any machine, which is the whole model on a
+  # machine with no usable card and the share kept in system memory on one that has a card.
+  #
+  # What the shared benchmark files add, and why the row stays a proposal (K14, D-K14-20): no file
+  # carries a measured bandwidth, which is what this row is a fraction of. Against the largest
+  # bandwidth each platform's memory is RATED for, twelve processor machines reached 0.50 at the
+  # median, 0.27 to 0.85 from the tenth to the ninetieth percentile, the low-power processors with
+  # few fast cores at the bottom. A measured figure is below a rated one, so that does not
+  # contradict 0.6; it does say the spread is more than three-fold, which this row does not state.
+  - id: prior.ram-cpu.fraction
+    coefficient: bandwidth_fraction
+    pool: ram
+    of: memory.measured_bandwidth_gbps
+    value: 0.6
+    rows: 0
+    basis: proposal
+    note: No measurement behind it. Set a little under the unified-memory median; the first figure results should replace.
+
+  # --- Mixture of experts ------------------------------------------------------------------------------
+  # Bytes per token are taken as file bytes times active over total parameters, which the catalogue
+  # publishes for every entry; the factor is what that simple figure has to be multiplied by to match
+  # the measured speed, so it absorbs the tensors that are read whatever the routing, the cost of
+  # scattered reads, AND THE FIXED COST OF A TOKEN, for which this table has no term.
+  #
+  # Until 2026-11-19 one row said 0.78, from one machine's published depth sweep of the two gpt-oss
+  # models (0.75 and 0.80). The shared benchmark files put a number on what that left out. Factor =
+  # achieved bandwidth of a mixture of experts over the same machine's dense vote, one vote per
+  # machine and family: 0.57 over 37 votes, 0.41 to 0.72 from the tenth to the ninetieth percentile.
+  # It falls with the bytes read per token (0.41 at 0.65 GB, about 0.6 at 2 GB, 0.87 at 6 GB),
+  # which is the fixed cost and not the routing: against a dense read of the SAME bytes on the same
+  # machine nine of fourteen families sit at 0.69 to 0.84, which is the old 0.78. That figure was
+  # derived on the one machine whose fixed cost is the smallest of all (0.45 ms a token).
+  #
+  # So, while the estimate has no term for the fixed cost: three rows keyed by model, where three
+  # machines or more agree, and the general row moved to what the files imply. When Fire reads a
+  # fixed cost per token (K14, D-K14-15, R-K14-4) the general row returns to 0.78 and the three are
+  # derived again against a same-size dense read. None names a backend: no file records one, and
+  # the alternative is no estimate at all for a mixture of experts; that it carries over is a
+  # proposal.
+  - id: prior.moe.gpt-oss-20b.factor
+    coefficient: moe_factor
+    when: { fact: plan.model, eq: model.gpt-oss-20b }
+    value: 0.62
+    low: 0.5
+    high: 0.65
+    spread: range
+    rows: 8
+    basis: derived
+    derived: 2026-11-19
+    sources: [{ url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }]
+    note: Eight machines, 11 rows, cards and Apple chips alike (0.61 to 0.65 by kind). Against a same-size dense read 0.74.
+
+  - id: prior.moe.qwen3-6-35b-a3b.factor
+    coefficient: moe_factor
+    when: { fact: plan.model, eq: model.qwen3-6-35b-a3b }
+    value: 0.52
+    low: 0.46
+    high: 0.63
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-11-19
+    sources: [{ url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }]
+    note: Three machines, 11 rows of this model, its predecessor of the same shape and their tunes; Apple chips at the low end.
+
+  - id: prior.moe.gemma-4-26b-a4b.factor
+    coefficient: moe_factor
+    when: { fact: plan.model, eq: model.gemma-4-26b-a4b }
+    value: 0.76
+    low: 0.51
+    high: 0.77
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-11-19
+    sources: [{ url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }]
+    note: Three machines, five rows that read at the plain rate. Other rows of this family read faster than one read per token and are left out (K14, section 8).
+
+  - id: prior.moe.factor
+    coefficient: moe_factor
+    when: { fact: plan.size_class, in: [moe, xl-moe] }
+    value: 0.57
+    low: 0.41
+    high: 0.72
+    spread: p10-p90
+    rows: 37
+    basis: derived
+    derived: 2026-11-19
+    sources: [{ url: "https://github.com/AlexsJones/llmfit/tree/26450cccaf3a3f14b1822875f2473847a744a718/llmfit-core/data/community", read: 2026-11-19 }]
+    note: 37 votes of a machine and a family, 14 families. Was 0.78 from two rows of one machine; lower because it also holds the fixed cost of a token.
+
+  # --- Prompt processing ---------------------------------------------------------------------------------
+  # The least reliable figures here, and the estimate built on them says so. Prompt processing is
+  # bound by a backend's matrix kernels and not by memory, and it does not follow a device's size
+  # or generation: in the source table two cards one generation apart process a prompt at the same
+  # speed while one generates 59 per cent faster. Within a group the ninetieth percentile is three
+  # to eight times the tenth. Same tables, same file and same groups as the bandwidth rows.
+  #
+  # FIRST, the two cards whose owners posted enough runs of the file for a row of their own (2026-12-13).
+  # Both read a prompt faster than the middle of their group, which holds older cards of their size: the
+  # group's row says 6457 for the first of them and 11263 for the second.
+  - id: prior.nvidia-rtx-5090.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].pci.device_id", eq: "2b85" }
+        - { fact: summary.best_device_rule, eq: discrete }
+    value: 15632
+    low: 14932
+    high: 16195
+    spread: range
+    rows: 4
+    basis: derived
+    derived: 2026-12-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-12-13 }]
+    note: Four owners of the desktop card, at 400 to 600 W. The laptop part of the name has another device id.
+  - id: prior.nvidia-rtx-pro-6000.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].pci.device_id", in: ["2bb1", "2bb4"] }
+        - { fact: summary.best_device_rule, eq: discrete }
+    value: 13933
+    low: 12232
+    high: 16636
+    spread: range
+    rows: 4
+    basis: derived
+    derived: 2026-12-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-12-13 }]
+    note: One owner of the 600 W edition, the highest, and three of the 300 W one.
+
+  - id: prior.nvidia-cuda.under-7g5.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", lt: 8053063680 }
+    value: 312
+    low: 162
+    high: 443
+    spread: p10-p90
+    rows: 5
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+
+  - id: prior.nvidia-cuda.7g5-to-13g5.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", gte: 8053063680 }
+        - { fact: "gpus[best].vram_total_bytes", lt: 14495514624 }
+    value: 1978
+    low: 608
+    high: 5040
+    spread: p10-p90
+    rows: 14
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+
+  - id: prior.nvidia-cuda.13g5-to-25g5.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", gte: 14495514624 }
+        - { fact: "gpus[best].vram_total_bytes", lt: 27380416512 }
+    value: 4552
+    low: 1126
+    high: 9478
+    spread: p10-p90
+    rows: 23
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+
+  - id: prior.nvidia-cuda.25g5-to-49g5.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", gte: 27380416512 }
+        - { fact: "gpus[best].vram_total_bytes", lt: 53150220288 }
+    value: 6457
+    low: 3029
+    high: 11895
+    spread: p10-p90
+    rows: 8
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+
+  - id: prior.nvidia-cuda.49g5-to-97g5.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+        - { fact: "gpus[best].vram_total_bytes", gte: 53150220288 }
+        - { fact: "gpus[best].vram_total_bytes", lt: 104689827840 }
+    value: 11263
+    low: 5286
+    high: 16619
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }]
+
+  - id: prior.nvidia-vulkan.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: summary.best_device_rule, eq: discrete }
+    value: 1888
+    low: 181
+    high: 7518
+    spread: p10-p90
+    rows: 42
+    basis: derived
+    derived: 2026-11-15
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-11-15 }]
+
+  - id: prior.amd-vulkan.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: summary.best_device_rule, eq: discrete }
+    value: 1024
+    low: 211
+    high: 3228
+    spread: p10-p90
+    rows: 31
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-11-13 }]
+
+  - id: prior.intel-vulkan.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: intel }
+        - { fact: summary.best_device_rule, eq: discrete }
+    value: 573
+    low: 299
+    high: 2157
+    spread: p10-p90
+    rows: 8
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-11-13 }]
+
+  # The two machine kinds with one large shared memory that were measured (2026-12-13). The same runs as
+  # their bandwidth rows. On the AMD chip the range is the software's as much as the owners': one owner's
+  # Vulkan figure rose from 1084 to 1704 between the builds of 2025-11 and 2026-10, and another's ROCm
+  # figure from 366 to 964 with the next release of ROCm. These rows hold for the part with 40 graphics
+  # cores, the one every owner has; its sister with 32 is slower at this by about a fifth, going by the
+  # cores. The CUDA row is for one device id, because a prompt is read at the graphics' own pace: a
+  # Jetson of the same kind reads it at less than half of this. Other engines are faster than it says:
+  # for a dense 27B model on one GB10, 8,000 tokens deep, the published figures are 1,418 to 1,969 tokens
+  # per second with TensorFold and with vLLM, where this row gives about 850.
+  - id: prior.nvidia-shared-vulkan.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].pci.device_id", eq: "2e12" }
+        - { fact: summary.best_device_rule, in: [integrated, unified] }
+    value: 3322
+    low: 2790
+    high: 3322
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-12-20
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-12-20 }]
+    note: One GB10 on build 657e011. Flash attention on supplies the estimate and off the lower bound (D-K14-27).
+  - id: prior.nvidia-shared.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [cuda12, cuda13]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].pci.device_id", eq: "2e12" }
+        - { fact: summary.best_device_rule, in: [integrated, unified] }
+    value: 3921
+    low: 3661
+    high: 3955
+    spread: range
+    rows: 3
+    basis: derived
+    derived: 2026-12-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-12-13 }]
+    note: Three owners of one machine kind, all with llama.cpp.
+  - id: prior.amd-ryzen-ai-max-vulkan.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].pci.device_id", eq: "1586" }
+        - { fact: cpu.cores.physical, gte: 8 }
+        - { fact: summary.best_device_rule, eq: integrated }
+    value: 1208
+    low: 951
+    high: 1394
+    spread: range
+    rows: 6
+    basis: derived
+    derived: 2026-12-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-12-13 }]
+    note: Six owners. The newest build read 1704.
+  - id: prior.amd-ryzen-ai-max-rocm.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [rocm]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].pci.device_id", eq: "1586" }
+        - { fact: cpu.cores.physical, gte: 8 }
+        - { fact: summary.best_device_rule, eq: integrated }
+    value: 1119
+    low: 554
+    high: 1476
+    spread: range
+    rows: 9
+    basis: derived
+    derived: 2026-12-13
+    sources:
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/15021", read: 2026-12-13 }
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-12-13 }
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-12-13 }
+    note: Nine owners, from ROCm 6.4 to ROCm 10.2.
+
+  # Apple silicon on Metal (K07, D-K07-23). The llama.cpp maintainers report prompt
+  # processing for a dense Llama 7B in Q8_0. Use the arithmetic mean within each chip,
+  # rounded to 0.01 tokens/s, with the observed minimum and maximum across core counts.
+  # One observation gives no information about spread. Reuse the chip predicates of the
+  # bandwidth rows. Unknown chips have no estimate. A derived rate is no installation test.
+
+  - id: prior.apple.m1.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g13g$" }
+            - { fact: "gpus[best].name", matches: "^Apple M1$" }
+    value: 112.73
+    low: 108.21
+    high: 117.25
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M1 with 7 and 8 GPU cores.
+
+  - id: prior.apple.m1-pro.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g13[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", lt: 20 }
+            - { fact: "gpus[best].name", matches: "^Apple M1 Pro$" }
+    value: 252.77
+    low: 235.16
+    high: 270.37
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M1 Pro with 14 and 16 GPU cores.
+
+  - id: prior.apple.m1-max.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g13[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", gte: 20 }
+                - { fact: "gpus[best].compute.core_count", lt: 40 }
+            - { fact: "gpus[best].name", matches: "^Apple M1 Max$" }
+    value: 471.62
+    low: 405.87
+    high: 537.37
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M1 Max with 24 and 32 GPU cores.
+
+  - id: prior.apple.m1-ultra.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g13[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", gte: 40 }
+            - { fact: "gpus[best].name", matches: "^Apple M1 Ultra$" }
+    value: 913.20
+    low: 783.45
+    high: 1042.95
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M1 Ultra with 48 and 64 GPU cores.
+
+  - id: prior.apple.m2.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g14g$" }
+            - { fact: "gpus[best].name", matches: "^Apple M2$" }
+    value: 164.34
+    low: 147.27
+    high: 181.4
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M2 with 8 and 10 GPU cores.
+
+  - id: prior.apple.m2-pro.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g14[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", lt: 25 }
+            - { fact: "gpus[best].name", matches: "^Apple M2 Pro$" }
+    value: 316.48
+    low: 288.46
+    high: 344.5
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M2 Pro with 16 and 19 GPU cores.
+
+  - id: prior.apple.m2-max.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g14[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", gte: 25 }
+                - { fact: "gpus[best].compute.core_count", lt: 50 }
+            - { fact: "gpus[best].name", matches: "^Apple M2 Max$" }
+    value: 609.03
+    low: 540.15
+    high: 677.91
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M2 Max with 30 and 38 GPU cores.
+
+  - id: prior.apple.m2-ultra.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - any:
+            - all:
+                - { fact: "gpus[best].compute.apple_generation", matches: "^g14[xscd]$" }
+                - { fact: "gpus[best].compute.core_count", gte: 50 }
+            - { fact: "gpus[best].name", matches: "^Apple M2 Ultra$" }
+    value: 1125.88
+    low: 1003.16
+    high: 1248.59
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M2 Ultra with 60 and 76 GPU cores.
+
+  - id: prior.apple.m3.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M3$" }
+    value: 187.52
+    low: 187.52
+    high: 187.52
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M3 with 10 GPU cores.
+
+  - id: prior.apple.m3-pro.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M3 Pro$" }
+    value: 308.39
+    low: 272.11
+    high: 344.66
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M3 Pro with 14 and 18 GPU cores.
+
+  - id: prior.apple.m3-max.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M3 Max$" }
+    value: 662.02
+    low: 566.4
+    high: 757.64
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M3 Max with 30 and 40 GPU cores.
+
+  - id: prior.apple.m3-ultra.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M3 Ultra$" }
+    value: 1286.64
+    low: 1085.76
+    high: 1487.51
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M3 Ultra with 60 and 80 GPU cores.
+
+  - id: prior.apple.m4.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M4$" }
+    value: 223.64
+    low: 223.64
+    high: 223.64
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M4 with 10 GPU cores.
+
+  - id: prior.apple.m4-pro.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M4 Pro$" }
+    value: 408.38
+    low: 367.13
+    high: 449.62
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M4 Pro with 16 and 20 GPU cores.
+
+  - id: prior.apple.m4-max.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M4 Max$" }
+    value: 805.25
+    low: 718.56
+    high: 891.94
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M4 Max with 32 and 40 GPU cores.
+
+  - id: prior.apple.m5.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M5$" }
+    value: 715.42
+    low: 715.42
+    high: 715.42
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M5 with 10 GPU cores.
+
+  - id: prior.apple.m5-pro.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M5 Pro$" }
+    value: 1428.23
+    low: 1302.59
+    high: 1553.86
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M5 Pro with 16 and 20 GPU cores.
+
+  - id: prior.apple.m5-max.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M5 Max$" }
+    value: 3143.81
+    low: 3143.81
+    high: 3143.81
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M5 Max with 40 GPU cores.
+
+  - id: prior.apple.m5-ultra.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M5 Ultra$" }
+    value: 4910.55
+    low: 4910.55
+    high: 4910.55
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M5 Ultra with 80 GPU cores.
+
+  - id: prior.apple.m6.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 6.74
+    backends: [metal]
+    pool: unified
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: apple }
+        - { fact: "gpus[best].name", matches: "^Apple M6$" }
+    value: 970.46
+    low: 970.46
+    high: 970.46
+    spread: range
+    rows: 1
+    basis: derived
+    derived: 2026-12-16
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-12-16 }]
+    note: Q8_0 prompt processing on M6 with 12 GPU cores.
+
+  # The two rows below come from the depth sweep the mixture-of-experts factor first rested on: two
+  # models of one family on one machine. Prompt processing of the 120b model takes 56 per cent longer per
+  # token at a depth of 32,768 than at none, and of the 20b model 68 per cent, which is 0.0000171
+  # and 0.0000206 per token of depth. And at no depth the two run at 0.51 and 0.66 of what scaling
+  # the same machine's dense row by active parameters predicts. Weakness beyond the two rows: the
+  # dense row was measured with a batch of 512 tokens and the sweep with 2,048, so part of the
+  # second factor may be the batch and not the model. Neither row names a backend, for the reason
+  # given at the mixture-of-experts factor.
+  - id: prior.pp.depth-slope
+    coefficient: pp_depth_slope
+    value: 0.0000188
+    low: 0.0000171
+    high: 0.0000206
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-13
+    sources: [{ url: "https://github.com/ggml-org/llama.cpp/blob/b12287/benches/dgx-spark/dgx-spark.md", read: 2026-11-13 }]
+    note: Two mixture-of-experts models on one machine. Applied to every model and backend as a proposal.
+
+  - id: prior.moe.pp-factor
+    coefficient: moe_pp_factor
+    when: { fact: plan.size_class, in: [moe, xl-moe] }
+    value: 0.58
+    low: 0.51
+    high: 0.66
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-13
+    sources:
+      - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/benches/dgx-spark/dgx-spark.md", read: 2026-11-13 }
+      - { url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }
+    note: The dense reference used a batch of 512 and the sweep 2,048, so part of this may be the batch.
+
+  # EVERY MODEL TYPE (K07, D-K07-23; Fire's R-F-M6-13). One processor row per coefficient of the
+  # other slots, and the processor's first prompt-processing row, which embeddings are estimated
+  # from (Fire's D-F06-66). Each is a PROPOSAL: no published processor figure was read for these
+  # engines, and the M6 path test's rows on a four-core desktop processor replace them. The
+  # Metal rows above cover prompt processing only.
+  - id: prior.cpu.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 1.0
+    backends: [cpu]
+    value: 400
+    rows: 0
+    basis: proposal
+    note: >-
+      Prompt tokens per second of a dense 1B model in 8 bits on a desktop processor of four to eight
+      cores; this project's estimate, for embeddings, which read a whole input in one batch.
+  - id: prior.cpu.asr-rtf
+    coefficient: asr_rtf_reference
+    reference_params_b: 0.074
+    backends: [cpu]
+    value: 0.15
+    rows: 0
+    basis: proposal
+    note: >-
+      Seconds of work per second of audio for Whisper base in whisper.cpp on a desktop processor;
+      this project's estimate, which OpenAI's relative speeds of the sizes do not contradict.
+  - id: prior.cpu.tts-rtf
+    coefficient: tts_rtf_reference
+    reference_params_b: 0.08
+    backends: [cpu]
+    value: 0.1
+    rows: 0
+    basis: proposal
+    note: >-
+      Seconds of work per second of speech for Soprano 80M in llama.cpp; half the speed its
+      publisher reports on a processor with its own runtime, twenty times real time.
+  - id: prior.cpu.tts-ttfa
+    coefficient: tts_ttfa_reference_ms
+    reference_params_b: 0.08
+    backends: [cpu]
+    value: 500
+    rows: 0
+    basis: proposal
+    note: >-
+      Milliseconds to the first audio for Soprano 80M in llama.cpp; twice the latency its publisher
+      reports on a processor when it streams with its own runtime.
+  - id: prior.cpu.img-s
+    coefficient: img_s_reference
+    reference_params_b: 0.745
+    reference_pixels: 262144
+    reference_steps: 20
+    backends: [cpu]
+    value: 90
+    rows: 0
+    basis: proposal
+    note: >-
+      Seconds per 512-pixel image at 20 steps for Segmind Vega in stable-diffusion.cpp on a desktop
+      processor of eight cores, decoding included; this project's estimate.
+sources:
+  # One dense file on more than fifty NVIDIA cards, with each card's memory size: the CUDA rows.
+  - { url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }
+  # The same file through Vulkan on AMD, Intel and other devices: the two Vulkan rows.
+  - { url: "https://github.com/ggml-org/llama.cpp/discussions/10879", read: 2026-11-13 }
+  # The same file on unified-memory chips, with each chip's rated bandwidth: the fraction row.
+  - { url: "https://github.com/ggml-org/llama.cpp/discussions/4167", read: 2026-11-13 }
+  # A depth sweep of two mixture-of-experts models on one machine: the two prompt-processing rows
+  # after the cards', and one of the votes of the NVIDIA machine whose card shares memory.
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/benches/dgx-spark/dgx-spark.md", read: 2026-11-13 }
+  # Which Apple GPU generation a registry token is: the Linux kernel's device trees for the M1 and M2
+  # families (t8103 M1, t6000 to t6002 M1 Pro to Ultra, t8112 M2, t6020 to t6022 M2 Pro to Ultra),
+  # and one recorded M1 Max whose accelerator class reads G13X.
+  - { url: "https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/apple/t8103.dtsi", read: 2026-11-15 }
+  - { url: "https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/apple/t6001.dtsi", read: 2026-11-15 }
+  - { url: "https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/apple/t8112.dtsi", read: 2026-11-15 }
+  - { url: "https://github.com/torvalds/linux/blob/master/arch/arm64/boot/dts/apple/t6021.dtsi", read: 2026-11-15 }
+  - { url: "https://gist.github.com/philipturner/48c72e3fcce0ce9489071eb083a5086e", read: 2026-11-15 }
+  # The GPU core counts Apple publishes for each M1 and M2 chip.
+  - { url: "https://www.apple.com/newsroom/2021/10/introducing-m1-pro-and-m1-max-the-most-powerful-chips-apple-has-ever-built/", read: 2026-11-15 }
+  - { url: "https://www.apple.com/newsroom/2022/03/apple-unveils-m1-ultra-the-worlds-most-powerful-chip-for-a-personal-computer/", read: 2026-11-15 }
+  - { url: "https://www.apple.com/newsroom/2022/06/apple-unveils-m2-with-breakthrough-performance-and-capabilities/", read: 2026-11-15 }
+  - { url: "https://www.apple.com/newsroom/2023/01/apple-unveils-m2-pro-and-m2-max-next-generation-chips-for-next-level-workflows/", read: 2026-11-15 }
+  - { url: "https://www.apple.com/newsroom/2023/06/apple-introduces-m2-ultra/", read: 2026-11-15 }
+# The shared benchmark files behind the rows of 2026-11-19 are cited on those rows and not here.
+reviewed: 2026-11-20

@@ -1,0 +1,754 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/recipe.schema.json",
+  "title": "Recipe (<subject folder>/recipes/<verb>.yaml)",
+  "description": "One verb on one subject (design §5). Steps come from the closed vocabulary of architecture §7.3; every value a step uses is a literal or a typed parameter. The safety class and the consent flags are computed by the validator and must not be written.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "ever-fire/recipe@1" },
+    "id": { "$ref": "common.schema.json#/$defs/recipe_id" },
+    "subject": { "$ref": "common.schema.json#/$defs/article_id" },
+    "verb": { "$ref": "common.schema.json#/$defs/verb" },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "params": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/param_name" },
+      "additionalProperties": { "$ref": "#/$defs/param" }
+    },
+    "requires": { "type": "array", "items": { "$ref": "predicate.schema.json" } },
+    "conflicts": { "type": "array", "items": { "$ref": "predicate.schema.json" } },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "items": { "$ref": "#/$defs/variant" }
+    }
+  },
+  "required": ["schema", "id", "subject", "verb", "summary", "variants"],
+  "additionalProperties": false,
+  "$defs": {
+    "param_name": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 48 },
+    "builtin_ref": {
+      "description": "The built-in references, a closed list. `{pin.build}` and `{pin.version}` are the `build` and the `version` of the `pin` of the recipe's subject article, as the release states it. A built-in stands only inside a `fire_path` (a step's path, or the `default` of a `fire_path` parameter); it is never an argument, an environment value or a parameter's name. A recipe may use only the one its subject states. No other reference has a dot in it.",
+      "enum": ["{pin.build}", "{pin.version}"]
+    },
+    "param": {
+      "description": "One typed parameter. Its name carries no meaning: where the value comes from is stated here and nowhere else. `from: plan` or `from: profile` with a type of `enum`, `int`, `bool` or `ref: artifact` reads the fact named by `fact`, and has no `default`: a fact the machine does not report leaves the parameter without a value, and the recipe is then not offered. `ref: fire_path` is its `default`, with the built-in references filled in. `ref: model` is the stored file of the model the recipe is run for, `ref: model_folder` the folder Fire lays out for a model whose build states a `folder` (KR-FREQ-4; K12 R-K12-7, K11 R-K11-3) — a build of one file has none, and a variant that uses the parameter is then not carried out —, `ref: model_id` that model's id as the plan names it (`model.<slug>`, so that an engine can serve the model under the name a client asks for), `ref: port` the port chosen when the service starts, `ref: service` the service registered for the slot: each has that one meaning and states no fact. `from: brain` and `from: user` are an answer of that name, else the `default`.",
+      "type": "object",
+      "properties": {
+        "type": { "enum": ["enum", "int", "bool", "ref"] },
+        "values": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 128 }, "minItems": 1, "uniqueItems": true },
+        "range": {
+          "type": "object",
+          "properties": {
+            "min": { "type": "integer" },
+            "max": { "type": "integer" }
+          },
+          "required": ["min", "max"],
+          "additionalProperties": false
+        },
+        "ref": { "enum": ["fire_path", "artifact", "service", "model", "model_id", "port", "model_part", "model_folder"] },
+        "part": {
+          "description": "With `ref: model_part` only: the role of the part (`parts` of the model entry's artifact) whose stored file this parameter is.",
+          "$ref": "common.schema.json#/$defs/slug"
+        },
+        "default": { "type": ["string", "integer", "boolean"] },
+        "from": { "enum": ["plan", "profile", "brain", "user"] },
+        "fact": {
+          "description": "The fact this parameter reads: a path into the plan when `from` is `plan`, into the machine profile or what is installed when `from` is `profile`. It names one value, so `gpus[any]`, `gpus[all]` and `gpus[candidate]` cannot be read. The fact's type must fit the parameter's: a number for `int`, a boolean for `bool`, a string for `enum` and for `ref: artifact`.",
+          "$ref": "predicate.schema.json#/$defs/fact_path"
+        },
+        "describe": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["type", "from"],
+      "additionalProperties": false,
+      "if": {
+        "properties": { "from": { "enum": ["plan", "profile"] } },
+        "required": ["from"],
+        "anyOf": [
+          { "properties": { "type": { "enum": ["enum", "int", "bool"] } }, "required": ["type"] },
+          { "properties": { "type": { "const": "ref" }, "ref": { "const": "artifact" } }, "required": ["type", "ref"] }
+        ]
+      },
+      "then": { "required": ["fact"], "not": { "required": ["default"] } },
+      "else": { "not": { "required": ["fact"] } },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "ref" } }, "required": ["type"] },
+          "then": { "properties": { "from": { "enum": ["plan", "profile"] } } }
+        },
+        {
+          "if": { "properties": { "ref": { "enum": ["fire_path", "service", "model", "model_id", "port", "model_part", "model_folder"] } }, "required": ["ref"] },
+          "then": { "properties": { "from": { "const": "plan" } } }
+        },
+        {
+          "if": { "properties": { "ref": { "const": "model_part" } }, "required": ["ref"] },
+          "then": { "required": ["part"] },
+          "else": { "not": { "required": ["part"] } }
+        },
+        {
+          "if": { "properties": { "ref": { "const": "fire_path" } }, "required": ["ref"] },
+          "then": { "required": ["default"], "properties": { "default": { "$ref": "#/$defs/fire_path" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "enum" } } },
+          "then": { "required": ["values"], "not": { "anyOf": [{ "required": ["range"] }, { "required": ["ref"] }] } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "int" } } },
+          "then": { "required": ["range"], "not": { "anyOf": [{ "required": ["values"] }, { "required": ["ref"] }] } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "bool" } } },
+          "then": {
+            "not": { "anyOf": [{ "required": ["values"] }, { "required": ["range"] }, { "required": ["ref"] }] },
+            "properties": { "default": { "type": "boolean" } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "ref" } } },
+          "then": { "required": ["ref"], "not": { "anyOf": [{ "required": ["values"] }, { "required": ["range"] }] } }
+        }
+      ]
+    },
+    "variant": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/slug" },
+        "when": { "$ref": "predicate.schema.json" },
+        "priority": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "backend": {
+          "description": "For a variant that installs an engine: the backend its build runs a model on. Fire takes it as the backend of every candidate of that engine on a machine that selects the variant, so the prior rows keyed on that backend give the estimate (Fire's R-K01-4). Absent: Fire reads the engine article's `platforms` list instead. For a variant that serves one: the backend of the build it starts, the install's, by which Fire chooses the service's device selector (`devices`, Fire's R-K02-3).",
+          "$ref": "common.schema.json#/$defs/backend"
+        },
+        "guards": {
+          "description": "The known-bad combinations this variant's `when` keeps off a machine: fix articles, by id (KR-FREQ-12; K11 R-K11-11). It selects nothing — `when` decides, as always. It is what a person is told: where the variant is passed over on a machine a listed fix applies to, Fire shows that article as the reason the build was not offered. Each id is a fix article of the repository (`C05_UNRESOLVED_REF`).",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/fix_id" },
+          "minItems": 1,
+          "maxItems": 8,
+          "uniqueItems": true
+        },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 1, "maxItems": 40 },
+        "verify": { "type": "array", "items": { "$ref": "#/$defs/step" }, "maxItems": 40 },
+        "on_failure": {
+          "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/slug" },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "#/$defs/alternative" }
+          }
+        },
+        "rollback": {
+          "anyOf": [
+            { "const": "auto" },
+            { "type": "array", "items": { "$ref": "#/$defs/step" }, "minItems": 1, "maxItems": 40 }
+          ]
+        }
+      },
+      "required": ["id", "when", "priority", "provenance", "steps", "rollback"],
+      "additionalProperties": false
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["verified", "derived"] },
+        "verified_on": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "class": { "$ref": "common.schema.json#/$defs/hardware_class" },
+              "os": { "type": "string", "pattern": "^(windows|linux|macos)( [A-Za-z0-9._-]+)*$", "maxLength": 64 },
+              "date": { "$ref": "common.schema.json#/$defs/date" },
+              "evidence": { "type": "string", "pattern": "^(row|run):[A-Za-z0-9_-]+$", "maxLength": 80 }
+            },
+            "required": ["class", "os", "date", "evidence"],
+            "additionalProperties": false
+          }
+        },
+        "derived_from": { "$ref": "common.schema.json#/$defs/sources" }
+      },
+      "required": ["status"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "verified" } } },
+          "then": { "required": ["verified_on"], "properties": { "verified_on": { "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "status": { "const": "derived" } } },
+          "then": { "required": ["derived_from"], "not": { "required": ["verified_on"] } }
+        }
+      ]
+    },
+    "alternative": {
+      "type": "object",
+      "properties": {
+        "alt": { "$ref": "common.schema.json#/$defs/slug" },
+        "do": { "enum": ["retry", "switch_variant", "skip", "amend_plan", "abort"] },
+        "to": { "type": "string", "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*(/[a-z]+)?$" },
+        "when": { "$ref": "predicate.schema.json" },
+        "with": {
+          "description": "For `retry`: one parameter changed through a named transform (`half`, `minus_<n>`), another value of its enum, or the other boolean.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/param_name" },
+          "additionalProperties": { "type": ["string", "boolean"] },
+          "minProperties": 1,
+          "maxProperties": 1
+        }
+      },
+      "required": ["alt", "do"],
+      "additionalProperties": false,
+      "allOf": [
+        { "if": { "properties": { "do": { "const": "switch_variant" } } }, "then": { "required": ["to"] } },
+        { "if": { "properties": { "do": { "enum": ["skip", "abort", "amend_plan"] } } }, "then": { "not": { "anyOf": [{ "required": ["to"] }, { "required": ["with"] }] } } },
+        { "if": { "properties": { "do": { "const": "retry" } } }, "then": { "not": { "required": ["to"] } } }
+      ]
+    },
+    "step_kind": {
+      "enum": ["fetch", "unpack", "link", "py_env", "container", "run", "write_file", "os_setting", "pkg", "installer", "service", "probe", "http_check", "benchmark", "ask", "wait", "reboot"]
+    },
+    "step": {
+      "description": "One step of the closed vocabulary. `kind` selects the shape; each shape is a closed object.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/slug" },
+        "kind": { "$ref": "#/$defs/step_kind" }
+      },
+      "required": ["id", "kind"],
+      "allOf": [
+        { "if": { "properties": { "kind": { "const": "fetch" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_fetch" } },
+        { "if": { "properties": { "kind": { "const": "unpack" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_unpack" } },
+        { "if": { "properties": { "kind": { "const": "link" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_link" } },
+        { "if": { "properties": { "kind": { "const": "py_env" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_py_env" } },
+        { "if": { "properties": { "kind": { "const": "container" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_container" } },
+        { "if": { "properties": { "kind": { "const": "run" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_run" } },
+        { "if": { "properties": { "kind": { "const": "write_file" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_write_file" } },
+        { "if": { "properties": { "kind": { "const": "os_setting" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_os_setting" } },
+        { "if": { "properties": { "kind": { "const": "pkg" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_pkg" } },
+        { "if": { "properties": { "kind": { "const": "installer" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_installer" } },
+        { "if": { "properties": { "kind": { "const": "service" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_service" } },
+        { "if": { "properties": { "kind": { "const": "probe" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_probe" } },
+        { "if": { "properties": { "kind": { "const": "http_check" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_http_check" } },
+        { "if": { "properties": { "kind": { "const": "benchmark" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_benchmark" } },
+        { "if": { "properties": { "kind": { "const": "ask" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_ask" } },
+        { "if": { "properties": { "kind": { "const": "wait" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_wait" } },
+        { "if": { "properties": { "kind": { "const": "reboot" } }, "required": ["kind"] }, "then": { "$ref": "#/$defs/step_reboot" } }
+      ]
+    },
+
+    "artifact_ref": {
+      "anyOf": [{ "$ref": "common.schema.json#/$defs/artifact_id" }, { "$ref": "common.schema.json#/$defs/param_ref" }]
+    },
+    "fire_path": {
+      "description": "A path under Fire's roots (`engines/…`, `envs/…`, `models/…`), usually starting with a `fire_path` parameter. Never absolute, never `..`. It is the one place a reference may stand inside a longer string: a brace opens exactly one reference, `{name}` for a declared parameter or one of the built-in references of `builtin_ref`, and nothing else has a brace in it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^(?:\\{(?:[a-z][a-z0-9_]*|pin\\.(?:build|version))\\}|[A-Za-z0-9_])(?:\\{(?:[a-z][a-z0-9_]*|pin\\.(?:build|version))\\}|[A-Za-z0-9 ._/-])*$",
+      "not": { "pattern": "(^|/)\\.\\.(/|$)" }
+    },
+    "folder_path": {
+      "description": "The path of a file inside a folder Fire made — an environment, a tool's unpacked folder, a model's folder: relative to that folder, forward slashes, no reference, never absolute, never `..`.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9 ._-]*(/[A-Za-z0-9_][A-Za-z0-9 ._-]*)*$"
+    },
+    "literal": {
+      "description": "A value written out in the recipe: it has no brace in it, so nothing is ever substituted into it.",
+      "type": "string",
+      "maxLength": 256,
+      "pattern": "^[^{}]*$"
+    },
+    "value": {
+      "description": "One whole value: a literal with no brace in it, or exactly one reference to a declared parameter, `{name}`. Text and a reference are never mixed in one value, so a substitution can neither add a value nor change what the text around it means. A program that takes only a joined form — `--name=value`, an address and a port as `host:port` — is written with `prefixed`, never by string joining.",
+      "oneOf": [
+        { "$ref": "#/$defs/literal" },
+        { "$ref": "common.schema.json#/$defs/param_ref" }
+      ]
+    },
+    "prefixed": {
+      "description": "A literal followed by exactly one reference, handed over as one argument or one environment value: `{ prefix: \"127.0.0.1:\", ref: \"{port}\" }` (KR-FREQ-3; K12 R-K12-3). Not a template: one literal, then one reference, and nothing after it. `prefix` has no space, no quote and no brace. `ref` is a declared parameter of any type but `bool` and `ref: service`, or in a service definition one of its own references — never `{upstream_key}`, which stands only as one whole environment value (`C02_PREFIXED`).",
+      "type": "object",
+      "properties": {
+        "prefix": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9._:=/@,+-]+$" },
+        "ref": { "$ref": "common.schema.json#/$defs/param_ref" }
+      },
+      "required": ["prefix", "ref"],
+      "additionalProperties": false
+    },
+    "argv": {
+      "description": "An argument array, handed to the operating system as an array: there is no shell and no command line. Each element is one `value`, one `prefixed` value, or a conditional element, which adds its `then` when the named `bool` parameter is true and nothing otherwise. `then` is a literal, or exactly one reference to a declared parameter, never the two mixed (Fire's R-K01-3: an option and its value passed only when a plan splits a model).",
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "anyOf": [
+          { "$ref": "#/$defs/value" },
+          {
+            "type": "object",
+            "properties": {
+              "if": { "$ref": "#/$defs/param_name" },
+              "then": { "allOf": [{ "$ref": "#/$defs/value" }, { "minLength": 1 }] }
+            },
+            "required": ["if", "then"],
+            "additionalProperties": false
+          },
+          { "$ref": "#/$defs/prefixed" }
+        ]
+      }
+    },
+    "env": {
+      "description": "Environment values a program is started with, each one `value` or one `prefixed` value.",
+      "type": "object",
+      "propertyNames": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 64 },
+      "additionalProperties": { "anyOf": [{ "$ref": "#/$defs/value" }, { "$ref": "#/$defs/prefixed" }] }
+    },
+    "irreversible": { "type": "boolean" },
+    "note": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "why_elevated": {
+      "description": "Why this step needs an administrator and no way without one fits: a reason id of `agent/reasons.yaml`, which the plan review shows beside the step. Only on a step whose computed class is S3 or S4 (`C02_WHY_ELEVATED`). Where a recipe offers a variant that needs an administrator above one that needs none and could be used on the same machine, every S3 or S4 step of it states this, or the validator warns (`C03_ELEVATED_PREFERRED`).",
+      "$ref": "common.schema.json#/$defs/reason_id"
+    },
+
+    "step_fetch": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "artifact": { "$ref": "#/$defs/artifact_ref" }
+      },
+      "required": ["artifact"],
+      "additionalProperties": false
+    },
+    "step_unpack": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "artifact": { "$ref": "#/$defs/artifact_ref" },
+        "also": {
+          "description": "Further archives unpacked into the same folder after `artifact`, in this order, as one unpack: whole or not at all, and no archive may hold a name another one holds (Fire's R-K01-2: an engine and the runtime libraries its backend loads, from two archives of one release). Each is fetched by an earlier step, as `artifact` is.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/artifact_ref" },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "also_into": {
+          "description": "With `also` only: a folder at or under `dest` that each further archive's one folder is unpacked into. Each further archive must then hold exactly one folder at its top and nothing beside it; that folder's own name is dropped and what it holds lands in `also_into` (Fire's R-K01-7: a runtime archive whose libraries are in a folder of their own, placed beside the program that loads them). Absent: every archive is unpacked as it is.",
+          "$ref": "#/$defs/fire_path"
+        },
+        "over": {
+          "description": "Further archives unpacked into the same folder after `artifact` and `also`, in this order, as the same one unpack: an entry of one that has exactly the name of a file already written takes that file's place; an entry whose name is new is written as any entry is (KR-FREQ-1; K11 R-K11-1: a build whose archive is made to be unpacked over the main one, replacing some of its programs). Only a file replaces a file: a folder over a file, a file over a folder, a link on either side and a name that differs only in letter case are refused. `also_into` places the archives of `also` only. Each is fetched by an earlier step; none is `artifact` or one of `also` (`C02_UNPACK_OVER`).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/artifact_ref" },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "drop_top_folder": {
+          "description": "`artifact` holds exactly one folder at its top and nothing beside it; that folder's own name is dropped and what it holds is unpacked into `dest` (KR-FREQ-2; K11 R-K11-8: archives of one program per platform that differ only in the name of that folder). About `artifact` alone: `also` has `also_into`. Only `true` is written; absent, the archive is unpacked as it is.",
+          "const": true
+        },
+        "dest": { "$ref": "#/$defs/fire_path" }
+      },
+      "required": ["artifact", "dest"],
+      "dependentRequired": { "also_into": ["also"] },
+      "additionalProperties": false
+    },
+    "step_link": {
+      "description": "A link under Fire's roots to a model file Fire stored or adopted, without moving the file. `source` names a declared `ref: model` parameter and `into` a declared `ref: fire_path` one (`C02_LINK_REF`).",
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "source": { "$ref": "common.schema.json#/$defs/param_ref" },
+        "into": { "$ref": "common.schema.json#/$defs/param_ref" }
+      },
+      "required": ["source", "into"],
+      "additionalProperties": false
+    },
+    "step_py_env": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "env": { "$ref": "common.schema.json#/$defs/slug" },
+        "python": { "$ref": "common.schema.json#/$defs/version" },
+        "lock": { "$ref": "#/$defs/artifact_ref" },
+        "tool": { "$ref": "#/$defs/artifact_ref" },
+        "interpreter": {
+          "description": "The pinned archive of a self-contained interpreter the environment is built on (KR-FREQ-5; K12 R-K12-6): Fire unpacks it as the environment's folder and the tool installs the lock's packages into it, so the interpreter is a pin like every other download and is inside the folder Fire checks. Fetched by an earlier step. Absent: the tool makes the interpreter itself.",
+          "$ref": "#/$defs/artifact_ref"
+        },
+        "interpreter_bin": {
+          "description": "With `interpreter`: the interpreter's program inside that archive, relative to the environment's folder. An ordinary file, never a link.",
+          "$ref": "#/$defs/folder_path"
+        },
+        "dest": { "$ref": "#/$defs/fire_path" }
+      },
+      "required": ["env", "python", "lock", "tool"],
+      "dependentRequired": { "interpreter": ["interpreter_bin"], "interpreter_bin": ["interpreter"] },
+      "additionalProperties": false
+    },
+    "step_container": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "image": { "$ref": "#/$defs/artifact_ref" },
+        "run": {
+          "type": "object",
+          "properties": {
+            "args": { "$ref": "#/$defs/argv" },
+            "gpus": { "enum": ["none", "all"] },
+            "remove": { "type": "boolean" },
+            "ports": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "host": { "anyOf": [{ "type": "integer", "minimum": 1, "maximum": 65535 }, { "$ref": "common.schema.json#/$defs/param_ref" }] },
+                  "container": { "type": "integer", "minimum": 1, "maximum": 65535 }
+                },
+                "required": ["host", "container"],
+                "additionalProperties": false
+              }
+            },
+            "volumes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": { "$ref": "#/$defs/fire_path" },
+                  "target": { "type": "string", "pattern": "^/[A-Za-z0-9._/-]*$", "not": { "pattern": "(^|/)\\.\\.(/|$)" } },
+                  "read_only": { "type": "boolean" }
+                },
+                "required": ["source", "target"],
+                "additionalProperties": false
+              }
+            },
+            "devices": { "type": "array", "items": { "enum": ["dri", "kfd"] }, "uniqueItems": true },
+            "env": { "$ref": "#/$defs/env" }
+          },
+          "additionalProperties": false
+        },
+        "expect": { "$ref": "#/$defs/run_expect" }
+      },
+      "required": ["image", "run"],
+      "additionalProperties": false
+    },
+    "step_run": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "bin": { "$ref": "#/$defs/fire_path" },
+        "args": { "$ref": "#/$defs/argv" },
+        "env": { "$ref": "#/$defs/env" },
+        "timeout_s": { "type": "integer", "minimum": 1, "maximum": 86400 },
+        "expect": { "$ref": "#/$defs/run_expect" },
+        "keep_as": {
+          "description": "When the program ends as `expect` says, the step's working folder — the only place its program could write — becomes this folder, whole or not at all (KR-FREQ-7; K11 R-K11-3: an engine whose own import step turns a stored file into the folder it loads). Under `models/` (`C02_KEEP_AS`). A later step or a service definition reads it through a `ref: fire_path` parameter whose default is the same path.",
+          "$ref": "#/$defs/fire_path"
+        }
+      },
+      "required": ["bin"],
+      "additionalProperties": false
+    },
+    "step_write_file": {
+      "description": "Write one file from a template shipped in the release. In the template a placeholder is `{name}`, where `name` is a key of this step's `params` or, failing that, a parameter of the recipe; `{{` stands for one `{` and `}}` for one `}`; any other brace is an error. `format` says what the file is, so that a value is encoded for that format and can never become a second key or a second line: `json`, `yaml`, `toml`, `ini`, `env`, or `text`, which encodes nothing and so takes only values that need no encoding. The format is stated, never guessed from the template's name.",
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "template": { "$ref": "common.schema.json#/$defs/kb_file_ref" },
+        "format": { "enum": ["json", "yaml", "toml", "ini", "env", "text"] },
+        "params": {
+          "description": "Values for the template's placeholders that are this step's own: a number, a boolean, or one `value`.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/param_name" },
+          "additionalProperties": {
+            "anyOf": [{ "type": ["integer", "boolean"] }, { "$ref": "#/$defs/value" }]
+          }
+        },
+        "dest": {
+          "anyOf": [
+            { "$ref": "#/$defs/fire_path" },
+            {
+              "type": "object",
+              "properties": { "config": { "$ref": "common.schema.json#/$defs/slug" } },
+              "required": ["config"],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": ["template", "format", "dest"],
+      "additionalProperties": false
+    },
+    "step_os_setting": {
+      "description": "One operating-system setting. The validator holds `key` and `value` to the rules of each setting (`C02_OS_SETTING_KEY`, `C02_OS_SETTING_VALUE`).",
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "setting": {
+          "description": "Which setting. `user_env` (Windows, Linux) and `launchd_env` (macOS): the user's environment. `registry_value` (Windows): one value under `hive`. `sysctl`, `systemd_dropin`, `kernel_module_option`, `boot_param` (Linux): a file Fire owns under the system's configuration. `group_member` (all three): the account is added to a group, which takes effect at the next sign-in. `power_plan` (all three): the system's active power plan. `linger` (Linux): the account's own services keep running after it signs out. Class S2: `user_env`, `launchd_env`, `registry_value` under `hkcu`; every other is S3.",
+          "enum": ["user_env", "systemd_dropin", "sysctl", "kernel_module_option", "boot_param", "group_member", "registry_value", "launchd_env", "power_plan", "linger"]
+        },
+        "key": {
+          "description": "What is set, by setting: `user_env`, `launchd_env` the variable (`[A-Za-z_][A-Za-z0-9_]*`); `registry_value` `<subkey>:<value name>`, the subkey below the hive with its parts joined by a backslash, no leading one; `sysctl` the dotted name; `systemd_dropin` `<unit>/<Section>/<Option>`, the unit's name with its type (`.service`, …); `kernel_module_option` `<module>.<param>`; `boot_param` the parameter's name; `group_member` the group; `power_plan` one of `performance`, `balanced`, `power_saver`; `linger` the account, a user name.",
+          "type": "string", "minLength": 1, "maxLength": 200, "pattern": "^[A-Za-z0-9_.:/\\\\ -]+$"
+        },
+        "value": {
+          "description": "The value, a literal of the recipe: never a reference. Text holds only letters, digits, space and `. _ - / : ~ , + @`. By setting: `user_env`, `launchd_env`, `sysctl` text or a whole number; `registry_value` a whole number from 0 to 4294967295, a boolean or text; `systemd_dropin`, `kernel_module_option` text, a whole number or a boolean; `boot_param` `true` for a flag, or text or a whole number; `group_member`, `power_plan`, `linger` none.",
+          "type": ["string", "integer", "boolean"]
+        },
+        "hive": { "enum": ["hkcu", "hklm"] }
+      },
+      "required": ["setting", "key"],
+      "additionalProperties": false,
+      "if": { "properties": { "setting": { "const": "registry_value" } } },
+      "then": { "required": ["hive"] },
+      "else": { "not": { "required": ["hive"] } }
+    },
+    "step_pkg": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "manager": {
+          "description": "The system's package manager. `pacman` is refused by the validator (`C02_PKG_MANAGER`): it installs only the repository's current version, so a pinned version cannot hold. The member stays in schema major 1.",
+          "enum": ["apt", "dnf", "pacman", "zypper", "brew", "winget"]
+        },
+        "packages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9+._-]*$", "maxLength": 128 },
+              "version": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9+.:~_-]*$", "maxLength": 64 }
+            },
+            "required": ["name", "version"],
+            "additionalProperties": false
+          }
+        },
+        "repo": {
+          "description": "Withdrawn: the validator refuses it (`C02_PKG_REPO`). It named a repository's key with no repository, and a repository's index cannot be pinned by size and hash. Kept in schema major 1 only because taking a property out of a published major breaks it.",
+          "$ref": "#/$defs/artifact_ref"
+        }
+      },
+      "required": ["manager", "packages"],
+      "additionalProperties": false
+    },
+    "step_installer": {
+      "description": "Run a pinned installer. Its pin states a `format` of `exe`, `msi`, `pkg`, `deb` or `rpm` (`C06_INSTALLER_FORMAT`). Where the variant declares no `rollback` steps, the subject has no `uninstall` recipe and the pin is no package file (`deb`, `rpm`), nothing can undo it: the compiled index marks the step `irreversible`, and the recipe may not say otherwise (`C02_INSTALLER_IRREVERSIBLE`).",
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "artifact": { "$ref": "#/$defs/artifact_ref" },
+        "args": { "$ref": "#/$defs/argv" },
+        "exit_codes": { "$ref": "article-driver.schema.json#/$defs/exit_codes" }
+      },
+      "required": ["artifact", "exit_codes"],
+      "additionalProperties": false
+    },
+    "step_service": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "op": { "enum": ["register", "start", "stop", "restart", "unregister"] },
+        "service": { "$ref": "common.schema.json#/$defs/service_id" }
+      },
+      "required": ["op", "service"],
+      "additionalProperties": false
+    },
+    "step_probe": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "facet": { "enum": ["os", "cpu", "memory", "gpus", "storage", "power", "network", "engines", "model_stores", "measurements"] },
+        "expect": { "$ref": "predicate.schema.json" }
+      },
+      "required": ["facet", "expect"],
+      "additionalProperties": false
+    },
+    "step_http_check": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "service": { "$ref": "common.schema.json#/$defs/service_id" },
+        "request": { "$ref": "#/$defs/http_request" },
+        "expect": { "$ref": "#/$defs/http_expect" }
+      },
+      "required": ["service", "request", "expect"],
+      "additionalProperties": false
+    },
+    "step_benchmark": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "service": { "$ref": "common.schema.json#/$defs/service_id" },
+        "profile": { "$ref": "common.schema.json#/$defs/bench_id" },
+        "expect": {
+          "type": "object",
+          "properties": {
+            "metric": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+            "gte": { "type": "number" },
+            "lte": { "type": "number" }
+          },
+          "required": ["metric"],
+          "minProperties": 2,
+          "maxProperties": 2,
+          "additionalProperties": false
+        }
+      },
+      "required": ["service", "profile"],
+      "additionalProperties": false
+    },
+    "step_ask": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "question": { "$ref": "common.schema.json#/$defs/question_id" },
+        "options": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/slug" }, "minItems": 1, "maxItems": 5, "uniqueItems": true }
+      },
+      "required": ["question"],
+      "additionalProperties": false
+    },
+    "step_wait": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "until": { "$ref": "predicate.schema.json" },
+        "timeout_s": { "type": "integer", "minimum": 1, "maximum": 86400 }
+      },
+      "required": ["until", "timeout_s"],
+      "additionalProperties": false
+    },
+    "step_reboot": {
+      "properties": {
+        "id": true, "kind": true, "irreversible": { "$ref": "#/$defs/irreversible" }, "note": { "$ref": "#/$defs/note" }, "why_elevated": { "$ref": "#/$defs/why_elevated" },
+        "reason": { "$ref": "common.schema.json#/$defs/reason_id" },
+        "until": {
+          "description": "What the run waits for before it goes on: `boot`, the machine started again; `sign_in`, a new sign-in, which a restart also is. Absent: `boot`.",
+          "enum": ["boot", "sign_in"]
+        }
+      },
+      "required": ["reason"],
+      "additionalProperties": false
+    },
+
+    "run_expect": {
+      "description": "What a program must do to count as having worked. A captured value is compared here, in the step that captured it, and written down. It is never substituted: no later step, argument, path or file can name it, so a program's output chooses between outcomes the recipe declared and carries nothing forward. A capture's name is therefore not a parameter's name, and `assert.captured` names a capture of this same step.",
+      "type": "object",
+      "properties": {
+        "exit": { "type": "integer" },
+        "capture": {
+          "description": "Named searches over the program's captured output: how often the pattern matches (`count`), whether it does (`present`), or the first match (`first`).",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/param_name" },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "matches": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "type": { "enum": ["count", "first", "present"] }
+            },
+            "required": ["matches", "type"],
+            "additionalProperties": false
+          }
+        },
+        "assert": {
+          "type": "object",
+          "properties": {
+            "captured": { "$ref": "#/$defs/param_name" },
+            "eq": { "type": ["string", "number", "boolean"] },
+            "gte": { "type": "number" },
+            "gt": { "type": "number" },
+            "lte": { "type": "number" },
+            "lt": { "type": "number" }
+          },
+          "required": ["captured"],
+          "minProperties": 2,
+          "maxProperties": 2,
+          "additionalProperties": false
+        }
+      },
+      "required": ["exit"],
+      "additionalProperties": false
+    },
+    "http_request": {
+      "type": "object",
+      "properties": {
+        "method": { "enum": ["GET", "HEAD", "POST"] },
+        "path": { "type": "string", "pattern": "^/[A-Za-z0-9._~/?=&%-]*$", "maxLength": 256 },
+        "body_ref": { "$ref": "common.schema.json#/$defs/kb_file_ref" },
+        "multipart": {
+          "description": "A form, by part name: a literal, sent as text; `{ artifact: <pin> }`, a file the release ships, sent as a file (K07, D-K07-13); or `{ text_ref: <file> }`, a text file beside the subject, sent as a plain field with its bytes as they are, braces and all, nothing substituted (K07, D-K07-41).",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/param_name" },
+          "additionalProperties": {
+            "anyOf": [
+              { "type": ["string", "number", "boolean"] },
+              {
+                "type": "object",
+                "properties": { "artifact": { "$ref": "#/$defs/artifact_ref" } },
+                "required": ["artifact"],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": { "text_ref": { "$ref": "common.schema.json#/$defs/kb_file_ref" } },
+                "required": ["text_ref"],
+                "additionalProperties": false
+              }
+            ]
+          }
+        }
+      },
+      "required": ["method", "path"],
+      "not": { "required": ["body_ref", "multipart"] },
+      "additionalProperties": false
+    },
+    "http_expect": {
+      "type": "object",
+      "not": { "required": ["body", "json"] },
+      "properties": {
+        "status": { "type": "integer", "minimum": 100, "maximum": 599 },
+        "body": {
+          "description": "An answer that is not JSON (K07, D-K07-15): its content type, compared on type and subtype, and its least length in bytes. Never with `json`.",
+          "type": "object",
+          "properties": {
+            "content_type": { "type": "string", "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$", "maxLength": 96 },
+            "min_bytes": { "type": "integer", "minimum": 1 }
+          },
+          "required": ["content_type", "min_bytes"],
+          "additionalProperties": false
+        },
+        "json": {
+          "type": "object",
+          "properties": {
+            "path": { "type": "string", "pattern": "^[A-Za-z0-9_]+(\\[[0-9]+\\])?(\\.[A-Za-z0-9_]+(\\[[0-9]+\\])?)*$", "maxLength": 128 },
+            "non_empty": { "const": true },
+            "eq": {
+              "description": "The value the answer must hold: a number, a boolean, or one `value` — a literal, or exactly one parameter, so that a recipe can read back a value it applied.",
+              "anyOf": [{ "type": ["number", "boolean"] }, { "$ref": "#/$defs/value" }]
+            },
+            "gte": { "anyOf": [{ "type": "number" }, { "$ref": "common.schema.json#/$defs/param_ref" }] },
+            "lte": { "anyOf": [{ "type": "number" }, { "$ref": "common.schema.json#/$defs/param_ref" }] },
+            "contains_any": {
+              "description": "The member at `path`, or one at `or_paths`, is text that contains one of these words, both compared without regard to letter case (Fire's R-K02-5: a word found in a model's answer or in its reasoning). Literal words only, never a parameter.",
+              "type": "array",
+              "items": { "type": "string", "minLength": 1, "maxLength": 64, "not": { "pattern": "^\\{[a-z][a-z0-9_]*\\}$" } },
+              "minItems": 1,
+              "maxItems": 8,
+              "uniqueItems": true
+            },
+            "or_paths": {
+              "description": "With `contains_any` only: further members read as `path` is. A member that is absent or not text is passed over.",
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[A-Za-z0-9_]+(\\[[0-9]+\\])?(\\.[A-Za-z0-9_]+(\\[[0-9]+\\])?)*$", "maxLength": 128 },
+              "minItems": 1,
+              "maxItems": 4,
+              "uniqueItems": true
+            }
+          },
+          "required": ["path"],
+          "oneOf": [
+            { "required": ["non_empty"] },
+            { "required": ["eq"] },
+            { "required": ["gte"] },
+            { "required": ["lte"] },
+            { "required": ["contains_any"] }
+          ],
+          "dependentRequired": { "or_paths": ["contains_any"] },
+          "maxProperties": 3,
+          "additionalProperties": false
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    }
+  }
+}

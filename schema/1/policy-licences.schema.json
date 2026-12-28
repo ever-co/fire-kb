@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/policy-licences.schema.json",
+  "title": "Licence policy (policy/licences.yaml)",
+  "description": "Licence classes and what each requires in the UI before a download (design §4.11).",
+  "type": "object",
+  "properties": {
+    "classes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/licence_class" },
+          "ui": { "enum": ["none", "notice", "accept", "off-by-default"] },
+          "consent": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/consent_flag" }, "uniqueItems": true },
+          "describe": { "$ref": "common.schema.json#/$defs/short_text" }
+        },
+        "required": ["id", "ui", "describe"],
+        "additionalProperties": false
+      }
+    },
+    "restricted_spdx": {
+      "description": "SPDX identifiers that always carry a restriction, so the validator can catch an unflagged one.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "spdx": { "$ref": "common.schema.json#/$defs/spdx" },
+          "restricted": { "$ref": "common.schema.json#/$defs/restriction" }
+        },
+        "required": ["spdx", "restricted"],
+        "additionalProperties": false
+      }
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["classes", "sources", "reviewed"],
+  "additionalProperties": false
+}

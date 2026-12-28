@@ -1,0 +1,16 @@
+# A vLLM a person installed with pip for their own user: its program `vllm` in the user scheme's scripts
+# folder, `~/.local/bin` (Python's sysconfig and site docs). Read only. Its server starts at port 8000
+# (the quickstart at the pinned version) and answers GET /health. Linux only, as the engine here.
+id: scan.vllm
+tool: vLLM
+kind: engine-install
+paths:
+  - { os: linux, path: "~/.local/bin/vllm" }
+layout: plain-files
+liveness: { port: 8000, method: GET, path: /health }
+sources:
+  - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docs/getting_started/quickstart.md", read: 2026-11-26 }
+  - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docs/serving/online_serving/README.md", read: 2026-11-26 }
+  - { url: "https://docs.python.org/3/library/sysconfig.html", read: 2026-11-26 }
+  - { url: "https://docs.python.org/3/library/site.html", read: 2026-11-26 }
+reviewed: 2026-11-26

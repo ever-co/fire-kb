@@ -1,0 +1,3 @@
+# Synthetic test fixture: a workload with a title and no summary. Overlay on valid/base; not KB
+# content.
+codes: [C05_WORKLOAD_WORDS]

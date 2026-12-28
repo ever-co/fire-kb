@@ -1,0 +1,87 @@
+schema: ever-fire/recipe@1
+id: engine.tei/install
+subject: engine.tei
+verb: install
+summary: Pull the publisher's pinned container image of the embedding server into the container runtime this machine already has, then prove the image runs.
+
+# A CONTAINER, AND ONLY WHERE A RUNTIME ALREADY IS (specs/K12-mainstream-engines
+# D-K12-3). The publisher ships the server as images and as a source build, and Fire builds
+# nothing. Fire installs no container runtime: each variant asks that one is installed and that
+# Fire itself is not inside a container.
+#
+# TWO VARIANTS. The NVIDIA image for a card of compute capability 7.5 or higher, the oldest
+# generation the publisher's image has a program for, with a driver that supports CUDA 12.9, which
+# the image is built on. The processor image for every other machine: it is offered below the
+# NVIDIA one, so a machine with such a card gets the card's image.
+#
+# WHAT A VARIANT CANNOT ASK: whether the runtime can give a container the cards (`R-K12-9`). The
+# NVIDIA variant's verification is given the cards, so a runtime that cannot give them fails there,
+# after the pull.
+#
+# WHAT IS CHANGED, AND WHERE. The image is stored by the container runtime, outside Fire's folder:
+# class S2. Undo removes the image.
+#
+# WHAT VERIFICATION PROVES. Asked for its help the server's program loads, prints its options and
+# ends. The NVIDIA image's start script first finds the card to choose its program, so that run
+# also proves the container sees the card. Nothing is proved about a model.
+variants:
+  - id: linux-x64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.9" }
+    priority: 60
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://ghcr.io/v2/huggingface/text-embeddings-inference/manifests/cuda-1.9.4", read: 2026-11-19 }
+        - { url: "https://github.com/huggingface/text-embeddings-inference/blob/v1.9.4/README.md", read: 2026-11-19 }
+        - { url: "https://github.com/huggingface/text-embeddings-inference/blob/v1.9.4/Dockerfile-cuda-all", read: 2026-11-19 }
+    steps:
+      - { id: get-image, kind: fetch, artifact: tei.1.9.4.linux-x64.cuda }
+    verify:
+      - id: image-runs
+        kind: container
+        image: tei.1.9.4.linux-x64.cuda
+        run: { args: ["--help"], gpus: all, remove: true }
+        expect: { exit: 0 }
+    on_failure:
+      image-runs:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-cpu-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://ghcr.io/v2/huggingface/text-embeddings-inference/manifests/cpu-1.9.4", read: 2026-11-19 }
+        - { url: "https://github.com/huggingface/text-embeddings-inference/blob/v1.9.4/README.md", read: 2026-11-19 }
+        - { url: "https://github.com/huggingface/text-embeddings-inference/blob/v1.9.4/Dockerfile", read: 2026-11-19 }
+    steps:
+      - { id: get-image, kind: fetch, artifact: tei.1.9.4.linux-x64.cpu }
+    verify:
+      - id: image-runs
+        kind: container
+        image: tei.1.9.4.linux-x64.cpu
+        run: { args: ["--help"], gpus: none, remove: true }
+        expect: { exit: 0 }
+    on_failure:
+      image-runs:
+        - { alt: stop, do: abort }
+    rollback: auto

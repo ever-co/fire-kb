@@ -1,0 +1,19 @@
+# Synthetic test fixture (not KB content): `of` names a text fact
+priors_version: 1
+priors:
+  - id: prior.example-unified.fraction
+    coefficient: bandwidth_fraction
+    pool: unified
+    of: os.family
+    when: { fact: memory.unified, eq: true }
+    value: 0.7
+    low: 0.5
+    high: 0.8
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-01
+    sources: [{ url: "https://example.org/benchmarks", read: 2026-11-01 }]
+sources:
+  - { url: "https://example.org/benchmarks", read: 2026-11-01 }
+reviewed: 2026-11-01

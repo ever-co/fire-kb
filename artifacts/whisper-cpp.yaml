@@ -1,0 +1,70 @@
+# whisper.cpp's archives (K07, D-K07-4, D-K07-35). Size and digest from the GitHub releases API for
+# the numbered build b5454 (2026-10-06, commit d1be6fde); the entry count and the unpacked size from
+# the archive's own central directory, read by range requests (nothing downloaded whole).
+- id: whisper-cpp.b5454.win-x64.cpu
+  kind: engine-archive
+  urls: ["https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-x64.zip"]
+  bytes: 8928640
+  sha256: "6ba69e3482d7826214f90a6a9c84ca07782aec1e1d0c6a7c30c994fd5d816ccb"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: zip
+  unpacked_bytes: 23147520
+  entries: 41
+  note: whisper-bin-x64.zip of build b5454; every program under Release/, whisper-server.exe among them, one processor library per instruction set.
+
+# More builds of b5454 (DECISIONS.md K-37), read on 2026-11-19. Size and digest from the
+# release API. Entry counts and unpacked sizes from each archive's own listing: the two zips by range
+# requests on their central directory, the Linux archive read once into memory; none unpacked or run.
+#
+# NOT PINNED, because no variant uses it: `whisper-bin-ubuntu-arm64.tar.gz` (4,608,377 bytes, digest
+# 6b95ebfc60447df48e70ef00a73bdc3f41679ed2d01ef465827206a2ff325149), whose programs sit in a folder
+# named after the architecture, and the CUDA 11.8 build. Upstream publishes no Vulkan build and, for
+# macOS, a library for app developers only.
+- id: whisper-cpp.b5454.win-arm64.cpu
+  kind: engine-archive
+  urls: ["https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-win-cpu-arm64.zip"]
+  bytes: 4371193
+  sha256: "28c37e7b598c3d9bbfef94f3bd67f2ee6f12b7c86f3da5edcf5e4308d615ff6d"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: zip
+  unpacked_bytes: 9128400
+  entries: 25
+  note: whisper-bin-win-cpu-arm64.zip of build b5454; every program under Release/, one processor library.
+
+- id: whisper-cpp.b5454.win-x64.cuda12
+  kind: engine-archive
+  urls: ["https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-win-cuda-12.4.0-x64.zip"]
+  bytes: 684913404
+  sha256: "afef0b881c500958921c3f5523b50e59ee2ec9b6f5cbd25b324c51ed308a957a"
+  licence: "custom:MIT engine with NVIDIA CUDA Toolkit EULA runtime libraries"
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: zip
+  unpacked_bytes: 1217620480
+  entries: 48
+  note: whisper-bin-win-cuda-12.4.0-x64.zip of build b5454; the CUDA backend and NVIDIA's runtime libraries beside the server.
+
+- id: whisper-cpp.b5454.linux-x64.cpu
+  kind: engine-archive
+  urls: ["https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-ubuntu-x64.tar.gz"]
+  bytes: 10364195
+  sha256: "a72becf15d7917f990f6313867a52638b82b7f9ef237fb0c980dac56a135781c"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: tar.gz
+  unpacked_bytes: 28128870
+  entries: 47
+  note: whisper-bin-ubuntu-x64.tar.gz of build b5454; one folder named after itself, eight links, one processor library per instruction set.

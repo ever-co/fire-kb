@@ -1,0 +1,2 @@
+# Synthetic test fixture: a prior whose range does not hold its own value. Overlay on valid/base; not KB content.
+codes: [C01_PRIOR_RANGE]

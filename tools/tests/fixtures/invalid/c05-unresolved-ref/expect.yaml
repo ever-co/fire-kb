@@ -1,0 +1,2 @@
+# Synthetic test fixture: a reference to an engine that does not exist. Overlay on valid/base; not KB content.
+codes: [C05_UNRESOLVED_REF]

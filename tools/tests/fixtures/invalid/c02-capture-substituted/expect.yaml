@@ -1,0 +1,2 @@
+# Synthetic test fixture: a later step that tries to use what an earlier one captured from a program's output. Overlay on valid/base; not KB content.
+codes: [C02_CAPTURE]

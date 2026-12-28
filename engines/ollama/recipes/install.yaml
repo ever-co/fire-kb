@@ -1,0 +1,193 @@
+schema: ever-fire/recipe@1
+id: engine.ollama/install
+subject: engine.ollama
+verb: install
+summary: Download and unpack the pinned release of Ollama into Fire's own folder, then prove the program starts and is that release. An install already on the machine is not touched.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/ollama/{pin.version}"
+    from: plan
+    describe: Folder for this engine release.
+
+# FIRE'S OWN COPY, AND WHEN (specs/K12-mainstream-engines D-K12-9). An install a
+# person already has is adopted where it is (`adopt`). This recipe is for the other case: the
+# user asks for a copy, or the one found is known to be bad. It unpacks the publisher's standalone
+# archive, the one its documentation gives for running the server without the installer, and
+# touches nothing of an install that is already there: no service, no setting, not its store.
+#
+# THERE IS NO `serve` FOR THIS COPY YET. The server is told where to listen by one value, address
+# and port joined, which a service definition cannot write (`R-K12-3`); and it serves models from
+# a store of its own, not a file it is handed (`R-K12-4`). So this recipe proves the program and
+# stops, as the experimental engine beside it does, and no model entry names the engine.
+#
+# FIVE VARIANTS, ONE PER BASE ARCHIVE. Each asks only for the operating system and the processor
+# architecture: the archive finds its devices itself when the server starts. On Linux and Windows
+# x86-64 the one archive holds the processor path and the NVIDIA libraries. The archives that add
+# AMD's ROCm libraries are unpacked over the base archive and are not installed here (owed, see
+# artifacts/ollama.yaml). macOS has one archive for both architectures and needs macOS 14 or newer
+# (docs/macos.mdx), which the variant asks; Windows 10 22H2 or newer (docs/windows.mdx) is not
+# asked, because the profile's Windows version is not a number a condition can compare.
+#
+# WHERE THE PROGRAM IS. Read from the publisher's build scripts at the tag, not from a listing: no
+# archive was downloaded (D-K12-4). `bin/ollama` on Linux, `ollama.exe` at the root on Windows,
+# `ollama` at the root on macOS.
+#
+# WHAT VERIFICATION PROVES. The program loads on this system and names the pinned release. Asked
+# for its version it also looks for a running server on the default address and says what it
+# found; either way it prints its own version, which is what is compared. Nothing is proved about a
+# card: devices are first used when a model is loaded.
+variants:
+  - id: linux-x64
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ollama/ollama/releases/tags/v0.40.16", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/releases/download/v0.40.16/sha256sum.txt", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/linux.mdx", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/scripts/build_linux.sh", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: ollama.0.40.16.linux-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: ollama.0.40.16.linux-x64, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/bin/ollama"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '0\.40\.16', type: present } }
+          assert: { captured: pinned, eq: true }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ollama/ollama/releases/tags/v0.40.16", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/releases/download/v0.40.16/sha256sum.txt", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/linux.mdx", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/scripts/build_linux.sh", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: ollama.0.40.16.linux-arm64 }
+      - { id: unpack-engine, kind: unpack, artifact: ollama.0.40.16.linux-arm64, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/bin/ollama"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '0\.40\.16', type: present } }
+          assert: { captured: pinned, eq: true }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: windows-x64
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ollama/ollama/releases/tags/v0.40.16", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/releases/download/v0.40.16/sha256sum.txt", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/windows.mdx", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/scripts/build_windows.ps1", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: ollama.0.40.16.win-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: ollama.0.40.16.win-x64, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/ollama.exe"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '0\.40\.16', type: present } }
+          assert: { captured: pinned, eq: true }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: windows-arm64
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ollama/ollama/releases/tags/v0.40.16", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/releases/download/v0.40.16/sha256sum.txt", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/windows.mdx", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/scripts/build_windows.ps1", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: ollama.0.40.16.win-arm64 }
+      - { id: unpack-engine, kind: unpack, artifact: ollama.0.40.16.win-arm64, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/ollama.exe"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '0\.40\.16', type: present } }
+          assert: { captured: pinned, eq: true }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # One archive for Apple silicon and Intel processors: the program is built for both. On an Intel
+  # processor it runs on the processor alone.
+  - id: macos-universal
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.version, ver_gte: "14" }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ollama/ollama/releases/tags/v0.40.16", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/releases/download/v0.40.16/sha256sum.txt", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/macos.mdx", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/scripts/build_darwin.sh", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: ollama.0.40.16.macos-universal }
+      - { id: unpack-engine, kind: unpack, artifact: ollama.0.40.16.macos-universal, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/ollama"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '0\.40\.16', type: present } }
+          assert: { captured: pinned, eq: true }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto

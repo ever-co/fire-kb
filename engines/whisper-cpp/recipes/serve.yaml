@@ -1,0 +1,93 @@
+schema: ever-fire/recipe@1
+id: engine.whisper-cpp/serve
+subject: engine.whisper-cpp
+verb: serve
+summary: Start whisper.cpp's server for the planned speech model on a port Fire chooses, and prove that it transcribes.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/whisper-cpp/{pin.build}"
+    from: plan
+    describe: Folder holding this engine build.
+  model_path:
+    type: ref
+    ref: model
+    from: plan
+    describe: The stored model file to load.
+  # As llama.cpp's: the probe's count of the fastest cores. The server's own default is four.
+  threads:
+    type: int
+    range: { min: 1, max: 512 }
+    from: profile
+    fact: cpu.cores.performance
+    describe: Processor threads for transcription, one per core of the fastest kind.
+
+# One variant, on the plan's slot (K07, D-K07-9): it states no backend, and Fire takes the backend of
+# the install variant selected for the same plan (R-K07-2). It fixes Windows, the one system whose
+# program the definition names. Fire plans `stt` with no context, so none is passed.
+variants:
+  - id: stt-windows
+    when:
+      all:
+        - { fact: plan.slot, eq: stt }
+        - { fact: os.family, eq: windows }
+    priority: 90
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/examples/server/server.cpp", read: 2026-11-17 }
+    steps:
+      - { id: register, kind: service, op: register, service: whisper-server }
+      - { id: start, kind: service, op: start, service: whisper-server }
+    verify:
+      - { id: healthy, kind: http_check, service: whisper-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: transcribes
+        kind: http_check
+        service: whisper-server
+        request:
+          method: POST
+          path: /v1/audio/transcriptions
+          multipart: { file: { artifact: bench-input.speech-en-3s }, response_format: json }
+        expect: { status: 200, json: { path: text, non_empty: true } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # x86-64 Linux: the same server and the same proof (DECISIONS.md K-37). The 64-bit ARM
+  # archive keeps its programs in a folder of another name, and the definition names one path per
+  # system, so that architecture has no variant.
+  - id: stt-linux-x64
+    when:
+      all:
+        - { fact: plan.slot, eq: stt }
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+    priority: 90
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.xl, os: "linux ubuntu 24.04", date: 2026-11-21, evidence: "run:run_01M7ZBR0Y2YJ5TBRTXVKFEJDM0-4" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/examples/server/server.cpp", read: 2026-11-17 }
+    steps:
+      - { id: register, kind: service, op: register, service: whisper-server }
+      - { id: start, kind: service, op: start, service: whisper-server }
+    verify:
+      - { id: healthy, kind: http_check, service: whisper-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: transcribes
+        kind: http_check
+        service: whisper-server
+        request:
+          method: POST
+          path: /v1/audio/transcriptions
+          multipart: { file: { artifact: bench-input.speech-en-3s }, response_format: json }
+        expect: { status: 200, json: { path: text, non_empty: true } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto

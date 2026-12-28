@@ -1,0 +1,13 @@
+# Synthetic test fixture (not KB content).
+id: bench.stt-example
+slot: stt
+inputs: { clips: [bench-input.speech] }
+tests:
+  - { test: asr_rtf }
+  - { test: img_s }
+request: { response_format: json }
+repetitions: 3
+warmup: 1
+sources:
+  - { url: "https://example.org/bench", read: 2026-11-01 }
+reviewed: 2026-11-01

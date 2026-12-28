@@ -1,0 +1,2 @@
+# Synthetic test fixture: a lingering account given a value, which the setting does not take. Overlay on valid/base; not KB content.
+codes: [C02_OS_SETTING_VALUE]

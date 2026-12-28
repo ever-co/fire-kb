@@ -1,0 +1,37 @@
+{
+  "name": "server-two-12gb-cards",
+  "base": "linux-nvidia-server",
+  "why": "The written server with small cards and ordinary memory: a desktop with two mid-range cards, where partial offload decides what runs.",
+  "changes": [
+    {
+      "fact": "/gpus/0/vram_total_bytes",
+      "to": 12884901888,
+      "why": "A mid-range card."
+    },
+    {
+      "fact": "/gpus/0/vram_free_bytes",
+      "to": 12348030976,
+      "why": "Nearly all of it free."
+    },
+    {
+      "fact": "/gpus/1/vram_total_bytes",
+      "to": 12884901888,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/vram_free_bytes",
+      "to": 12348030976,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/memory/total_bytes",
+      "to": 68719476736,
+      "why": "A desktop's memory, not a server's."
+    },
+    {
+      "fact": "/memory/available_bytes",
+      "to": 60129542144,
+      "why": "Most of it free."
+    }
+  ]
+}

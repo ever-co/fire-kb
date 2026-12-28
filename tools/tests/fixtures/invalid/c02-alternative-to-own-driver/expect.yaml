@@ -1,0 +1,3 @@
+# Synthetic test fixture: a driver's failed check names the same driver's update recipe as its alternative.
+# Overlay on valid/base; not KB content.
+codes: [C02_BAD_ALTERNATIVE]

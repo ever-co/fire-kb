@@ -1,0 +1,14 @@
+# The system's OpenMP runtime on Linux, which whisper.cpp's Linux build loads and its archive does not hold
+# (spec K16, D-K16-15). Read only: the probe looks for the file in the folders the system's
+# loader trusts and reports this specification's id in `found.libraries` or `found.libraries_missing`
+# (Fire's F02 D-F02-83). The programs of the pinned archive name it among the libraries they need; on
+# Debian and Ubuntu it comes with the package `libgomp1`, which a bare container does not have.
+id: scan.libgomp
+tool: The system's OpenMP runtime (GNU libgomp)
+kind: shared-library
+library:
+  - { os: linux, file: libgomp.so.1 }
+sources:
+  - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+  - { url: "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-ubuntu-x64.tar.gz", read: 2026-11-19 }
+reviewed: 2026-11-21

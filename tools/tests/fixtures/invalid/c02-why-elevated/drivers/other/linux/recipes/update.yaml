@@ -1,0 +1,18 @@
+# Synthetic test fixture (not KB content): `why_elevated` on a probe, which is S0.
+schema: ever-fire/recipe@1
+id: driver.other.linux/update
+subject: driver.other.linux
+verb: update
+summary: Update the example driver package to the pinned version.
+variants:
+  - id: apt
+    when: { fact: os.distro, in: [ubuntu, debian] }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from: [{ url: "https://example.org/driver/packages", read: 2026-11-01 }]
+    steps:
+      - { id: install-pkg, kind: pkg, manager: apt, packages: [{ name: example-driver, version: "1.2.3-1" }], why_elevated: reason.example-reboot }
+    verify:
+      - { id: present, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.version", ver_gte: "1.2" }, why_elevated: reason.example-reboot }
+    rollback: auto

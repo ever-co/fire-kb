@@ -1,0 +1,11 @@
+# The one statement of this engine's routes that Fire reads (DECISIONS.md K-15, KR-16). Read from
+# the documentation at tag v0.2.16 on 2026-11-19 (`docs/SAFETY.md`): the server answers the common
+# chat request shape under the path Fire serves it on and names its models on the models route. The
+# plain completion shape is not documented there, so it is not listed.
+#
+# Nothing routes to this engine yet: it has no `serve` recipe, because its server is a Python program
+# in a second archive and a model it loads is several files (DECISIONS.md K-36). The route is stated
+# now because it is a fact of the pinned release and not of any model.
+adapter:
+  kind: passthrough
+  routes: [chat]

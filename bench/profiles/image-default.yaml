@@ -1,0 +1,24 @@
+# The benchmark of the image slot (K07, D-K07-28). `img_s` is seconds per image at the entry's planned
+# size (sent as `size`) and the engine's own steps; one image a request; `load` the time to ready.
+# One repetition after a warm-up: an image on a processor takes minutes. PROPOSALS.
+id: bench.image-default
+slot: image
+inputs:
+  prompts: [bench/prompts/image-default.txt]
+tests:
+  - { test: load }
+  - { test: img_s }
+request: { n: 1 }
+repetitions: 1
+warmup: 1
+require:
+  all:
+    # On mains, or no power supply reported at all: a server, a virtual machine, a container
+    # (spec K16, D-K16-13). A machine that says it is on battery is still refused.
+    - any:
+        - { fact: power.ac_online, eq: true }
+        - { fact: power.ac_online, exists: false }
+    - { fact: load.cpu_other_percent, lte: 20 }
+sources:
+  - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/api.md", read: 2026-11-17 }
+reviewed: 2026-11-21

@@ -1,0 +1,2 @@
+# Synthetic test fixture: an environment value that concatenates a parameter and text. Overlay on valid/base; not KB content.
+codes: [C02_ARGV_CONCAT]

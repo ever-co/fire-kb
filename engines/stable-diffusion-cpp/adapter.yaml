@@ -1,0 +1,7 @@
+# The routes stable-diffusion.cpp's server answers itself (K07, D-K07-5, D-K07-10): the two
+# OpenAI-style image routes, with the image as base64 in `data[].b64_json`. Video, a job of the
+# engine's own, is not offered in this release (K07 §15), so no `jobs`.
+adapter:
+  kind: passthrough
+  routes: [images_generations, images_edits]
+  one_model_per_process: true

@@ -1,0 +1,2 @@
+# Synthetic test fixture: a dotted reference that is not one of the built-in references. Overlay on valid/base; not KB content.
+codes: [C02_BUILTIN_REF]

@@ -1,0 +1,3 @@
+# Synthetic test fixture: a brain that does not say how it is reached (D-K08-1). Overlay on valid/base;
+# not KB content.
+codes: [C01_DATA_SCHEMA]

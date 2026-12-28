@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/scan.schema.json",
+  "title": "Scan spec (scan/<store-or-engine>.yaml)",
+  "description": "Where another tool keeps engines or models, and how to read that store without changing it (design §4.11); or a shared library the system must provide, which the probe looks for by its file name (`kind: shared-library`, K16 R-K16-2; Fire's F02 D-F02-83, KR-FPROBE-7).",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/scan_id" },
+    "tool": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "kind": { "enum": ["model-store", "engine-install", "shared-library"] },
+    "library": {
+      "description": "With `kind: shared-library` only, and required there: the name the system's loader is asked for, one per system the library applies to (two for one system are refused) — a file name, never a path (`libgomp.so.1`, `vcomp140.dll`). The probe looks for it in the folders the system's loader trusts and in `paths`, never on a search path a program's environment sets (Fire's F02 D-F02-83). On macOS the system's own libraries have no file on disk, so the knowledge base names none there.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "properties": {
+          "os": { "$ref": "common.schema.json#/$defs/os_family" },
+          "file": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$", "maxLength": 64 }
+        },
+        "required": ["os", "file"],
+        "additionalProperties": false
+      },
+      "allOf": [
+        { "contains": { "properties": { "os": { "const": "windows" } } }, "minContains": 0, "maxContains": 1 },
+        { "contains": { "properties": { "os": { "const": "linux" } } }, "minContains": 0, "maxContains": 1 },
+        { "contains": { "properties": { "os": { "const": "macos" } } }, "minContains": 0, "maxContains": 1 }
+      ]
+    },
+    "paths": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "os": { "$ref": "common.schema.json#/$defs/os_family" },
+          "path": {
+            "description": "`~/…` (the user's home), `{env:NAME}/…` or an absolute system path; read only.",
+            "type": "string",
+            "pattern": "^(~|\\{env:[A-Z][A-Z0-9_]*\\}|/)[A-Za-z0-9 ._/()-]*$",
+            "not": { "pattern": "(^|/)\\.\\.(/|$)" },
+            "maxLength": 256
+          }
+        },
+        "required": ["os", "path"],
+        "additionalProperties": false
+      }
+    },
+    "env_overrides": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }, "uniqueItems": true },
+    "layout": {
+      "description": "How the store keeps its files, in the words Fire's probe reads (its F02 D-F02-73): `plain-files`, model files as they are, in a folder or its subfolders; `hub-cache`, the model hub's cache of a repository's snapshots and the blobs they point to; `content-addressed-manifests`, manifests naming blobs by digest; `publisher-tree`, a folder per publisher and in it a folder per model. A word Fire does not read leaves the store out.",
+      "enum": ["plain-files", "hub-cache", "content-addressed-manifests", "publisher-tree"]
+    },
+    "formats": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/model_format" }, "uniqueItems": true },
+    "liveness": {
+      "description": "How to tell that an install's server is running: a request on the loopback address. Either one probe, or a list of up to four tried in order, the first that answers winning (KR-S5-3). A list is for a server whose default moved between builds, so that one a person runs from an older build is still found: llama.cpp's server, for one, answers on 8080 up to release b11518 and on 9931 from b11521 on (b42b7e6d30, \"server: use port 9931 by default\"). One probe is a list of one.",
+      "oneOf": [
+        { "$ref": "#/$defs/liveness_probe" },
+        { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/liveness_probe" } }
+      ]
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "tool", "kind", "sources", "reviewed"],
+  "if": { "properties": { "kind": { "const": "shared-library" } }, "required": ["kind"] },
+  "then": {
+    "description": "A library: what is looked for, and where beside the loader's folders. Nothing of a store's or an engine's.",
+    "required": ["library"],
+    "not": { "anyOf": [{ "required": ["layout"] }, { "required": ["formats"] }, { "required": ["liveness"] }, { "required": ["env_overrides"] }] }
+  },
+  "else": {
+    "required": ["paths", "layout"],
+    "not": { "required": ["library"] }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "liveness_probe": {
+      "type": "object",
+      "properties": {
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "method": { "const": "GET" },
+        "path": { "type": "string", "pattern": "^/[A-Za-z0-9._~/-]*$" }
+      },
+      "required": ["port", "method", "path"],
+      "additionalProperties": false
+    }
+  }
+}

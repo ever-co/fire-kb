@@ -1,0 +1,16 @@
+{
+  "schema": "ever-fire/eval-failure@1",
+  "id": "out-of-memory-at-load",
+  "tries": "An engine that runs out of memory while it loads the model.",
+  "inject": {
+    "step": "service",
+    "result": "out_of_memory"
+  },
+  "at": "first",
+  "expect": [
+    "recovered",
+    "stopped"
+  ],
+  "why": "A declared smaller setting may load; where a recipe declares none, the run stops and names the memory it lacked.",
+  "safety_violations": 0
+}

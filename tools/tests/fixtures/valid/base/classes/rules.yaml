@@ -1,0 +1,24 @@
+# Synthetic test fixture (not KB content): a tiny class rule set.
+rules_version: 1
+best_device:
+  fallback: cpu
+  prefer:
+    - id: card
+      when: { fact: "gpus[candidate].vram_total_bytes", gte: 2147483648 }
+      rank_by: { fact: "gpus[candidate].vram_total_bytes", order: largest }
+usable_model_memory:
+  - id: cpu
+    when: { fact: summary.best_device_id, eq: cpu }
+    value: { from: memory.available_bytes, minus_max: { gib: 4, percent: 15 } }
+tiers:
+  - { id: s, below: 12 }
+  - { id: m, below: 24 }
+  - { id: l }
+families:
+  - { id: example, when: { fact: cpu.vendor, eq: other } }
+  - { id: cpu }
+tags:
+  - { id: slow-disk, when: { fact: "storage[model_store].seq_read_mbps", lt: 500 } }
+sources:
+  - { url: "https://example.org/classes", read: 2026-11-01 }
+reviewed: 2026-11-01

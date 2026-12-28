@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/published-figures.schema.json",
+  "title": "Published figures (one line of results/published/<vendor>/<yyyy-mm>.jsonl)",
+  "description": "What another project measured and published under the MIT, the Apache-2.0 or the CC BY 4.0 licence, as it states it (spec K20). One line is one set-up: a machine, an engine, a model and the settings, with the speeds measured on it. It is never a result row: it has no fingerprint, no file digest and no profile of ours, so `kb results` does not pool it and no recipe is verified by it. Not shipped in a bundle.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "ever-fire/published@1" },
+    "id": { "type": "string", "pattern": "^pub\\.[a-z0-9]+([.-][a-z0-9]+)*$", "maxLength": 120 },
+    "source_url": { "$ref": "common.schema.json#/$defs/source_url" },
+    "licence": { "description": "The licence of the figures, which is not always the one of the code beside them. A line under `CC-BY-4.0` stays under it (NOTICE).", "enum": ["MIT", "Apache-2.0", "CC-BY-4.0"] },
+    "read": { "$ref": "common.schema.json#/$defs/date" },
+    "measured": {
+      "description": "The day the source says it measured. Absent: the source does not say.",
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "hardware": {
+      "type": "object",
+      "properties": {
+        "vendor": { "$ref": "common.schema.json#/$defs/gpu_vendor" },
+        "device": { "$ref": "result-row.schema.json#/$defs/device_name" },
+        "machines": { "description": "Machines that served the model together.", "type": "integer", "minimum": 1 },
+        "devices": { "description": "Cards or chips that served it, over all machines.", "type": "integer", "minimum": 1 },
+        "memory_gib": { "description": "Memory of one device, or of one machine when it is unified.", "type": "number", "exclusiveMinimum": 0 },
+        "clock_cap_mhz": { "type": "integer", "minimum": 1 },
+        "power_cap_w": { "description": "The power limit of one device.", "type": "integer", "minimum": 1 },
+        "os": { "$ref": "common.schema.json#/$defs/os_family" }
+      },
+      "required": ["vendor", "device", "machines", "devices"],
+      "additionalProperties": false
+    },
+    "engine": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/engine_id" },
+        "version": { "description": "As the source names it: a version, a tag or a commit.", "type": "string", "minLength": 1, "maxLength": 96 },
+        "patched": { "description": "The source changes the engine's own code. A stock build may be slower, or may not start.", "type": "boolean" }
+      },
+      "required": ["id", "patched"],
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 96 },
+        "repo": { "description": "The weights' repository on the hub.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9._-]+$", "maxLength": 128 },
+        "revision": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+        "quant": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "altered": {
+          "description": "`refusals-removed`: a third party took the model's safety refusals out. Such a build is never chosen by default.",
+          "enum": ["refusals-removed"]
+        }
+      },
+      "required": ["name", "quant"],
+      "additionalProperties": false
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "context": { "description": "The window the engine was started to serve, in tokens.", "type": "integer", "minimum": 1 },
+        "streams_max": { "description": "The requests it was started to serve at once.", "type": "integer", "minimum": 1 },
+        "kv": { "description": "The type of the KV cache.", "type": "string", "minLength": 1, "maxLength": 32 },
+        "reserve_gib": { "description": "Memory the engine was told to leave free.", "type": "number", "minimum": 0 }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "drafting": {
+      "description": "Whether tokens were drafted and checked rather than generated one at a time. Two figures with different drafting are different measurements.",
+      "type": "object",
+      "properties": {
+        "method": { "enum": ["none", "mtp", "dflash", "dflash2", "dspark", "eagle3", "draft-model", "ngram", "unstated"] },
+        "drafter": { "description": "The drafter's repository on the hub. A head inside the model's own weights has none.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9._-]+$", "maxLength": 128 },
+        "tokens": { "description": "Tokens drafted per step.", "type": "integer", "minimum": 1 },
+        "commercial": { "description": "false: the drafter's licence forbids commercial use, so it is never used by default.", "type": "boolean" }
+      },
+      "required": ["method"],
+      "additionalProperties": false
+    },
+    "memory": {
+      "description": "What the source read from the engine or the machine while it served.",
+      "type": "object",
+      "properties": {
+        "weights_gib": { "type": "number", "exclusiveMinimum": 0 },
+        "kv_gib": { "type": "number", "exclusiveMinimum": 0 },
+        "kv_tokens": { "type": "integer", "minimum": 1 },
+        "kv_bytes_per_token": { "type": "number", "exclusiveMinimum": 0 },
+        "used_gib": { "description": "All the memory the engine held.", "type": "number", "exclusiveMinimum": 0 },
+        "start_floor_gib": { "description": "Free memory below which the source refuses to start.", "type": "number", "exclusiveMinimum": 0 }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "figures": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/figure" }
+    },
+    "method": { "description": "How the source says it measured, in our words: the tool, the runs, the statistic.", "type": "string", "minLength": 1, "maxLength": 400 },
+    "note": { "type": "string", "minLength": 1, "maxLength": 400 }
+  },
+  "required": ["schema", "id", "source_url", "licence", "read", "hardware", "engine", "model", "drafting", "figures", "method"],
+  "anyOf": [
+    { "properties": { "figures": { "minItems": 1 } } },
+    { "required": ["memory"] }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "figure": {
+      "type": "object",
+      "properties": {
+        "test": { "description": "`generate`: tokens written. `prompt`: tokens read.", "enum": ["generate", "prompt"] },
+        "streams": { "description": "Requests running at the same time.", "type": "integer", "minimum": 1 },
+        "prompt_tokens": { "type": "integer", "minimum": 1 },
+        "output_tokens": { "type": "integer", "minimum": 1 },
+        "tps": { "description": "Tokens per second over all streams.", "type": "number", "exclusiveMinimum": 0 },
+        "tps_low": { "description": "With `tps_high`: the source gives a range.", "type": "number", "exclusiveMinimum": 0 },
+        "tps_high": { "type": "number", "exclusiveMinimum": 0 },
+        "tps_per_stream": { "type": "number", "exclusiveMinimum": 0 },
+        "ttft_ms": { "description": "Time to the first token.", "type": "number", "exclusiveMinimum": 0 },
+        "text": {
+          "description": "What was written. Drafting guesses code and structured output far better than prose, so the two are never pooled. `repeated`: filler or a repeated prompt, which flatters drafting and the prompt cache.",
+          "enum": ["prose", "code", "structured", "mixed", "repeated", "unstated"]
+        },
+        "sampling": { "enum": ["greedy", "sampled", "unstated"] },
+        "thinking": { "type": "boolean" }
+      },
+      "required": ["test", "streams"],
+      "anyOf": [
+        { "required": ["tps"] },
+        { "required": ["tps_low", "tps_high"] },
+        { "required": ["tps_per_stream"] },
+        { "required": ["ttft_ms"] }
+      ],
+      "dependentRequired": { "tps_low": ["tps_high"], "tps_high": ["tps_low"] },
+      "if": { "properties": { "test": { "const": "generate" } } },
+      "then": { "required": ["text", "sampling"] },
+      "else": { "required": ["prompt_tokens"] },
+      "additionalProperties": false
+    }
+  }
+}

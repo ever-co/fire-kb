@@ -1,0 +1,238 @@
+# The folder builds of two test models (spec K18, D-K18-7): every file of the publisher's own repository at
+# the pinned revision that the engine reads. The weights' size and SHA-256 are the hub's large-file records; the
+# small files the hub keeps in git (configuration, tokenizer) publish no SHA-256, so each was read once on
+# 2026-11-21, hashed, checked against the hub's git object id and deleted. Nothing but the
+# sizes and digests is kept. In no public release: laid over the catalogue only in a test build.
+- id: test-smollm2-135m-instruct.st.config
+  kind: model-file
+  urls: ["https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac/config.json"]
+  bytes: 861
+  sha256: "8eb740e8bbe4cff95ea7b4588d17a2432deb16e8075bc5828ff7ba9be94d982a"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: config.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-smollm2-135m-instruct.st.generation-config
+  kind: model-file
+  urls: ["https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac/generation_config.json"]
+  bytes: 132
+  sha256: "87b916edaaab66b3899b9d0dd0752727dff6666686da0504d89ae0a6e055a013"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: generation_config.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-smollm2-135m-instruct.st.merges
+  kind: model-file
+  urls: ["https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac/merges.txt"]
+  bytes: 466391
+  sha256: "0b54e8aa4e53d5383e2e4bc635a56b43f9647f7b13832d5d9ecd8f82dac4f510"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: txt
+  note: merges.txt of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-smollm2-135m-instruct.st.weights
+  kind: model-file
+  urls: ["https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac/model.safetensors"]
+  bytes: 269060552
+  sha256: "5af571cbf074e6d21a03528d2330792e532ca608f24ac70a143f6b369968ab8c"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model.safetensors of the publisher's repository; its digest is the hub's large-file record.
+
+- id: test-smollm2-135m-instruct.st.special-tokens-map
+  kind: model-file
+  urls: ["https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac/special_tokens_map.json"]
+  bytes: 655
+  sha256: "2b7379f3ae813529281a5c602bc5a11c1d4e0a99107aaa597fe936c1e813ca52"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: special_tokens_map.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-smollm2-135m-instruct.st.tokenizer
+  kind: model-file
+  urls: ["https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac/tokenizer.json"]
+  bytes: 2104556
+  sha256: "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-smollm2-135m-instruct.st.tokenizer-config
+  kind: model-file
+  urls: ["https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac/tokenizer_config.json"]
+  bytes: 3764
+  sha256: "4ec77d44f62efeb38d7e044a1db318f6a939438425312dfa333b8382dbad98df"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer_config.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-smollm2-135m-instruct.st.vocab
+  kind: model-file
+  urls: ["https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac/vocab.json"]
+  bytes: 800662
+  sha256: "82b84012e3add4d01d12ba14442026e49b8cbbaead1f79ecf3d919784f82dc79"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: vocab.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-bge-small-en-v1-5.st.pooling-config
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/1_Pooling/config.json"]
+  bytes: 190
+  sha256: "d1caf60c96f5fba2157c0c26b76d80818fad6cf0b8eb5e73ec372ff9818eba5c"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: 1_Pooling/config.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-bge-small-en-v1-5.st.config
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/config.json"]
+  bytes: 743
+  sha256: "094f8e891b932f2000c92cfc663bac4c62069f5d8af5b5278c4306aef3084750"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: config.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-bge-small-en-v1-5.st.config-sentence-transformers
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/config_sentence_transformers.json"]
+  bytes: 124
+  sha256: "940d5f50db195fa6e5e6a4f122c095f77880de259d74b14a65779ed48bdd7c56"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: config_sentence_transformers.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-bge-small-en-v1-5.st.weights
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/model.safetensors"]
+  bytes: 133466304
+  sha256: "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model.safetensors of the publisher's repository; its digest is the hub's large-file record.
+
+- id: test-bge-small-en-v1-5.st.modules
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/modules.json"]
+  bytes: 349
+  sha256: "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: modules.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-bge-small-en-v1-5.st.sentence-bert-config
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/sentence_bert_config.json"]
+  bytes: 52
+  sha256: "84e39fda68ccbff05bfa723ae9c0e70e23e2ec373b76e0f8c6e71af72a693cbf"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: sentence_bert_config.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-bge-small-en-v1-5.st.special-tokens-map
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/special_tokens_map.json"]
+  bytes: 125
+  sha256: "b6d346be366a7d1d48332dbc9fdf3bf8960b5d879522b7799ddba59e76237ee3"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: special_tokens_map.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-bge-small-en-v1-5.st.tokenizer
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/tokenizer.json"]
+  bytes: 711396
+  sha256: "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-bge-small-en-v1-5.st.tokenizer-config
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/tokenizer_config.json"]
+  bytes: 366
+  sha256: "9261e7d79b44c8195c1cada2b453e55b00aeb81e907a6664974b4d7776172ab3"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer_config.json of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.
+
+- id: test-bge-small-en-v1-5.st.vocab
+  kind: model-file
+  urls: ["https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/vocab.txt"]
+  bytes: 231508
+  sha256: "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: txt
+  note: vocab.txt of the publisher's repository; its digest is read once at the revision and hashed, then deleted; its git object id matched the hub's.

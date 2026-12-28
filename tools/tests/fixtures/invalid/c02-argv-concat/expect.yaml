@@ -1,0 +1,2 @@
+# Synthetic test fixture: an argv element that concatenates text and a parameter. Overlay on valid/base; not KB content.
+codes: [C02_ARGV_CONCAT]

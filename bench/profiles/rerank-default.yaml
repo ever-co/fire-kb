@@ -1,0 +1,22 @@
+# K07, D-K07-28. Measure time to ready and input tokens per second on /v1/rerank.
+# The first paragraph is the query. Each remaining paragraph is one candidate passage.
+id: bench.rerank-default
+slot: rerank
+inputs:
+  prompts: [bench/prompts/rerank-default.txt]
+tests:
+  - { test: load }
+  - { test: emb_tps }
+repetitions: 3
+warmup: 1
+require:
+  all:
+    # On mains, or no power supply reported at all: a server, a virtual machine, a container
+    # (spec K16, D-K16-13). A machine that says it is on battery is still refused.
+    - any:
+        - { fact: power.ac_online, eq: true }
+        - { fact: power.ac_online, exists: false }
+    - { fact: load.cpu_other_percent, lte: 20 }
+sources:
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-12-16 }
+reviewed: 2026-12-16

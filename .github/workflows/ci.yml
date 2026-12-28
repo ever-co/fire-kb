@@ -1,0 +1,217 @@
+name: ci
+
+# The pull-request gate of the knowledge base: the tools (fmt, clippy, tests, licence policy) and the KB itself
+# (kb validate, then a dry-run compile). On GitHub Actions, pull requests select ubuntu-latest.
+on:
+  pull_request:
+    branches: [develop, stage, main]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  tools:
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LINUX_X64_8 || vars.RUNNER_LINUX_X64_4 || 'ubuntu-latest' }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tools
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10
+        with:
+          toolchain: "1.99"
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: tools
+      - name: fmt
+        run: cargo fmt --all -- --check
+      - name: clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: test
+        run: cargo test --workspace --locked
+      - name: deny (licences, bans, sources, advisories)
+        # Run the tool ourselves from a release binary pinned by version and SHA-256, rather than
+        # through its action. The action passes `--config` after the subcommand, where the tool does
+        # not accept it, and inside the action `rustup` resolves this workspace's
+        # `rust-toolchain.toml` against a musl host, for which no toolchain is installed. A pinned
+        # binary invoked directly has neither problem and matches how the product repository pins
+        # its own build tools.
+        working-directory: .
+        env:
+          DENY_VERSION: "0.20.2"
+          DENY_SHA256: 9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP:-/tmp}/cargo-deny"
+          rm -rf "$dir"
+          mkdir -p "$dir"
+          name="cargo-deny-${DENY_VERSION}-x86_64-unknown-linux-musl"
+          curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location --retry 3 \
+            --output "$dir/deny.tar.gz" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/${DENY_VERSION}/${name}.tar.gz"
+          echo "${DENY_SHA256}  $dir/deny.tar.gz" | sha256sum --check --strict -
+          tar -xzf "$dir/deny.tar.gz" -C "$dir"
+          bin="$(find "$dir" -maxdepth 2 -type f -name cargo-deny | head -n 1)"
+          test -n "$bin"
+          chmod +x "$bin"
+          "$bin" --version
+          # `deny.toml` sits beside `tools/Cargo.toml`, so the tool finds it by itself.
+          "$bin" --manifest-path tools/Cargo.toml check licenses bans sources advisories
+
+  kb:
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LINUX_X64_8 || vars.RUNNER_LINUX_X64_4 || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: the release number includes the commit count, and a pull request compares with its base.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10
+        with:
+          toolchain: "1.99"
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: tools
+      - name: build kb
+        run: cargo build --locked --manifest-path tools/Cargo.toml --bin kb
+      - name: naming deny-list
+        if: github.event_name != 'pull_request'
+        # The list is confidential: it lives in a secret, is written outside the work tree, and never printed.
+        env:
+          FIRE_NAMING_DENYLIST: ${{ secrets.FIRE_NAMING_DENYLIST }}
+        run: |
+          if [ -n "${FIRE_NAMING_DENYLIST}" ]; then
+            list="${RUNNER_TEMP}/fire-naming-denylist.txt"
+            umask 077
+            printf '%s\n' "${FIRE_NAMING_DENYLIST}" > "${list}"
+            echo "FIRE_KB_DENYLIST=${list}" >> "${GITHUB_ENV}"
+            echo "naming deny-list loaded"
+          else
+            echo "::notice::secret FIRE_NAMING_DENYLIST is not set: check 9 (naming rule) is skipped"
+          fi
+      - name: base branch for the class-rise check
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "${RUNNER_TEMP}/kb-base" "${BASE_SHA}"
+      - name: validate
+        env:
+          RAISES_PRIVILEGE: ${{ contains(github.event.pull_request.labels.*.name, 'raises privilege') }}
+        run: |
+          args=()
+          if [ -d "${RUNNER_TEMP}/kb-base" ]; then
+            args+=(--base "${RUNNER_TEMP}/kb-base")
+            if [ "${RAISES_PRIVILEGE}" = "true" ]; then
+              args+=(--allow-class-rise)
+            fi
+          fi
+          ./tools/target/debug/kb validate . "${args[@]}"
+      - name: compile (dry run)
+        run: ./tools/target/debug/kb compile --channel edge --release 0 --out "${RUNNER_TEMP}/kb-dry-run"
+      - name: compile a test build (dry run)
+        # Spec K16: the catalogue with test/ laid over it, which the nightly run with real engines
+        # uses. Never published: this proves that it compiles.
+        run: ./tools/target/debug/kb compile --test --channel edge --release 0 --out "${RUNNER_TEMP}/kb-test-dry-run"
+      - name: release gates (report)
+        # Spec K10: the verification gate, the brain evaluation gate and the
+        # coverage table, written into the run's summary. A report, never a failure: what a pull
+        # request changes in it is for its reviewer to read.
+        run: |
+          ./tools/target/debug/kb gate . --out "${RUNNER_TEMP}/kb-gate" > /dev/null
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat "${RUNNER_TEMP}/kb-gate/gate.md" >> "${GITHUB_STEP_SUMMARY}"
+          fi
+          head -n 3 "${RUNNER_TEMP}/kb-gate/gate.md"
+
+  # K09, D-K09-8 (Fire's KR-82): a pull request of the stats ingest's daily job merges itself when
+  # it only appends rows (and the generated results/measured.json), once `tools` and `kb` passed.
+  # Anything else waits for a reviewer, and this job still passes: a person's review is the answer,
+  # not a red check. The merge uses a token the runner is given for this alone; without
+  # it the job says so and the pull request waits.
+  stats-rows-check:
+    outputs:
+      mergeable: ${{ steps.rows.outputs.mergeable }}
+    needs: [tools, kb]
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.base_ref == 'develop' &&
+      startsWith(github.head_ref, 'stats/') &&
+      contains(github.event.pull_request.labels.*.name, 'stats-rows')
+    runs-on: ${{ github.event_name == 'pull_request' && 'ubuntu-latest' || vars.RUNNER_LINUX_X64_4 || vars.RUNNER_LINUX_X64_8 || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10
+        with:
+          toolchain: "1.99"
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: tools
+      - name: build kb
+        run: cargo build --locked --manifest-path tools/Cargo.toml --bin kb
+      - name: base branch
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "${RUNNER_TEMP}/kb-base" "${BASE_SHA}"
+      - name: only rows appended
+        id: rows
+        run: |
+          set +e
+          ./tools/target/debug/kb stats-rows-check --base "${RUNNER_TEMP}/kb-base" --head .
+          code=$?
+          set -e
+          case "${code}" in
+            0) echo "mergeable=true" >> "${GITHUB_OUTPUT}" ;;
+            1) echo "::notice::this stats-rows pull request changes more than rows: it waits for a reviewer"
+               echo "mergeable=false" >> "${GITHUB_OUTPUT}" ;;
+            *) exit "${code}" ;;
+          esac
+
+  # A separate runner performs the merge. It never checks out or executes the change.
+  stats-rows-merge:
+    needs: stats-rows-check
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.base_ref == 'develop' &&
+      startsWith(github.head_ref, 'stats/') &&
+      contains(github.event.pull_request.labels.*.name, 'stats-rows') &&
+      needs.stats-rows-check.outputs.mergeable == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 5
+    steps:
+      - name: merge
+        env:
+          GH_TOKEN: ${{ secrets.STATS_ROWS_MERGE_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::notice::secret STATS_ROWS_MERGE_TOKEN is not set: the pull request waits for a person to merge it"
+            exit 0
+          fi
+          gh pr merge "${PR}" --repo ever-co/fire-kb --match-head-commit "${HEAD_SHA}" --merge --delete-branch

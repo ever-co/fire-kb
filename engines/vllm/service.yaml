@@ -1,0 +1,41 @@
+# vLLM's server, as the publisher's container image (spec K18, D-K18-1 … D-K18-3). DERIVED, not run.
+#
+# The image's entrypoint is `vllm serve` (docker/Dockerfile, stage `vllm-openai`, tag v0.34.0), so the arguments
+# begin with the model: the folder Fire lays out and mounts read-only, named by its path inside the container.
+# The server listens on the container's own addresses; `{port}` inside a container is the port it listens on
+# there (`container.port`), and Fire publishes the port it chose to it on the loopback address (its D-F10-102).
+# The key is read from `VLLM_API_KEY` (vllm/envs.py at the tag), never an argument. Usage statistics are off
+# (`VLLM_NO_USAGE_STATS`, `VLLM_DO_NOT_TRACK`) and the hub is never asked (`HF_HUB_OFFLINE`): the model is the
+# folder. The publisher runs the image with the host's inter-process memory (`--ipc=host`,
+# docs/deployment/docker.md); Fire never gives it, and the container's own shared memory is stated instead —
+# 4096 MiB is a PROPOSAL until a run measures what one card's server uses.
+#
+# `--trust-remote-code` is never given: a model whose configuration asks for code of its own is not offered.
+# The share of the card's memory vLLM takes is its own default until the planner states one: all of what it
+# measures as free after its warm-up (docs/configuration/optimization.md at the tag). On a GB10 that would be the
+# whole machine's memory, so that machine has a definition of its own (`services/vllm-server-gb10.yaml`).
+service:
+  id: vllm-server
+  lifecycle: managed
+  exec:
+    container: { image: vllm.0.34.0.linux-x64.cuda, port: 8000, gpus: all, shm_mib: 4096 }
+    args: ["{model_dir}", "--served-model-name", "{model_name}", "--host", "0.0.0.0", "--port", "{port}",
+           "--max-model-len", "{context}", "--max-num-seqs", "{sequences}"]
+    env: { VLLM_API_KEY: "{upstream_key}", VLLM_NO_USAGE_STATS: "1", VLLM_DO_NOT_TRACK: "1", HF_HUB_OFFLINE: "1" }
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 1200 }
+  proof:
+    - http: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+      expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+      timeout_s: 300
+  stop: { signal: term, grace_s: 30 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  # WHICH CARD (K03, D-K03-1). `gpus: all` hands the container every card; on a machine with more than one,
+  # Fire names the plan's card at every start in the container's environment, and CUDA inside it then sees that
+  # card alone: the runtime takes a device's UUID in place of an index in its variable (NVIDIA, CUDA environment
+  # variables). Without this, Fire refuses the plan there (DEVICE_NOT_SELECTABLE). Not run on two cards.
+  devices:
+    cuda13: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: loopback }
+  api: { adapter: passthrough, routes: [chat, completions, embeddings], auth: bearer }

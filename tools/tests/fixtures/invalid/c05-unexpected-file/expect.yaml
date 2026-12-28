@@ -1,0 +1,2 @@
+# Synthetic test fixture: a file outside the layout. Overlay on valid/base; not KB content.
+codes: [C05_UNEXPECTED_FILE]

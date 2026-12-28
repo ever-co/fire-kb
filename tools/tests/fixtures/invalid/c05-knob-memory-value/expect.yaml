@@ -1,0 +1,2 @@
+# Synthetic test fixture: a knob keys a factor by a value's non-canonical text and leaves one value without a factor. Overlay on valid/base; not KB content.
+codes: [C05_KNOB_MEMORY_VALUE]

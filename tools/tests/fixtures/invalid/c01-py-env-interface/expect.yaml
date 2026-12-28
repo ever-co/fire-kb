@@ -1,0 +1,2 @@
+# Synthetic test fixture: a runtime's environment interface that never names the lock. Overlay on valid/base; not KB content.
+codes: [C01_PY_ENV_INTERFACE]

@@ -1,0 +1,2 @@
+# Synthetic test fixture: the base model offers a build whose label the ladder does not have. Overlay on valid/base; not KB content.
+codes: [C05_QUANT_NOT_ON_LADDER]

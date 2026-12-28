@@ -1,0 +1,48 @@
+# The benchmark of the text slot: what is measured after a model is served, with which input, how
+# often, and what the machine has to be doing for the rows to count.
+#
+# EVERY NUMBER HERE IS A PROPOSAL. None has been timed; each says what replaces it.
+#
+# The tests. `load` is the time from starting the engine to its being ready. `ttft` is the time to
+# the first token of an answer to a short prompt. `pp` is prompt processing over 512 tokens and
+# `tg` is generation, both from an empty context. 512 tokens is the size the published tables
+# behind the prior table were measured with, so a first row can be read against a prior.
+#   tg tokens: 64. Tokens per second does not depend on how many are generated, and a processor
+#   that generates half a token a second needs two minutes for 64 each time. Replaced by: the
+#   spread of the first recorded rows; if 64 tokens are too few for a steady figure, it rises.
+#   repetitions: 3, warmup: 1. Three is the fewest that shows a spread; one run first, because the
+#   first after a load pays for pages that have not been touched. Replaced by: the same rows.
+#
+# The input is this project's own text, long enough for the 512-token test with room to spare.
+#
+# What a run needs of the machine. Mains power, because a row measured on battery is not accepted;
+# a machine that reports no power supply at all counts as on mains, because a server, a virtual
+# machine and a container report none, and Fire's probe then states no `power.ac_online` (spec
+# K16, D-K16-13). And a quiet machine: other programs using more than a fifth of the processor's time while the
+# measurement runs make the figure a fact about them. On four cores a fifth is less than one core
+# kept busy. 20 is a PROPOSAL; replaced by rows of one machine measured at several loads, which
+# show where the figure starts to move.
+id: bench.text-default
+slot: text
+inputs:
+  prompts: [bench/prompts/text-default.txt]
+tests:
+  - { test: load }
+  - { test: ttft, prompt_tokens: 32 }
+  - { test: pp, tokens: 512, depth: 0 }
+  - { test: tg, tokens: 64, depth: 0 }
+repetitions: 3
+warmup: 1
+require:
+  all:
+    # On mains, or no power supply reported at all: a server, a virtual machine, a container
+    # (spec K16, D-K16-13). A machine that says it is on battery is still refused.
+    - any:
+        - { fact: power.ac_online, eq: true }
+        - { fact: power.ac_online, exists: false }
+    - { fact: load.cpu_other_percent, lte: 20 }
+sources:
+  # The two tests and their sizes in the publisher's own tables, which the prior table reads.
+  - { url: "https://github.com/ggml-org/llama.cpp/discussions/15013", read: 2026-11-13 }
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-14 }
+reviewed: 2026-11-21

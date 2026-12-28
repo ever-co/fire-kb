@@ -1,0 +1,15 @@
+# Synthetic test fixture (not KB content): the first rule that holds wins (K07, D-K07-24).
+rules:
+  - id: medium
+    when: { fact: summary.usable_model_memory_gib, gte: 16 }
+    resident: [text, embeddings]
+    on_demand: [rerank, stt, tts, image, video, realtime]
+    idle_unload_s: 600
+  - id: small
+    when: { fact: memory.total_bytes, gte: 1 }
+    resident: [text]
+    on_demand: [embeddings, rerank, stt, tts, image, video, realtime]
+    idle_unload_s: 300
+sources:
+  - { url: "https://example.org/residency", read: 2026-11-01 }
+reviewed: 2026-11-01

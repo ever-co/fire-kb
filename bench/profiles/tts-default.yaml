@@ -1,0 +1,25 @@
+# The benchmark of the text-to-speech slot (K07, D-K07-28). `tts_rtf` is seconds of work per second of
+# audio produced, `tts_ttfa_ms` the time to the first audio, `load` the time to ready; one sentence
+# of this project's, answered as WAV. PROPOSALS.
+id: bench.tts-default
+slot: tts
+inputs:
+  prompts: [bench/prompts/tts-default.txt]
+tests:
+  - { test: load }
+  - { test: tts_ttfa_ms }
+  - { test: tts_rtf }
+request: { response_format: wav }
+repetitions: 3
+warmup: 1
+require:
+  all:
+    # On mains, or no power supply reported at all: a server, a virtual machine, a container
+    # (spec K16, D-K16-13). A machine that says it is on battery is still refused.
+    - any:
+        - { fact: power.ac_online, eq: true }
+        - { fact: power.ac_online, exists: false }
+    - { fact: load.cpu_other_percent, lte: 20 }
+sources:
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-17 }
+reviewed: 2026-11-21

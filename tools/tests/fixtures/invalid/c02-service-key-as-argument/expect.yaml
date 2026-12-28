@@ -1,0 +1,2 @@
+# Synthetic test fixture: a service that takes its secret as an argument. Overlay on valid/base; not KB content.
+codes: [C02_SERVICE_REF]

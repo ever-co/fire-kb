@@ -1,0 +1,30 @@
+schema: ever-fire/recipe@1
+id: driver.amd.linux/verify
+subject: driver.amd.linux
+verb: verify
+summary: Read whether the kernel's amdgpu module holds the card, whether Vulkan lists it and whether this account may open the device. Reads only; there is nothing to install.
+
+# NOTHING TO INSTALL, HERE IS WHAT MUST BE TRUE (specs/K15-driver-recipes-proofs §3). The driver of a
+# Radeon card on Linux is the kernel's `amdgpu`, its firmware and Mesa's Vulkan driver: parts of the
+# system, moved by the distribution. So there is no `update` recipe, and the check is three reads:
+# the module that holds the card, the Vulkan loader's listing of it (every Vulkan build pinned here
+# asks exactly that), and the account's membership of the `render` group, through which the render
+# node and the compute device node are opened. What it cannot read is in the article's Notes.
+variants:
+  - id: any
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: "gpus[best].vendor", eq: amd }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://docs.mesa3d.org/drivers/radv.html", read: 2026-11-20 }
+        - { url: "https://rocm.docs.amd.com/en/latest/install/rocm.html", read: 2026-11-20 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/AMD_HIP.md", read: 2026-11-20 }
+    steps:
+      - { id: module-is-amdgpu, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.kernel_module", eq: amdgpu } }
+      - { id: vulkan-lists-card, kind: probe, facet: gpus, expect: { fact: "gpus[best].backends.vulkan", eq: ok } }
+      - { id: in-render-group, kind: probe, facet: os, expect: { fact: os.user_in_render_group, eq: true } }
+    rollback: auto

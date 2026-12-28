@@ -1,0 +1,2 @@
+# Synthetic test fixture: a downloaded pin that leaves out whether it is gated. Overlay on valid/base; not KB content.
+codes: [C06_PIN_NOT_STATED]

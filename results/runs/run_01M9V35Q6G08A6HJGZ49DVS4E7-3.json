@@ -1,0 +1,20 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9V35Q6G08A6HJGZ49DVS4E7-3",
+  "source": "ours",
+  "recipe": "engine.llama-cpp/verify",
+  "variant": "tts",
+  "class": "cpu.m",
+  "os": "windows server 2025",
+  "date": "2026-12-14",
+  "outcome": "failed",
+  "fire_version": "0.3.0-edge.49",
+  "kb_release": 243,
+  "steps": [
+    {
+      "id": "speaks",
+      "result": "failed",
+      "duration_ms": 25
+    }
+  ]
+}

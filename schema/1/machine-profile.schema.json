@@ -1,0 +1,614 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/machine-profile.schema.json",
+  "title": "Machine profile facts (PROVISIONAL)",
+  "description": "PROVISIONAL list of the facts a predicate may name: the machine profile as Fire's probe writes it (fire-types `MachineProfile`, Fire's `schemas/machine-profile.schema.json`, spec F02 §3 and §7), plus the `summary`, `plan`, `installed` and `load` roots the class rules and the planner add. The KB validator lints every `fact:` path against it (check 4). Only the value shapes matter here: the probe's per-fact source and confidence are not predicate inputs. Fact names and closed enumerations follow the probe's own; where a predicate reads a fact in a different arrangement from the one the probe writes (cpu.isa as a list of the flags present, storage as an object keyed by what a volume holds, summary.warnings as codes), the arrangement is the one Fire's adapter gives the rules (fire-kb crate, `profile_facts`).",
+  "$comment": "PROVISIONAL until Fire's drift test compares the machine profile's contract points with this file (specs/K02-m4-probe-facts R-K02-1). Brought up to the probe Fire develop 2aed4bb writes on 2026-11-15 (K02). A selector reaches into a root two ways, both as Fire's adapter arranges the facts: gpus[best|candidate|any|all] picks from the array `gpus` and is walked through `items`; storage[model_store|state_root] names a key of the object `storage`, the volume that holds that role, and is walked through `properties` (K-60). A string leaf that refers to #/$defs/version accepts ver_gte / ver_lt. A fact the probe could not read is null in the profile and absent to a predicate: only `exists: false` holds for it.",
+  "type": "object",
+  "properties": {
+    "os": {
+      "type": "object",
+      "properties": {
+        "family": { "$ref": "common.schema.json#/$defs/os_family" },
+        "version": {
+          "description": "The system's version as the probe reports it. On macOS the major and minor (`14.6`), which an engine's minimum is compared with by ver_gte.",
+          "$ref": "#/$defs/version"
+        },
+        "build": { "$ref": "#/$defs/version" },
+        "arch": { "$ref": "common.schema.json#/$defs/arch" },
+        "kernel": { "$ref": "#/$defs/version" },
+        "distro": { "description": "The Linux distribution's id (`ubuntu`).", "type": "string" },
+        "distro_version": { "$ref": "#/$defs/version" },
+        "libc": {
+          "description": "Linux only: which C library the system runs on (F02 D-F02-43). Elsewhere absent.",
+          "enum": ["glibc", "musl", "other"]
+        },
+        "libc_version": {
+          "description": "Linux with glibc only: the library's own version (`2.39`). An engine archive's minimum is compared with ver_gte. Absent on musl and elsewhere.",
+          "$ref": "#/$defs/version"
+        },
+        "is_vm": { "type": "boolean" },
+        "hypervisor_present": { "type": "boolean" },
+        "hypervisor_vendor": { "enum": ["apple", "kvm", "microsoft", "other", "parallels", "qemu", "virtualbox", "vmware", "xen"] },
+        "is_cloud": { "type": "boolean" },
+        "cloud_provider": { "enum": ["aws", "azure", "digital_ocean", "gcp", "hetzner", "oracle_cloud", "other", "scaleway"] },
+        "secure_boot": { "type": "boolean" },
+        "user_in_render_group": { "type": "boolean" },
+        "user_in_video_group": {
+          "description": "Linux: whether this account is in the `video` group, read as `user_in_render_group` is (KR-FPROBE-2; K15 R-K15-6; Fire's F02 D-F02-78). Absent where the system defines no such group in its group file, and on Windows and macOS.",
+          "type": "boolean"
+        },
+        "compute_device_access": {
+          "description": "Linux: whether this account may open AMD's compute device node (`/dev/kfd`) for reading and writing, asked of the system without opening it (KR-FPROBE-3; K12 R-K12-17, K15 R-K15-6; Fire's F02 D-F02-76). Absent on a machine with no AMD card, where the node is missing, and on Windows and macOS.",
+          "type": "boolean"
+        },
+        "code_integrity": {
+          "description": "Windows: whether the system will start a program its publisher did not sign (KR-FPROBE-6; Fire's F02 D-F02-79). An organisation's application-control policy, Smart App Control turned on and S mode each make the user-mode policy `enforced`; an engine nobody signed is then refused at its first start. Absent on Linux and macOS.",
+          "type": "object",
+          "properties": {
+            "user_mode": {
+              "description": "The system's code-integrity options for programs: `enforced`, `audit` (logged, not refused) or `off`.",
+              "enum": ["off", "audit", "enforced"]
+            },
+            "smart_app_control": {
+              "description": "The Smart App Control setting: `on`, `evaluation` (the system is deciding whether to turn it on) or `off`. Absent on a Windows that has no such setting (Windows 10, and 11 before 22H2). Turned off, it is turned on again only by reinstalling Windows.",
+              "enum": ["off", "evaluation", "on"]
+            }
+          },
+          "additionalProperties": false
+        },
+        "translated": { "description": "macOS: the process runs translated (x86_64 code on Apple silicon).", "type": "boolean" },
+        "wsl": {
+          "type": "object",
+          "properties": {
+            "inside": { "type": "boolean" },
+            "available": { "type": "boolean" },
+            "guests": { "type": "array", "items": { "type": "string" } }
+          },
+          "additionalProperties": false
+        },
+        "container": {
+          "type": "object",
+          "properties": {
+            "inside": { "type": "boolean" },
+            "runtime": { "enum": ["containerd", "docker", "kubernetes", "other", "podman"] },
+            "installed": {
+              "description": "The container runtimes the machine has, by kind (F02 D-F02-55). Never a path. Absent: the probe wrote none, or a place could not be read; empty: none is there.",
+              "type": "array",
+              "items": { "enum": ["containerd", "docker", "kubernetes", "other", "podman"] }
+            },
+            "gpu_vendors": {
+              "description": "The vendors whose cards an installed runtime has a registered way to hand to a container: a container-device specification naming that vendor's cards, or the vendor's toolkit registered with the runtime (KR-FREQ-11; K12 R-K12-9; Fire's F02 D-F02-74). Linux only. Absent: a place could not be read, or the system runs no container for Fire; empty: a runtime is there and no way was found. It says nothing of a card's driver.",
+              "type": "array",
+              "items": { "$ref": "common.schema.json#/$defs/gpu_vendor" },
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "boot": {
+          "description": "The identity of this boot (F02 D-F02-54): Linux's boot id, or the time the system started on Windows and macOS. It changes when, and only when, the machine starts again. Not a fact to key a recipe on: it tells a restart happened.",
+          "type": "string"
+        },
+        "package_managers": {
+          "description": "The package managers the system has at their own places (F02 D-F02-55). Absent: a place could not be read; empty: none is there.",
+          "type": "array",
+          "items": { "enum": ["apt", "dnf", "pacman", "zypper", "brew", "winget"] }
+        },
+        "runtimes": {
+          "description": "The shared runtimes an engine build loads from the system (F02 D-F02-56): the Visual C++ runtime on Windows, the Vulkan loader on Windows and Linux. Absent: not looked for, or a profile from before these facts.",
+          "type": "object",
+          "properties": {
+            "vc_runtime": { "$ref": "#/$defs/shared_runtime" },
+            "vulkan_loader": { "$ref": "#/$defs/shared_runtime" },
+            "rocm": {
+              "description": "Linux: AMD's HIP runtime library where ROCm installs it or the system's library folders hold it, with the install's own version where it writes one (KR-FPROBE-4; K12 R-K12-17; Fire's F02 D-F02-76). Absent on Windows and macOS.",
+              "$ref": "#/$defs/shared_runtime"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "cpu": {
+      "type": "object",
+      "properties": {
+        "vendor": { "enum": ["intel", "amd", "apple", "qualcomm", "arm", "ampere", "other"] },
+        "model": { "type": "string" },
+        "sockets": { "type": "integer" },
+        "cores": {
+          "type": "object",
+          "properties": {
+            "performance": { "type": "integer" },
+            "efficiency": { "type": "integer" },
+            "physical": { "type": "integer" },
+            "logical": { "type": "integer" },
+            "smt": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "isa": {
+          "description": "The instruction-set flags the probe reported PRESENT, as a list a rule asks with `has`. A flag the probe could not answer is not listed, and neither is one it reported absent. On Windows on ARM only `neon` and `dotprod` are answered both ways; `i8mm` is listed only where Windows' feature query said yes (F02 D-F02-47), so a rule asking for it holds on a yes and on nothing else.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/isa" }
+        },
+        "cache": {
+          "type": "object",
+          "properties": {
+            "l2_bytes": { "type": "integer" },
+            "l3_bytes": { "type": "integer" }
+          },
+          "additionalProperties": false
+        },
+        "numa_nodes": { "type": "integer" },
+        "emulated": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "memory": {
+      "type": "object",
+      "properties": {
+        "total_bytes": { "type": "integer" },
+        "installed_bytes": {
+          "description": "The memory the firmware's table lists as fitted, summed over its modules (KR-FPROBE-1; K14 R-K14-5; Fire's F02 D-F02-77). Windows; Linux only where the table is readable (the administrator); macOS from the system's own count. Absent where the table states less than the system reports.",
+          "type": "integer"
+        },
+        "firmware_reserved_bytes": {
+          "description": "`installed_bytes` less `total_bytes`: memory the system does not count, such as what the firmware gave an integrated graphics processor before the system started (KR-FPROBE-1; K14 R-K14-5). It says how much, never why. Absent where either is unknown, and on macOS.",
+          "type": "integer"
+        },
+        "available_bytes": {
+          "description": "What a new program could have without pushing anything out. Filled on Windows, Linux and, since F02 D-F02-49, macOS (free plus inactive pages).",
+          "type": "integer"
+        },
+        "kind": { "description": "The memory modules' kind as the probe names it.", "enum": ["ddr3", "ddr4", "ddr5", "hbm2", "hbm3", "lpddr4", "lpddr4x", "lpddr5", "lpddr5x", "other"] },
+        "configured_mts": { "type": "integer" },
+        "rated_mts": { "type": "integer" },
+        "bus_width_bits": { "type": "integer" },
+        "modules": { "type": "integer" },
+        "swap_total_bytes": { "type": "integer" },
+        "unified": { "type": "boolean" },
+        "gpu_wired_limit_bytes": {
+          "description": "macOS: the graphics wired-memory limit the user set (`iogpu.wired_limit_mb`), in bytes. Absent at the system's default.",
+          "type": "integer"
+        },
+        "cgroup_limit_bytes": { "type": "integer" },
+        "theoretical_bandwidth_gbps": { "type": "number" },
+        "measured_bandwidth_gbps": { "type": "number" },
+        "pressure": {
+          "description": "macOS: the system's own memory-pressure level (F02 D-F02-52). Absent elsewhere.",
+          "enum": ["normal", "warning", "critical"]
+        },
+        "commit_limit_bytes": {
+          "description": "Windows and Linux: how much memory may be committed (main memory plus the page file or swap). Absent on macOS.",
+          "type": "integer"
+        },
+        "commit_used_bytes": { "description": "Windows and Linux: memory committed now.", "type": "integer" },
+        "stall": {
+          "description": "Linux: the share of recent time, in per cent, in which some or all runnable tasks waited for memory, as the kernel's pressure-stall figures give it (F02 D-F02-61). Not a level: which figure matters is this knowledge base's to say.",
+          "type": "object",
+          "properties": {
+            "some_avg10": { "type": "number", "minimum": 0 },
+            "some_avg60": { "type": "number", "minimum": 0 },
+            "full_avg10": { "type": "number", "minimum": 0 },
+            "full_avg60": { "type": "number", "minimum": 0 }
+          },
+          "required": ["some_avg10", "some_avg60", "full_avg10", "full_avg60"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "gpus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "description": "The device's stable id (F02 D-F02-8). Never an engine's device number.", "type": "string" },
+          "vendor": { "$ref": "common.schema.json#/$defs/gpu_vendor" },
+          "pci": {
+            "type": "object",
+            "properties": {
+              "address": { "description": "The bus address, `dddd:bb:dd.f`, lower-case.", "type": "string" },
+              "vendor_id": { "type": "string", "pattern": "^[0-9a-f]{4}$" },
+              "device_id": { "type": "string", "pattern": "^[0-9a-f]{4}$" }
+            },
+            "additionalProperties": false
+          },
+          "name": { "type": "string" },
+          "kind": { "enum": ["discrete", "integrated", "virtual", "unknown"] },
+          "vram_total_bytes": { "type": "integer" },
+          "vram_free_bytes": { "type": "integer" },
+          "shared_memory_bytes": { "type": "integer" },
+          "recommended_working_set_bytes": {
+            "description": "Apple silicon: Metal's recommended maximum working set for the device, in bytes (F02 D-F02-42).",
+            "type": "integer"
+          },
+          "uuid": { "description": "The vendor's own device UUID (NVIDIA's `GPU-…`).", "type": "string" },
+          "luid": {
+            "description": "Windows: the adapter's locally unique id, 16 hexadecimal characters. It changes when the machine starts again, so it maps a device to an engine's index and never names one (F02 D-F02-53).",
+            "type": "string"
+          },
+          "vulkan_uuid": { "description": "The Vulkan device UUID, `8-4-4-4-12` (F02 D-F02-53).", "type": "string" },
+          "driver": {
+            "type": "object",
+            "properties": {
+              "version": { "$ref": "#/$defs/version" },
+              "raw_version": { "type": "string" },
+              "date": { "$ref": "common.schema.json#/$defs/date" },
+              "max_cuda": { "$ref": "#/$defs/version" },
+              "model": { "enum": ["wddm", "tcc", "mcdm", "open", "proprietary"] },
+              "vulkan_api": {
+                "description": "The Vulkan version the device's driver offers (`1.3.280`), as the loader reports it.",
+                "$ref": "#/$defs/version"
+              },
+              "kernel_module": {
+                "description": "Linux: the kernel module driving the device (`amdgpu`, `i915`, `xe`, `nvidia`, `nouveau`).",
+                "type": "string"
+              },
+              "packaging": {
+                "description": "Windows: how the driver package is built (KR-FPROBE-5; K15 R-K15-9; Fire's F02 D-F02-78): `dch` runs its user-mode drivers from the system's driver store, `standard` installs them into the system folder.",
+                "enum": ["dch", "standard"]
+              },
+              "provider": {
+                "description": "Windows: who the driver package names as its provider (KR-FPROBE-5; K15 R-K15-9): the card's maker, the computer's maker (the firmware's system manufacturer), Microsoft, or someone else. A computer maker's customised package often names the card's maker, so `card_maker` says whose name the package carries, not that it is the maker's generic package.",
+                "enum": ["card_maker", "computer_maker", "microsoft", "other"]
+              }
+            },
+            "additionalProperties": false
+          },
+          "compute": {
+            "type": "object",
+            "properties": {
+              "cuda_cc": { "$ref": "#/$defs/version" },
+              "amd_gfx": {
+                "description": "AMD's target name (`gfx1100`). Linux: from the kernel's compute topology. Windows: absent; the class rules map the PCI device id instead (classes/rules.yaml).",
+                "type": "string",
+                "pattern": "^gfx[0-9a-f]+$"
+              },
+              "metal_family": {
+                "description": "Apple: the highest Metal device family the device supports (`apple9`).",
+                "type": "string",
+                "pattern": "^(apple|mac)[0-9]+$"
+              },
+              "apple_generation": {
+                "description": "Apple: the graphics core's generation token from the system's I/O registry (`g14x`, from the class `AGXAcceleratorG14X`). Which chip a token is, is knowledge-base data (results/priors.yaml).",
+                "type": "string",
+                "pattern": "^g[0-9]+[a-z]$"
+              },
+              "core_count": {
+                "description": "The device's compute units, counted the vendor's way: Apple's graphics cores, AMD's compute units, Intel's Xe cores. Comparable within one vendor only.",
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false
+          },
+          "pcie": {
+            "type": "object",
+            "properties": {
+              "gen_current": { "type": "integer" },
+              "gen_max": { "type": "integer" },
+              "width_current": { "type": "integer" },
+              "width_max": { "type": "integer" }
+            },
+            "additionalProperties": false
+          },
+          "power_limit_watts": { "type": "integer" },
+          "drives_display": { "type": "boolean" },
+          "removable": { "type": "boolean" },
+          "partitioned": { "type": "boolean" },
+          "memory_heaps": {
+            "description": "Windows and Linux: the device's memory heaps as the Vulkan loader lists them. Empty where the loader is absent.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "size_bytes": { "type": "integer" },
+                "device_local": { "type": "boolean" },
+                "budget_bytes": { "type": "integer" },
+                "usage_bytes": { "type": "integer" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "links": {
+            "description": "Direct links to other graphics processors (NVLink, XGMI).",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "peer": { "type": "string" },
+                "kind": { "enum": ["nvlink", "xgmi"] },
+                "count": { "type": "integer" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "processes": {
+            "description": "Who uses the device now. A list (empty: nobody), or absent when the probe could not see (F02 D-F02-50): absent is never `nobody`.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pid": { "type": "integer" },
+                "name": { "type": "string" },
+                "used_memory_bytes": { "type": "integer" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "compute_mode": {
+            "description": "NVIDIA: who may open a compute context on the device (F02 D-F02-51).",
+            "enum": ["default", "exclusive_thread", "exclusive_process", "prohibited"]
+          },
+          "mig_enabled": { "description": "NVIDIA: the card is split into partitions now.", "type": "boolean" },
+          "mig_pending": { "description": "NVIDIA: the partition mode the next reset brings.", "type": "boolean" },
+          "backends": {
+            "description": "Per backend, what the probe found (F02 D-F02-16 as amended in §7). `ok`: the backend's loader is present and listed this device. `missing`: the loader is not installed where the probe looks (installing it changes this). `blocked`: present and refused, a warning says why. `not_applicable`: no such backend for this vendor or system. `unknown`: not asked, or asking failed. A build that needs a backend keys on `ok`; a step that installs a loader keys on `missing`.",
+            "type": "object",
+            "properties": {
+              "cuda": { "$ref": "#/$defs/backend_state" },
+              "vulkan": { "$ref": "#/$defs/backend_state" },
+              "rocm": { "$ref": "#/$defs/backend_state" },
+              "sycl": { "$ref": "#/$defs/backend_state" },
+              "metal": { "$ref": "#/$defs/backend_state" },
+              "directml": { "$ref": "#/$defs/backend_state" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "storage": {
+      "description": "The volumes keyed by what each holds, as Fire's adapter hands them to the rules (fire-kb `profile_facts`, `storage_by_role`): one key per role a volume's `holds` names (Fire's `StorageRole`), its value that volume; where two volumes hold the same role, the first the probe lists. A role no volume holds has no key, so a fact under it is absent. A predicate selects a volume as storage[model_store] or storage[state_root]. The probe itself writes a list of volumes, each with its `holds`; this is the same information in the shape a rule asks about it in (K-60).",
+      "type": "object",
+      "properties": {
+        "system": { "$ref": "#/$defs/storage_volume" },
+        "state_root": { "$ref": "#/$defs/storage_volume" },
+        "model_store": { "$ref": "#/$defs/storage_volume" },
+        "temp": { "$ref": "#/$defs/storage_volume" }
+      },
+      "additionalProperties": false
+    },
+    "power": {
+      "type": "object",
+      "properties": {
+        "form_factor": { "enum": ["desktop", "handheld", "laptop", "server", "tablet", "unknown", "vm"] },
+        "ac_online": { "type": "boolean" },
+        "battery_present": { "type": "boolean" },
+        "battery_percent": { "type": "integer" },
+        "battery_saver": { "type": "boolean" },
+        "plan": { "enum": ["power_saver", "balanced", "performance", "other"] },
+        "thermal_state": { "enum": ["nominal", "fair", "serious", "critical"] }
+      },
+      "additionalProperties": false
+    },
+    "network": {
+      "type": "object",
+      "properties": {
+        "online": { "type": "boolean" },
+        "metered": { "type": "boolean" },
+        "proxy": { "type": "boolean" },
+        "download_mbps": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "hardware_class": { "$ref": "common.schema.json#/$defs/hardware_class" },
+        "family": { "$ref": "common.schema.json#/$defs/slug" },
+        "tier": { "$ref": "common.schema.json#/$defs/tier" },
+        "tags": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/slug" } },
+        "best_device_id": { "type": "string" },
+        "best_device_rule": { "$ref": "common.schema.json#/$defs/slug" },
+        "best_device_rated_bandwidth_gbps": {
+          "description": "GB per second the best device's own memory is rated to move, from the row of classes/cards.yaml that answers for it (K14, D-K14-13). Knowledge laid over the probe's facts, as `best_device_rule` is; absent when no row answers.",
+          "type": "number"
+        },
+        "usable_model_memory_gib": { "type": "number" },
+        "usable_backends": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/backend" } },
+        "blocked_backends": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/backend" } },
+        "warnings": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" } }
+      },
+      "additionalProperties": false
+    },
+    "plan": {
+      "description": "Facts of the plan being built: intent, slot, chosen model and engine, and the planner's computed bounds.",
+      "type": "object",
+      "properties": {
+        "intent": { "$ref": "common.schema.json#/$defs/intent" },
+        "slot": { "$ref": "common.schema.json#/$defs/slot" },
+        "concurrency": { "type": "integer" },
+        "context": { "type": "integer" },
+        "sequences": { "type": "integer" },
+        "layers_on_device": { "description": "How many of the model's layers (its repeated blocks) the plan places on the best device: all of them in a full placement, on a card or on the processor (Fire's R-K01-3).", "type": "integer" },
+        "split": { "description": "True exactly when the plan places the model's other layers in system memory (Fire's R-K01-3). A serve recipe passes `layers_on_device` to its engine in a split, or Fire refuses the plan.", "type": "boolean" },
+        "model": { "$ref": "common.schema.json#/$defs/model_id" },
+        "engine": { "$ref": "common.schema.json#/$defs/engine_id" },
+        "artifact": { "$ref": "common.schema.json#/$defs/artifact_id" },
+        "size_class": { "enum": ["tiny", "small", "medium", "large", "moe", "xl-moe"] },
+        "layers_min": { "type": "integer" },
+        "layers_max": { "type": "integer" },
+        "expert_layers": { "type": "integer" },
+        "no_driver_changes": { "type": "boolean" },
+        "backend": {
+          "description": "The backend the request states for the engine, when it states one (Fire's F06 §5). A tuning knob's `when` reads it to say on which backends the knob exists (F06 D-F06-105, R-F06-3).",
+          "$ref": "common.schema.json#/$defs/backend"
+        },
+        "moe": { "description": "Whether the model is a mixture of experts (Fire's F06 §5).", "type": "boolean" },
+        "placement": {
+          "description": "`full` or `partial_offload`, once a placement has been found (Fire's F06 §5). Absent before that, so a term that reads it is unknown.",
+          "enum": ["full", "partial_offload"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "measurements": {
+      "description": "The quick measurements a full probe took, as the profile records them. Each entry may carry `load`: what the machine was doing while that one measurement ran. It is a record of the past, written into the profile beside the figure it qualifies. It is NOT the fact root `load` below, which is the load a benchmark is running under now and is read only by a benchmark profile's `require`. No predicate can name a measurement's load: `measurements` is not a root of a fact path, and nothing reads these yet.",
+      "type": "object",
+      "properties": {
+        "taken_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+        "on_ac": { "type": "boolean" },
+        "battery_percent": { "type": "integer" },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "description": "What was measured. `gpu_allocation` is device memory really allocated against a share of its budget the caller named (F02 D-F02-48, off by default).",
+                "enum": ["memory_bandwidth", "disk_sequential_read", "disk_random_read", "gpu_memory_budget", "gpu_allocation", "download_speed"]
+              },
+              "device_id": { "type": "string" },
+              "value": { "type": "number" },
+              "unit": { "enum": ["bytes", "gbps", "iops", "mbps"] },
+              "on_ac": { "type": "boolean" },
+              "duration_ms": { "type": "integer" },
+              "note": { "type": "string" },
+              "load": {
+                "description": "The load this measurement ran under, sampled by the probe around it.",
+                "type": "object",
+                "properties": {
+                  "at": { "type": "string" },
+                  "window_ms": { "type": "integer" },
+                  "logical_processors": { "type": "integer" },
+                  "cpu_busy_percent": { "type": "number" },
+                  "cpu_other_percent": { "type": "number" },
+                  "memory_total_bytes": { "type": "integer" },
+                  "memory_available_bytes": { "type": "integer" }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "load": {
+      "description": "What the machine was doing while a measurement ran: Fire's own sample over the window that brackets it. Not part of a profile and not known when a plan is made, so only the `require` of a benchmark profile may read it. A figure the system did not give is absent, and a condition over it then does not hold. Not to be confused with `measurements.entries[].load` above, which is the recorded load of one of the probe's own measurements.",
+      "type": "object",
+      "properties": {
+        "cpu_other_percent": {
+          "description": "The share of all logical processors' time, 0 to 100, used by everything on the machine except the engine being measured.",
+          "type": "number"
+        },
+        "memory_available_bytes": {
+          "description": "What the system says a new program could take without pushing others out.",
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "installed": {
+      "description": "What Fire manages or adopted on this machine.",
+      "type": "object",
+      "properties": {
+        "engines": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/engine_id" } },
+        "runtimes": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/runtime_id" } },
+        "models": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/model_id" } },
+        "services": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/service_id" } }
+      },
+      "additionalProperties": false
+    },
+    "found": {
+      "description": "What the release's scan specifications found on the machine (Fire's F03 D-F03-51; F02 D-F02-83, KR-FPROBE-8). Its first members are the shared libraries: a variant asks `{ fact: found.libraries, has: scan.<id> }`.",
+      "type": "object",
+      "properties": {
+        "libraries": {
+          "description": "The ids of the release's `shared-library` specifications whose library is there. Empty: none of them is. Null or absent, with its reason among the profile's unknown facts: no specification of the kind applies to this system, or the release's scan was not read.",
+          "type": ["array", "null"],
+          "items": { "$ref": "common.schema.json#/$defs/scan_id" },
+          "uniqueItems": true
+        },
+        "libraries_missing": {
+          "description": "The ids of the `shared-library` specifications looked for and not there, so that a library's absence is a fact and not a silence. Null or absent as `libraries`.",
+          "type": ["array", "null"],
+          "items": { "$ref": "common.schema.json#/$defs/scan_id" },
+          "uniqueItems": true
+        },
+        "installs": {
+          "description": "The ids of the release's `engine-install` items whose install the probe found here (Fire's F03 D-F03-51; KR-S5-2). Empty: looked, and none was found. Absent: the release names no such item, or nothing was looked for. A predicate reads it by membership only, with `has`, `has_any` or `has_all` (`{ fact: found.installs, has: scan.<id> }`); no path or other member is exposed. Fire's own fallback entries have no scan id and are never listed.",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/scan_id" },
+          "uniqueItems": true
+        },
+        "answering": {
+          "description": "The ids among `installs` whose server answered its item's `liveness` request, asked once on the loopback address by `fire probe` and by the setup run (KR-S5-2). Empty: asked, and none answered. Absent: nothing was asked. Read by membership only, as `installs`.",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/scan_id" },
+          "uniqueItems": true
+        },
+        "stores": {
+          "description": "The ids of the release's `model-store` items whose store exists here (KR-S5-2). Empty and absent as `installs`. Read by membership only, as `installs`.",
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/scan_id" },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "storage_volume": {
+      "description": "One volume as the probe writes it (fire-types `StorageVolume`), the value of each role key of `storage`. Its `holds` lists every role it has, of which its key is one.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "mount": { "type": "string" },
+        "filesystem": { "type": "string" },
+        "free_bytes": { "type": "integer" },
+        "total_bytes": { "type": "integer" },
+        "media": { "enum": ["ssd", "hdd", "unknown"] },
+        "bus": { "enum": ["network", "nvme", "sata", "sd", "unknown", "usb", "virtual"] },
+        "removable": { "type": "boolean" },
+        "read_only": { "type": "boolean" },
+        "holds": { "type": "array", "items": { "enum": ["model_store", "state_root", "system", "temp"] } },
+        "seq_read_mbps": { "type": "number" },
+        "rand_read_4k_iops": { "type": "number" },
+        "rand_read_64k_mbps": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "shared_runtime": {
+      "description": "One shared runtime as the probe found it (F02 D-F02-56).",
+      "type": "object",
+      "properties": {
+        "status": { "$ref": "#/$defs/runtime_status" },
+        "version": { "description": "Its version as the runtime states it (`14.50.35719.0`, `1.3.280`). Absent or null: not stated, or not there.", "type": ["string", "null"] }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "runtime_status": {
+      "description": "Whether a library the system provides is there: `missing` is what installing it changes. A runtime that could not be looked for is absent, not this.",
+      "enum": ["present", "missing"]
+    },
+    "version": {
+      "description": "A dotted version string; ver_gte / ver_lt compare it numerically part by part.",
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$"
+    },
+    "isa": {
+      "description": "One instruction-set flag, named as the probe names it. The probe reports each AVX-512 and AMX subset separately rather than one coarse flag, so a rule that wants `the machine has AVX-512` asks for the foundation flag `avx512f`.",
+      "enum": ["avx2", "bmi2", "fma", "f16c", "avx_vnni", "avx512f", "avx512bw", "avx512vl", "avx512vnni", "avx512bf16", "avx512fp16", "amx_tile", "amx_int8", "amx_bf16", "neon", "dotprod", "i8mm", "bf16", "fp16", "sve", "sve2", "sme"]
+    },
+    "memory_type": {
+      "description": "A result row's memory kind (result-row.schema.json and bench-profile.schema.json point here; Fire's contract point `RowMemoryType`). The knowledge base's vocabulary for a measured machine, which Fire maps the probe's `memory.kind` into; not a fact path.",
+      "enum": ["ddr4", "ddr5", "lpddr4x", "lpddr5", "lpddr5x", "gddr6", "hbm", "unified", "unknown"]
+    },
+    "storage_bus": {
+      "description": "A result row's storage bus (Fire's contract point `RowStorageBus`); not a fact path. The probe's own `storage[].bus` is closed above.",
+      "enum": ["nvme", "sata", "usb", "network", "emmc", "unknown"]
+    },
+    "backend_state": {
+      "description": "What the probe found for one backend on one device: Fire's `BackendStatus`.",
+      "enum": ["ok", "blocked", "missing", "not_applicable", "unknown"]
+    }
+  }
+}

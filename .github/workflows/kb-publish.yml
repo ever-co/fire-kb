@@ -1,0 +1,220 @@
+name: kb-publish
+
+# Publishes a signed KB bundle per branch (design §7.4): develop → edge, stage → beta, main → stable. The files
+# become assets of the GitHub release kb-1-<channel>-<release>, and the rolling release kb-1-<channel> gets a
+# latest.json pointing at it. Re-running the same commit rebuilds byte-identical files and replaces them; the
+# pointer never moves back to an older release. Runs on self-hosted runners, on linux/amd64.
+#
+# edge is signed with the development key. beta and stable are signed with two keys, the maintainer's and the
+# CI's, and stable also has to meet the release gates (spec K10, D-K10-9). The pipeline's secrets hold both keys,
+# so a merge into stage or main signs and publishes with no further step: that merge is the maintainers' decision.
+# A run without the maintainer key validates, compiles, reports and publishes nothing.
+on:
+  push:
+    branches: [develop, stage, main]
+  workflow_dispatch:
+
+concurrency:
+  group: kb-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  publish:
+    runs-on: ${{ vars.RUNNER_LINUX_X64_8 || vars.RUNNER_LINUX_X64_4 || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release base plus the commit count needs full history.
+          fetch-depth: 0
+      - name: channel and release number
+        id: release
+        run: |
+          case "${GITHUB_REF_NAME}" in
+            develop) channel=edge ;;
+            stage) channel=beta ;;
+            main) channel=stable ;;
+            *)
+              echo "::error::kb-publish publishes develop, stage or main, not ${GITHUB_REF_NAME}"
+              exit 1
+              ;;
+          esac
+          release="$(bash .github/release-number.sh)"
+          {
+            echo "channel=${channel}"
+            echo "release=${release}"
+            echo "tag=kb-1-${channel}-${release}"
+          } >> "${GITHUB_OUTPUT}"
+          # The compiled files go outside the work tree.
+          echo "OUT=${RUNNER_TEMP}/kb-out" >> "${GITHUB_ENV}"
+          echo "publishing channel ${channel}, release ${release}, commit ${GITHUB_SHA}"
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10
+        with:
+          toolchain: "1.99"
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: tools
+      - name: build kb
+        run: cargo build --locked --manifest-path tools/Cargo.toml --bin kb
+      - name: naming deny-list
+        env:
+          FIRE_NAMING_DENYLIST: ${{ secrets.FIRE_NAMING_DENYLIST }}
+        run: |
+          if [ -n "${FIRE_NAMING_DENYLIST}" ]; then
+            list="${RUNNER_TEMP}/fire-naming-denylist.txt"
+            umask 077
+            printf '%s\n' "${FIRE_NAMING_DENYLIST}" > "${list}"
+            echo "FIRE_KB_DENYLIST=${list}" >> "${GITHUB_ENV}"
+            echo "naming deny-list loaded"
+          else
+            echo "::warning::secret FIRE_NAMING_DENYLIST is not set: check 9 (naming rule) is skipped for this release"
+          fi
+      - name: validate
+        run: ./tools/target/debug/kb validate .
+      - name: compile
+        env:
+          CHANNEL: ${{ steps.release.outputs.channel }}
+          RELEASE: ${{ steps.release.outputs.release }}
+        run: ./tools/target/debug/kb compile --channel "${CHANNEL}" --release "${RELEASE}" --out "${OUT}"
+      - name: release gates and coverage table
+        # Spec K10 (D-K10-9, D-K10-10): every release carries the report of the verification gate
+        # and the brain evaluation gate, and the coverage table. The report blocks
+        # no channel; a step below holds a stable release to it. The files go beside the bundle,
+        # not into it: Fire never reads them.
+        run: |
+          ./tools/target/debug/kb gate . --out "${OUT}/gate" > /dev/null
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat "${OUT}/gate/gate.md" >> "${GITHUB_STEP_SUMMARY}"
+          fi
+          head -n 3 "${OUT}/gate/gate.md"
+      - name: signature policy gate
+        id: gate
+        env:
+          CHANNEL: ${{ steps.release.outputs.channel }}
+          # Whether each key was given to this run, never the key.
+          HAS_CI_KEY: ${{ secrets.FIRE_KB_SIGNING_KEY_CI && 'yes' || 'no' }}
+          HAS_MAINTAINER_KEY: ${{ secrets.FIRE_KB_SIGNING_KEY_MAINTAINER && 'yes' || 'no' }}
+        run: |
+          # edge accepts one development signature. beta and stable need a maintainer and a CI signature
+          # (keys/README.md, design §7.3); neither key stands in for the other, and the development key for none.
+          if [ "${CHANNEL}" = "edge" ]; then
+            echo "publish=true" >> "${GITHUB_OUTPUT}"
+          elif [ "${HAS_MAINTAINER_KEY}" != "yes" ]; then
+            echo "::warning::${CHANNEL} releases need a maintainer and a CI signature, and this run was not given the maintainer key: the ${CHANNEL} bundle was validated and compiled but NOT published"
+            echo "publish=false" >> "${GITHUB_OUTPUT}"
+          elif [ "${HAS_CI_KEY}" != "yes" ]; then
+            echo "::error::this run was given the maintainer key and not the CI key (secret FIRE_KB_SIGNING_KEY_CI): the ${CHANNEL} release cannot be signed, nothing is published"
+            exit 1
+          else
+            echo "publish=true" >> "${GITHUB_OUTPUT}"
+          fi
+      - name: the release gates are met (stable)
+        # Before anything is signed, so a release the gates refuse never carries a signature.
+        if: steps.gate.outputs.publish == 'true' && steps.release.outputs.channel == 'stable'
+        run: |
+          if ! ./tools/target/debug/kb gate . --require > /dev/null; then
+            echo "::error::a release gate is not met (the report is in this run's summary): the stable release is not signed and nothing is published"
+            exit 1
+          fi
+      - name: sign (edge, the development key)
+        if: steps.gate.outputs.publish == 'true' && steps.release.outputs.channel == 'edge'
+        env:
+          FIRE_KB_SIGNING_KEY: ${{ secrets.FIRE_KB_SIGNING_KEY }}
+        run: |
+          if [ -z "${FIRE_KB_SIGNING_KEY}" ]; then
+            echo "::error::secret FIRE_KB_SIGNING_KEY is not set: the edge release cannot be signed, nothing is published"
+            exit 1
+          fi
+          ./tools/target/debug/kb sign --manifest "${OUT}/manifest.json" --role dev
+      # Each of the two steps below holds one key, under the name `kb sign` reads.
+      - name: sign (beta and stable, the CI key)
+        if: steps.gate.outputs.publish == 'true' && steps.release.outputs.channel != 'edge'
+        env:
+          FIRE_KB_SIGNING_KEY: ${{ secrets.FIRE_KB_SIGNING_KEY_CI }}
+        run: ./tools/target/debug/kb sign --manifest "${OUT}/manifest.json" --role ci
+      - name: sign (beta and stable, the maintainer key)
+        if: steps.gate.outputs.publish == 'true' && steps.release.outputs.channel != 'edge'
+        env:
+          FIRE_KB_SIGNING_KEY: ${{ secrets.FIRE_KB_SIGNING_KEY_MAINTAINER }}
+        run: ./tools/target/debug/kb sign --manifest "${OUT}/manifest.json" --role maintainer
+      - name: verify
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          CHANNEL: ${{ steps.release.outputs.channel }}
+        run: |
+          # The check a Fire machine makes, with the public keys this commit holds: a release they do not verify
+          # is not published.
+          ./tools/target/debug/kb verify --manifest "${OUT}/manifest.json" --keys-dir "keys/${CHANNEL}" --channel "${CHANNEL}"
+      - name: publish the release assets
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          CHANNEL: ${{ steps.release.outputs.channel }}
+          RELEASE: ${{ steps.release.outputs.release }}
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          if ! command -v gh >/dev/null 2>&1; then
+            echo "::error::the gh CLI is not installed on this runner"
+            exit 1
+          fi
+          assets=(
+            "${OUT}/kb-1-${CHANNEL}-${RELEASE}.tar.zst"
+            "${OUT}/manifest.json"
+            "${OUT}/manifest.json.minisig"
+            "${OUT}/latest.json"
+            "${OUT}/gate/gate.md"
+            "${OUT}/gate/gate.json"
+            "${OUT}/gate/coverage.md"
+            "${OUT}/gate/coverage.json"
+          )
+          # The unverified tier (spec K13, D-K13-11): its archive goes beside the bundle, never into
+          # it. The signed manifest names it with its hash; a release with no candidate has none.
+          candidates="${OUT}/kb-1-${CHANNEL}-${RELEASE}-candidates.tar.zst"
+          if [ -f "${candidates}" ]; then
+            assets+=("${candidates}")
+          fi
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "release ${TAG} exists: replacing its assets with this run's files (same commit, same bytes)"
+            gh release upload "${TAG}" "${assets[@]}" --clobber
+          else
+            gh release create "${TAG}" "${assets[@]}" \
+              --target "${GITHUB_SHA}" \
+              --title "KB ${CHANNEL} ${RELEASE}" \
+              --notes "Knowledge base bundle, schema major 1, channel ${CHANNEL}, release ${RELEASE}, commit ${GITHUB_SHA}. Verify manifest.json.minisig before use." \
+              --prerelease
+          fi
+      - name: refresh the channel pointer
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          CHANNEL: ${{ steps.release.outputs.channel }}
+          RELEASE: ${{ steps.release.outputs.release }}
+        run: |
+          rolling="kb-1-${CHANNEL}"
+          current=0
+          if gh release view "${rolling}" >/dev/null 2>&1; then
+            dir="$(mktemp -d)"
+            if gh release download "${rolling}" --pattern latest.json --dir "${dir}" >/dev/null 2>&1; then
+              current="$(sed -n 's/^ *"release": *\([0-9][0-9]*\).*/\1/p' "${dir}/latest.json" | head -n 1)"
+            fi
+          else
+            gh release create "${rolling}" \
+              --target "${GITHUB_SHA}" \
+              --title "KB ${CHANNEL} (latest)" \
+              --notes "Rolling pointer: latest.json names the newest kb-1-${CHANNEL}-<release>." \
+              --prerelease
+          fi
+          if [ "${RELEASE}" -lt "${current:-0}" ]; then
+            echo "::notice::the ${CHANNEL} pointer already names release ${current}, newer than ${RELEASE}: left as is"
+            exit 0
+          fi
+          gh release upload "${rolling}" "${OUT}/latest.json" --clobber
+          echo "kb-1-${CHANNEL}/latest.json now points at release ${RELEASE}"

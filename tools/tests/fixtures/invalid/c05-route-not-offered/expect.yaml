@@ -1,0 +1,2 @@
+# Synthetic test fixture: an adapter route the engine's article does not say the engine offers. Overlay on valid/base; not KB content.
+codes: [C05_ROUTE_NOT_OFFERED]

@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/common.schema.json",
+  "title": "Shared definitions of the Ever Fire KB, schema major 1",
+  "$comment": "Bootstrap copy, hand-written. From the next milestone these files are generated from fire-types.",
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "dotted_slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$",
+      "maxLength": 96
+    },
+    "article_type": {
+      "enum": ["engine", "runtime", "driver", "class", "family", "model", "guide", "tuning", "fix", "result", "brain", "provider"]
+    },
+    "article_id": {
+      "type": "string",
+      "pattern": "^(engine|runtime|driver|class|family|model|guide|tuning|fix|result|brain|provider)\\.[a-z0-9]+([.-][a-z0-9]+)*$",
+      "maxLength": 96
+    },
+    "engine_id": { "type": "string", "pattern": "^engine\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "runtime_id": { "type": "string", "pattern": "^runtime\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "driver_id": { "type": "string", "pattern": "^driver\\.[a-z0-9]+(-[a-z0-9]+)*\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+    "class_id": { "type": "string", "pattern": "^class\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+    "family_id": { "type": "string", "pattern": "^family\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "model_id": { "type": "string", "pattern": "^model\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "fix_id": { "type": "string", "pattern": "^fix\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "brain_id": { "type": "string", "pattern": "^brain\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "provider_id": { "type": "string", "pattern": "^provider\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "scan_id": { "type": "string", "pattern": "^scan\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+    "bench_id": { "type": "string", "pattern": "^bench\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+    "question_id": { "type": "string", "pattern": "^question\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+    "reason_id": { "type": "string", "pattern": "^reason\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+    "prompt_id": { "type": "string", "pattern": "^prompt\\.[a-z0-9]+(-[a-z0-9]+)*$" },
+    "service_id": { "$ref": "#/$defs/slug" },
+    "artifact_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$",
+      "maxLength": 128
+    },
+    "verb": {
+      "enum": ["install", "adopt", "configure", "serve", "verify", "benchmark", "tune", "update", "uninstall", "rollback"]
+    },
+    "recipe_id": {
+      "type": "string",
+      "pattern": "^[a-z]+\\.[a-z0-9]+([.-][a-z0-9]+)*/(install|adopt|configure|serve|verify|benchmark|tune|update|uninstall|rollback)$"
+    },
+    "recipe_ref": {
+      "description": "A KB recipe id, or a built-in action of Fire (`os/reboot`).",
+      "anyOf": [
+        { "$ref": "#/$defs/recipe_id" },
+        { "const": "os/reboot" }
+      ]
+    },
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+    },
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+    },
+    "source_url": {
+      "type": "string",
+      "pattern": "^https?://[^\\s/$.?#][^\\s]*$",
+      "maxLength": 2048
+    },
+    "https_url": {
+      "type": "string",
+      "pattern": "^https://[^\\s/$.?#][^\\s]*$",
+      "maxLength": 2048
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "url": { "$ref": "#/$defs/source_url" },
+        "read": { "$ref": "#/$defs/date" }
+      },
+      "required": ["url", "read"],
+      "additionalProperties": false
+    },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/source" },
+      "minItems": 1
+    },
+    "slot": {
+      "enum": ["text", "embeddings", "rerank", "stt", "tts", "image", "video", "realtime"]
+    },
+    "status": {
+      "enum": ["active", "experimental", "deprecated", "superseded"]
+    },
+    "os_family": { "enum": ["windows", "linux", "macos"] },
+    "arch": { "enum": ["x86_64", "arm64"] },
+    "backend": {
+      "enum": ["cpu", "cuda12", "cuda13", "ollama-cuda", "rocm", "vulkan", "sycl", "metal", "directml", "openvino"]
+    },
+    "gpu_vendor": { "enum": ["nvidia", "amd", "intel", "apple", "qualcomm", "other"] },
+    "intent": { "enum": ["fastest", "faster", "balanced", "smarter", "smartest"] },
+    "safety_class": { "enum": ["S0", "S1", "S2", "S3", "S4"] },
+    "consent_flag": {
+      "description": "Something a user agrees to before a download. `untested_model` is raised by Fire itself for a build of the candidates tier, which nobody has run (K13, `R-K13-4`): no recipe and no pin states it, and no policy of an operator gives it.",
+      "enum": ["licence", "large_download", "metered_network", "restricted_licence", "untested_model"]
+    },
+    "supply_chain": { "enum": ["signed-feed", "hashed-archive", "locked-wheels", "image-digest"] },
+    "tier": { "enum": ["xs", "s", "m", "l", "xl", "xxl"] },
+    "hardware_class": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.(xs|s|m|l|xl|xxl)$"
+    },
+    "model_format": {
+      "enum": ["gguf", "ggml", "safetensors", "mlx", "onnx", "openvino-ir", "ctranslate2"]
+    },
+    "licence_class": {
+      "description": "A class of policy/licences.yaml. Each but `permissive` and `mixed` is named for what it restricts.",
+      "enum": ["permissive", "copyleft", "use-policy", "business-restricted", "revenue-capped", "territorial", "non-commercial", "research-only", "mixed"]
+    },
+    "restriction": {
+      "description": "What a licence restricts, by the name of its class; `none` only for a permissive one.",
+      "enum": ["none", "copyleft", "use-policy", "business-restricted", "revenue-capped", "territorial", "non-commercial", "research-only"]
+    },
+    "spdx": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*( (AND|OR|WITH) [A-Za-z0-9][A-Za-z0-9.+-]*)*$",
+      "maxLength": 128
+    },
+    "version": {
+      "description": "A dotted version or build string (`580.0`, `7.5`, `b12287`, `3.12`).",
+      "type": "string",
+      "pattern": "^[0-9A-Za-z][0-9A-Za-z.+_-]*$",
+      "maxLength": 64
+    },
+    "kb_file_ref": {
+      "description": "A path relative to the subject's folder (recipes, services) or to the repository root (artifacts, bench); never `..`, never absolute.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$",
+      "maxLength": 200
+    },
+    "template": {
+      "description": "A literal that may contain `{param}` placeholders, substituted as whole typed values.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "param_ref": {
+      "type": "string",
+      "pattern": "^\\{[a-z][a-z0-9_]*\\}$"
+    },
+    "short_text": { "type": "string", "minLength": 1, "maxLength": 300 },
+    "aliases": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 80 },
+      "uniqueItems": true
+    },
+    "slots": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/slot" },
+      "uniqueItems": true
+    },
+    "verbs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/verb" },
+      "uniqueItems": true
+    },
+    "licence_block": {
+      "description": "A licence: an SPDX expression or a custom licence name, with its terms.",
+      "type": "object",
+      "properties": {
+        "spdx": { "$ref": "#/$defs/spdx" },
+        "custom": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "url": { "$ref": "#/$defs/source_url" },
+        "commercial": { "enum": ["yes", "no", "limited"] },
+        "restricted": { "$ref": "#/$defs/restriction" },
+        "boundary": { "enum": ["none", "separate-process"] }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["spdx"], "not": { "required": ["custom"] } },
+        { "required": ["custom"], "not": { "required": ["spdx"] } }
+      ]
+    },
+    "config_path": {
+      "description": "A configuration file outside Fire's roots that the subject's recipes may write (safety S2).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/slug" },
+        "os": { "$ref": "#/$defs/os_family" },
+        "path": {
+          "type": "string",
+          "pattern": "^~/[A-Za-z0-9 ._-]+(/[A-Za-z0-9 ._-]+)*$",
+          "not": { "pattern": "(^|/)\\.\\.(/|$)" }
+        }
+      },
+      "required": ["id", "os", "path"],
+      "additionalProperties": false
+    }
+  }
+}

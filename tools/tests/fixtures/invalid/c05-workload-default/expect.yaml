@@ -1,0 +1,2 @@
+# Synthetic test fixture: two workloads are the default. Overlay on valid/base; not KB content.
+codes: [C05_WORKLOAD_DEFAULT]

@@ -1,0 +1,34 @@
+# K07, D-K07-3 and D-K07-21. The query and each passage must fit in one physical batch.
+# Each model runs alone on loopback. Fire supplies the upstream credential at launch.
+service:
+  id: llama-server-rerank
+  lifecycle: managed
+  exec:
+    bin:
+      windows: "{engine_dir}/llama-server.exe"
+      linux: "{engine_dir}/llama-{pin.build}/llama-server"
+      macos: "{engine_dir}/llama-{pin.build}/llama-server"
+    args: ["--host", "127.0.0.1", "--port", "{port}",
+           "--model", "{model_path}", "--alias", "{model_name}", "--rerank",
+           "--ctx-size", "{context}", "--parallel", "{sequences}", "--kv-unified",
+           "--ubatch-size", "{context}", "--batch-size", "{context}",
+           "--threads", "{threads}", "--fit", "off", "--cache-ram", "0",
+           { if: split, then: "--n-gpu-layers" }, { if: split, then: "{gpu_layers}" },
+           "--no-webui", "--offline"]
+    env: { LLAMA_API_KEY: "{upstream_key}" }
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 900 }
+  proof:
+    - http: { method: POST, path: /v1/rerank, body_ref: proof/rerank.json }
+      expect: { status: 200, json: { path: "results[1].relevance_score", non_empty: true } }
+      timeout_s: 300
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  devices:
+    cuda13: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+    cuda12: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+    vulkan: { order: loader, identifier: vulkan_index, env: GGML_VK_VISIBLE_DEVICES }
+    metal: { order: single }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [chat, completions, embeddings, rerank, audio_speech], auth: bearer }

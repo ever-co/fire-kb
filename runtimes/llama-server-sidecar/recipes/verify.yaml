@@ -1,0 +1,96 @@
+schema: ever-fire/recipe@1
+id: runtime.llama-server-sidecar/verify
+subject: runtime.llama-server-sidecar
+verb: verify
+summary: >-
+  Prove the installed sidecar really generates. It loads the brain's model and takes one short,
+  deterministic turn through the server's own generation path.
+
+params:
+  sidecar_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/llama-server-sidecar/{pin.build}"
+    from: plan
+    describe: Folder holding this sidecar build.
+  model_path:
+    type: ref
+    ref: model
+    from: plan
+    describe: The brain's model file to load for the proof.
+  # The value is the fact, not the name: a parameter called `threads` means nothing by itself.
+  threads:
+    type: int
+    range: { min: 1, max: 512 }
+    from: profile
+    fact: cpu.cores.physical
+    describe: Threads for the proof turn, one per physical core.
+
+requires:
+  - { fact: installed.runtimes, has: runtime.llama-server-sidecar }
+
+variants:
+  # Two variants, not six: the only thing that differs across the six platforms is the executable
+  # suffix and whether the archive put the binaries under a folder named after the tag.
+  #
+  # The turn runs through the command-line front end rather than over loopback, because the front end
+  # of this build links the server's own context library: the generation path is the server's. A
+  # request over HTTP needs a registered service, and the sidecar has no service definition yet
+  # (see the article's Notes).
+  - id: windows
+    when: { fact: os.family, eq: windows }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/cli/CMakeLists.txt", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/CMakeLists.txt", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-13 }
+    steps:
+      - { id: version, kind: run, bin: "{sidecar_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      - id: generates
+        kind: run
+        bin: "{sidecar_dir}/llama-cli.exe"
+        args: ["-m", "{model_path}", "-p", "Answer with one word: ready", "-n", "16", "-c", "2048",
+               "-t", "{threads}", "-s", "1", "--temp", "0", "-st", "--no-warmup"]
+        timeout_s: 600
+        expect:
+          exit: 0
+          # The front end of this build logs at error level by default, so what is captured is the
+          # generated text. Counting characters rather than matching the word keeps the proof from
+          # depending on what a four-bit model happens to say; the stricter assertion waits for the
+          # first recorded run on real hardware.
+          capture: { reply: { matches: "[A-Za-z0-9]", type: count } }
+          assert: { captured: reply, gte: 1 }
+    on_failure:
+      generates:
+        - { alt: fewer-threads, do: retry, with: { threads: half }, when: { fact: cpu.cores.logical, gt: 2 } }
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: unix
+    when: { fact: os.family, in: [linux, macos] }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/cli/CMakeLists.txt", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/CMakeLists.txt", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-13 }
+    steps:
+      - { id: version, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: generates
+        kind: run
+        bin: "{sidecar_dir}/llama-{pin.build}/llama-cli"
+        args: ["-m", "{model_path}", "-p", "Answer with one word: ready", "-n", "16", "-c", "2048",
+               "-t", "{threads}", "-s", "1", "--temp", "0", "-st", "--no-warmup"]
+        timeout_s: 600
+        expect:
+          exit: 0
+          capture: { reply: { matches: "[A-Za-z0-9]", type: count } }
+          assert: { captured: reply, gte: 1 }
+    on_failure:
+      generates:
+        - { alt: fewer-threads, do: retry, with: { threads: half }, when: { fact: cpu.cores.logical, gt: 2 } }
+        - { alt: stop, do: abort }
+    rollback: auto

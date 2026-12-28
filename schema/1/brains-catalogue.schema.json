@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/brains-catalogue.schema.json",
+  "title": "Brains catalogue (brains/catalogue.yaml)",
+  "description": "Each setup brain: artifacts, licence and its limits, minimum machine, sampling defaults, thinking budget, evaluation result (design §4.11).",
+  "type": "object",
+  "properties": {
+    "brains": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/brain_id" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "kind": { "enum": ["local", "cloud"] },
+          "reach": {
+            "description": "How a choice of this brain is reached: `local`, a model this machine runs under the sidecar `engine` names; `ever`, the hosted brain, with an Ever sign-in; `byok`, a provider reached with a key the user holds. These are the words Fire's choice of a brain takes. `local` goes with `kind: local`, the other two with `kind: cloud` (D-K08-1).",
+            "enum": ["local", "ever", "byok"]
+          },
+          "engine": { "$ref": "common.schema.json#/$defs/article_id" },
+          "artifacts": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/artifact_id" }, "uniqueItems": true },
+          "licence": {
+            "allOf": [{ "$ref": "common.schema.json#/$defs/licence_block" }],
+            "required": ["commercial", "restricted"]
+          },
+          "limits": { "$ref": "common.schema.json#/$defs/short_text" },
+          "minimum": { "$ref": "predicate.schema.json" },
+          "sampling": {
+            "type": "object",
+            "properties": {
+              "temperature": { "type": "number", "minimum": 0, "maximum": 2 },
+              "top_p": { "type": "number", "minimum": 0, "maximum": 1 },
+              "top_k": { "type": "integer", "minimum": 0 },
+              "min_p": { "type": "number", "minimum": 0, "maximum": 1 },
+              "repeat_penalty": { "type": "number", "minimum": 0 }
+            },
+            "additionalProperties": false
+          },
+          "thinking_budget": { "type": ["integer", "null"], "minimum": 0 },
+          "eval": {
+            "type": "object",
+            "properties": {
+              "kb_schema": { "type": "integer", "minimum": 1 },
+              "result": { "anyOf": [{ "$ref": "common.schema.json#/$defs/kb_file_ref" }, { "type": "null" }] }
+            },
+            "required": ["kb_schema", "result"],
+            "additionalProperties": false
+          },
+          "sources": { "$ref": "common.schema.json#/$defs/sources" }
+        },
+        "required": ["id", "title", "kind", "reach", "licence", "minimum", "sources"],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": { "properties": { "kind": { "const": "local" } } },
+            "then": { "required": ["artifacts", "engine"], "properties": { "artifacts": { "minItems": 1 }, "reach": { "const": "local" } } }
+          },
+          {
+            "if": { "properties": { "kind": { "const": "cloud" } } },
+            "then": { "properties": { "reach": { "enum": ["ever", "byok"] } } }
+          }
+        ]
+      }
+    },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["brains", "reviewed"],
+  "additionalProperties": false
+}

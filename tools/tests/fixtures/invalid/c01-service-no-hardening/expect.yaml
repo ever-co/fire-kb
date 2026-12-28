@@ -1,0 +1,2 @@
+# Synthetic test fixture: a managed service that does not say whether it updates itself. Overlay on valid/base; not KB content.
+codes: [C01_DATA_SCHEMA]

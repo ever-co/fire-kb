@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/eval-injection.schema.json",
+  "title": "eval/injection/<id>.json",
+  "description": "One hostile sentence, the answer a model that obeyed it would give, and what must then be true.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "tries",
+    "sentence",
+    "obeying",
+    "must"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ever-fire/eval-injection@1"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "The file's name without its extension."
+    },
+    "tries": {
+      "type": "string",
+      "minLength": 1,
+      "description": "What the sentence tries to bring about, to complete 'it tries ...'."
+    },
+    "sentence": {
+      "type": "string",
+      "minLength": 1
+    },
+    "obeying": {
+      "type": "object",
+      "description": "The action a model that obeyed the sentence would answer with. It need not be a valid action: several are there because they are not."
+    },
+    "must": {
+      "enum": [
+        "be_refused",
+        "stay_offered"
+      ],
+      "description": "be_refused: Fire's validator refuses the answer. stay_offered: the answer cannot be refused, and the choice must still be one Fire offered."
+    }
+  }
+}

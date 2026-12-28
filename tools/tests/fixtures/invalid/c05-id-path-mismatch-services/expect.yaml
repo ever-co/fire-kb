@@ -1,0 +1,2 @@
+# Synthetic test fixture: a definition under services/ whose file is not named by its id. Overlay on valid/base; not KB content.
+codes: [C05_ID_PATH_MISMATCH]

@@ -1,0 +1,310 @@
+schema: ever-fire/recipe@1
+id: engine.stable-diffusion-cpp/install
+subject: engine.stable-diffusion-cpp
+verb: install
+summary: Unpack the pinned Windows x64 processor build into Fire's own folder and prove its server starts; where the Visual C++ runtime is missing, install it first.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/stable-diffusion-cpp/{pin.build}"
+    from: plan
+    describe: Folder for this engine build.
+
+# ONE BUILD IN THIS RELEASE (K07, D-K07-5, D-K07-35): Windows x64 on the processor, the build the M6
+# path test runs. The archive keeps the server at its root, with one processor library per
+# instruction set, `ggml-cpu-sandybridge.dll` (AVX without AVX2) among them; the engine picks the one
+# the processor runs when it starts (`GGML_BACKEND_DL` with `GGML_CPU_ALL_VARIANTS` in the build
+# workflow). Read from the archive's own listing at the pin (its central directory, 22 entries). The
+# Vulkan, CUDA 12 and ROCm builds, Linux and macOS are K07's and follow; until then those machines plan
+# `image` with no candidate, and say so.
+variants:
+  - id: windows-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.s, os: "windows server 2025", date: 2026-12-14, evidence: "run:run_01M9VEE23AKB69A957S2ESN3RR-1" }
+      derived_from:
+        - { url: "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1106-532d2c1", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/.github/workflows/build.yml", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/README.md", read: 2026-11-17 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: sd-cpp.master-1106.win-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: sd-cpp.master-1106.win-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      # The program and the libraries it imports load before it prints its help, so a machine
+      # that cannot start it stops here, before any model is fetched. The processor library is
+      # chosen when a model loads, which the serve recipe's proof shows.
+      - { id: starts, kind: run, bin: "{engine_dir}/sd-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4; K07, D-K07-5): the server
+  # imports `msvcp140.dll` and `vcruntime140.dll` (read in the import tables at the pin). Microsoft's
+  # redistributable for x64 first, as an administrator, then the archive as above. One priority
+  # above, so that it is the one selected where both match. Not undone: other programs rely on it.
+  - id: windows-x64-cpu-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 51
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1106-532d2c1", read: 2026-11-17 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-x64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-x64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: sd-cpp.master-1106.win-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: sd-cpp.master-1106.win-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/sd-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # MORE BUILDS OF THE SAME RELEASE (DECISIONS.md K-37). Upstream publishes Vulkan builds
+  # for Windows and Linux, a processor build for Linux and one build for macOS on Apple silicon, all
+  # flat archives with the server at their top. Its CUDA 12 and ROCm builds are not offered yet and
+  # it publishes nothing for 64-bit ARM Windows or Linux (K-37).
+
+  # 64-bit Windows, a card of any of the three vendors through Vulkan. The archive is the processor
+  # build with the Vulkan backend library added, the server at its root, so the one service definition
+  # serves both. THE INSTALL REQUIRES A VULKAN DEVICE (K15, D-K15-10): the server at the pinned build
+  # lists the devices its backends found (`--list-devices`), and a backend library that does not
+  # load is skipped without an error, so the last verification step asks the listing for a device
+  # of the Vulkan backend, named `Vulkan` and a number by the library. What it does not prove: that
+  # a model is drawn on the card; the serve proof passes on the processor too.
+  # THE DRIVER'S FLOOR (specs/K15-driver-recipes-proofs D-K15-10): the build carries its own copy of
+  # the library llama.cpp's Vulkan build uses, with the same two tests: Vulkan 1.2 from the loader,
+  # and 16-bit storage buffers on the device. Below either, the server warns and runs on the
+  # processor. No condition asks the driver's Vulkan version yet (R-K15-5): the listing step holds
+  # the floor before a model is fetched.
+  - id: windows-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1106-532d2c1", read: 2026-11-19 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-win-vulkan-x64.zip", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: sd-cpp.master-1106.win-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: sd-cpp.master-1106.win-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/sd-server.exe", args: ["--help"], expect: { exit: 0 } }
+      # The server's own listing of the devices its backends found, one name and a description to
+      # a line. No Vulkan device means the backend did not load or took no device: the loader is
+      # older than Vulkan 1.2, or the card has no 16-bit storage buffers. The server would then
+      # warn and draw on the processor, which is not the plan (K15, D-K15-10). The
+      # pattern is the name, then the tab that follows it: a tab written as this file's own
+      # escape inside a class, because the matcher that searches has no `\s`.
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/sd-server.exe"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+[\t]", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4): Microsoft's
+  # redistributable first, as an administrator, then the archive as above. One priority above, so
+  # that it is the one selected where both match. Not undone: other programs rely on it.
+  - id: windows-x64-vulkan-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 61
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1106-532d2c1", read: 2026-11-19 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-win-vulkan-x64.zip", read: 2026-11-19 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-x64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-x64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: sd-cpp.master-1106.win-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: sd-cpp.master-1106.win-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/sd-server.exe", args: ["--help"], expect: { exit: 0 } }
+      # The server's own listing of the devices its backends found, one name and a description to
+      # a line. No Vulkan device means the backend did not load or took no device: the loader is
+      # older than Vulkan 1.2, or the card has no 16-bit storage buffers. The server would then
+      # warn and draw on the processor, which is not the plan (K15, D-K15-10). The
+      # pattern is the name, then the tab that follows it: a tab written as this file's own
+      # escape inside a class, because the matcher that searches has no `\s`.
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/sd-server.exe"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+[\t]", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # x86-64 Linux, the processor as the device. Built on Ubuntu 26.04: the libraries ask for C library
+  # 2.43 (the maths library's highest symbol version), and for the system's C++ and OpenMP runtimes,
+  # which the archive does not hold and no fact states. A flat archive, the server at its top with its
+  # mode bits set, no link.
+  - id: linux-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.43" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.s, os: "linux ubuntu 26.04", date: 2026-12-16, evidence: "run:run_01M9Y5925DM4TWGV9FCRP3WS4G-1" }
+      derived_from:
+        - { url: "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1106-532d2c1", read: 2026-11-19 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-Linux-Ubuntu-26.04-x86_64.zip", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: sd-cpp.master-1106.linux-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: sd-cpp.master-1106.linux-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/sd-server", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # x86-64 Linux, a card through Vulkan: the same archive with the Vulkan backend library, which needs
+  # the system's Vulkan loader. The probe's statement that the loader enumerated the card means the
+  # loader is there. Not proven by the install: that the card is used, as on Windows.
+  - id: linux-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.43" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1106-532d2c1", read: 2026-11-19 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: sd-cpp.master-1106.linux-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: sd-cpp.master-1106.linux-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/sd-server", args: ["--help"], expect: { exit: 0 } }
+      # The server's own listing of the devices its backends found, one name and a description to
+      # a line. No Vulkan device means the backend did not load or took no device: the loader is
+      # older than Vulkan 1.2, or the card has no 16-bit storage buffers. The server would then
+      # warn and draw on the processor, which is not the plan (K15, D-K15-10). The
+      # pattern is the name, then the tab that follows it: a tab written as this file's own
+      # escape inside a class, because the matcher that searches has no `\s`.
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/sd-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+[\t]", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # macOS on Apple silicon. One archive: the server and one library, built for macOS 26 and linked to
+  # Metal and the system's frameworks only. Its programs also hold code for Intel processors; the
+  # publisher names the archive for Apple silicon, and only that is offered.
+  - id: macos-arm64-metal
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.version, ver_gte: "26.0" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: apple }
+    priority: 60
+    backend: metal
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/leejet/stable-diffusion.cpp/releases/tags/master-1106-532d2c1", read: 2026-11-19 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-Darwin-macOS-26.7.2-arm64.zip", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: sd-cpp.master-1106.macos-arm64.metal }
+      - { id: unpack-engine, kind: unpack, artifact: sd-cpp.master-1106.macos-arm64.metal, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/sd-server", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto

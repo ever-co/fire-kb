@@ -1,0 +1,99 @@
+# The fixed set of questions Fire may put to the user, from the agent loop or from an `ask` step in
+# a recipe. A question is chosen by id, so its wording can change without changing any recipe, and a
+# brain can only ask one of these or choose the free-text form the action schema allows.
+# At most five options each, because a card with more is a form rather than a question.
+questions:
+  - id: question.intent
+    text: "What matters most for this machine?"
+    options:
+      - { id: fastest, label: "The fastest answers" }
+      - { id: faster, label: "Fast, with a bit more quality" }
+      - { id: balanced, label: "A balance of both" }
+      - { id: smarter, label: "Better answers, still responsive" }
+      - { id: smartest, label: "The best this machine can run" }
+
+  - id: question.brain
+    text: "Who should make the setup decisions?"
+    options:
+      - { id: local, label: "A small model on this machine" }
+      - { id: ever, label: "The Ever brain, with sign-in" }
+      - { id: own-key, label: "My own provider key" }
+      - { id: none, label: "No model: use the defaults" }
+
+  - id: question.slots
+    text: "Which kinds of model should Fire set up?"
+    options:
+      - { id: text, label: "Text only" }
+      - { id: text-embeddings, label: "Text and search embeddings" }
+      - { id: speech, label: "Add speech in and out" }
+      - { id: images, label: "Add images" }
+      - { id: everything, label: "Everything this machine can run" }
+
+  - id: question.commercial-use
+    text: "Is this machine used for commercial work? Some model licences exclude it."
+    options:
+      - { id: yes, label: "Yes, commercial" }
+      - { id: no, label: "No, personal or research" }
+
+  - id: question.adopt-existing
+    text: "Fire found models and engines already installed here. Use them instead of downloading again?"
+    options:
+      - { id: adopt-all, label: "Use what is here" }
+      - { id: ask-each, label: "Ask me for each one" }
+      - { id: ignore, label: "Leave them alone" }
+
+  - id: question.driver-change
+    text: "May Fire update the graphics driver? It needs a confirmation and may ask for a restart."
+    options:
+      - { id: allow, label: "Yes, update it" }
+      - { id: not-now, label: "Not during this setup" }
+      - { id: never, label: "Never change drivers" }
+
+  - id: question.reboot
+    text: "The installed driver needs a restart before it can be used."
+    options:
+      - { id: restart-now, label: "Restart now" }
+      - { id: restart-later, label: "I will restart later" }
+      - { id: cancel, label: "Undo this step" }
+
+  - id: question.licence-accept
+    text: "This model's licence restricts how it may be used. Continue with it?"
+    options:
+      - { id: accept, label: "Accept and continue" }
+      - { id: choose-other, label: "Pick a model without limits" }
+      - { id: cancel, label: "Cancel" }
+
+  - id: question.large-download
+    text: "This plan downloads more than the agreed limit. How should Fire continue?"
+    options:
+      - { id: continue, label: "Download it" }
+      - { id: smaller, label: "Find a smaller model" }
+      - { id: cancel, label: "Cancel" }
+
+  - id: question.metered-network
+    text: "This connection is metered. Downloads can be large."
+    options:
+      - { id: continue, label: "Use it anyway" }
+      - { id: wait, label: "Wait for another network" }
+      - { id: smaller, label: "Choose the smallest option" }
+
+  - id: question.close-applications
+    text: "Closing other applications would free memory for a larger model. Try again after closing them?"
+    options:
+      - { id: retry, label: "I closed them, try again" }
+      - { id: continue, label: "Continue as it is" }
+
+  - id: question.step-failed
+    text: "A step failed twice. How should Fire continue?"
+    options:
+      - { id: alternative, label: "Try the alternative" }
+      - { id: replan, label: "Choose a different plan" }
+      - { id: stop, label: "Stop and undo" }
+
+  - id: question.share-results
+    text: "Share anonymous benchmark results to improve the estimates for machines like this one?"
+    options:
+      - { id: share, label: "Yes, share them" }
+      - { id: keep, label: "No, keep them local" }
+
+reviewed: 2026-11-13

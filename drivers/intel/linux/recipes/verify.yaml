@@ -1,0 +1,51 @@
+schema: ever-fire/recipe@1
+id: driver.intel.linux/verify
+subject: driver.intel.linux
+verb: verify
+summary: Read whether a kernel module of Intel's holds the graphics processor, whether Vulkan lists it, on a card whether SYCL does, and whether this account may open the device. Reads only.
+
+# NOTHING TO INSTALL, HERE IS WHAT MUST BE TRUE (specs/K15-driver-recipes-proofs §3). The driver of
+# an Intel graphics processor on Linux is the kernel's `i915` or `xe`, its firmware and Mesa's
+# Vulkan driver: parts of the system, moved by the distribution. So there is no `update` recipe. The
+# check reads the module that holds the device, the Vulkan loader's listing of it (every Vulkan
+# build pinned here asks exactly that) and the account's membership of the `render` group. On a
+# card it also reads whether the Level Zero driver lists it, which the one SYCL build pinned here
+# asks, and only of a card (`engine.strata/install`).
+variants:
+  - id: card
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: "gpus[best].vendor", eq: intel }
+        - { fact: "gpus[best].kind", eq: discrete }
+    priority: 60
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://dgpu-docs.intel.com/legacy/hardware-table.html", read: 2026-11-20 }
+        - { url: "https://docs.mesa3d.org/drivers/anv.html", read: 2026-11-20 }
+        - { url: "https://github.com/intel/llvm/blob/sycl/sycl/doc/GetStartedGuide.md", read: 2026-11-20 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/INTEL_ARC.md", read: 2026-11-20 }
+    steps:
+      - { id: module-is-intel, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.kernel_module", in: [i915, xe] } }
+      - { id: vulkan-lists-card, kind: probe, facet: gpus, expect: { fact: "gpus[best].backends.vulkan", eq: ok } }
+      - { id: level-zero-lists-card, kind: probe, facet: gpus, expect: { fact: "gpus[best].backends.sycl", eq: ok } }
+      - { id: in-render-group, kind: probe, facet: os, expect: { fact: os.user_in_render_group, eq: true } }
+    rollback: auto
+
+  - id: any
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: "gpus[best].vendor", eq: intel }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://dgpu-docs.intel.com/legacy/hardware-table.html", read: 2026-11-20 }
+        - { url: "https://docs.mesa3d.org/drivers/anv.html", read: 2026-11-20 }
+    steps:
+      - { id: module-is-intel, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.kernel_module", in: [i915, xe] } }
+      - { id: vulkan-lists-card, kind: probe, facet: gpus, expect: { fact: "gpus[best].backends.vulkan", eq: ok } }
+      - { id: in-render-group, kind: probe, facet: os, expect: { fact: os.user_in_render_group, eq: true } }
+    rollback: auto

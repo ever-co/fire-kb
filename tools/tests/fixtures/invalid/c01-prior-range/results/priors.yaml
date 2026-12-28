@@ -1,0 +1,23 @@
+# Synthetic test fixture (not KB content): `low` is above `value`
+priors_version: 1
+priors:
+  - id: prior.example-card.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: other }
+        - { fact: "gpus[best].vram_total_bytes", lt: 8589934592 }
+    value: 100
+    low: 160
+    high: 140
+    spread: p10-p90
+    rows: 6
+    basis: derived
+    derived: 2026-11-01
+    sources: [{ url: "https://example.org/benchmarks", read: 2026-11-01 }]
+    note: Six invented rows.
+sources:
+  - { url: "https://example.org/benchmarks", read: 2026-11-01 }
+reviewed: 2026-11-01

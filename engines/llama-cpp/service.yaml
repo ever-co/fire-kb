@@ -1,0 +1,111 @@
+# How Fire runs the engine's server, on every build the install recipe unpacks.
+#
+# Every option is named as the pinned build's own documentation names it, in its long form, with
+# its value as a second element. Read on 2026-11-14 at build b12287: tools/server/README.md for
+# the options and the routes, tools/server/server.cpp for what an unset number of slots becomes,
+# tools/server/server-context.cpp for the name a model is served under, the prompt cache and the
+# context checkpoints. The `serve` recipe's provenance lists the addresses.
+#
+# WHAT IS SWITCHED OFF OR LIMITED, AND WHY. A plan's memory is the weights, the context cache,
+# the model's fixed state and the engine's buffers. The server holds three more things by default
+# that a plan counted none of. Two stay switched off, both PROPOSALS, until a plan can count them
+# or a recorded load shows what they cost; the third is limited to what the plan now counts:
+#   --fit off            the server would otherwise change what was left unset to fit free memory;
+#                        the plan has already decided, and the process is started with the plan.
+#   --cache-ram 0        a cache of finished prompts in system memory, 8,192 MiB by default.
+#   --ctx-checkpoints    saved copies of the part of a sequence that cannot be cut back, 32 by
+#                        default: the fixed state of a hybrid model, the window of a sliding one.
+#                        One copy, from the `serve` recipe, and the engine's article counts it as
+#                        its `checkpoints` buffer term. With none, a hybrid model re-read the whole
+#                        conversation on every turn. DECISIONS.md K-20.
+# What the prompt cache's absence still costs: a request that does not continue the conversation
+# the slot holds is read again from the start, and so is the turn after it.
+#
+# SEQUENCES SHARE ONE CACHE (specs/K06-m4-workloads-serve D-K06-1; Fire's F06 D-F06-47a). The plan's
+# context is how far one sequence reaches, and its sequences share it. `--parallel` is the number of
+# slots; `--kv-unified` puts them on one cache, so each may reach the whole context and together they
+# never hold more (src/llama-context.cpp:426-442 at b12287). Without it two slots would each reach
+# half. At one sequence it allocates the same, so it is passed always. When two together fill it,
+# the server drops an idle slot's cache, and if both are busy it ends both requests.
+#
+# TOOL CALLS (D-K06-3). The server takes `tools` only with its Jinja template engine
+# (tools/server/server-common.cpp:1377-1383), on by default at b12287 and named here so that a later
+# pin cannot drop it silently. Each model file's own chat template is used; every build this
+# knowledge base pins has one the engine parses tool calls from.
+#
+# WHERE THE PROGRAM IS, PER SYSTEM (K01, R-K01-1; DECISIONS.md K-24). Every Windows archive of the
+# pinned build holds `llama-server.exe` at its root; every Linux and macOS archive holds one folder
+# named after the build, with the server in it and no suffix. Fire takes the path for the system of
+# the machine the plan is for when it registers the service.
+#
+# WHERE THE LAYERS GO (K01, R-K01-3). With `--fit off` and no layer count the pinned build puts every
+# layer on the device of its backend (`n_gpu_layers` below zero is all of them, src/llama-model.cpp):
+# that is the plan whenever the plan places the whole model there, on a card or on the processor. A
+# plan that splits a model between a card and system memory states it (`plan.split`), and the
+# server is then told how many of the model's layers go on the card, the plan's
+# `plan.layers_on_device`, as `--n-gpu-layers`. The pinned build counts the output layer as one of
+# them and places the last layers on the card (`i_gpu_start = n_layer + 1 - n_gpu_layers`,
+# src/llama-model.cpp), so the card holds the output layer and one block fewer than the plan's count,
+# and the token embeddings stay in system memory as they always do. The plan sizes every layer
+# alike; the difference is one layer's worth between the two sides, and the first recorded split
+# says how much it is. PROPOSAL.
+service:
+  id: llama-server
+  lifecycle: managed
+  exec:
+    bin:
+      windows: "{engine_dir}/llama-server.exe"
+      linux: "{engine_dir}/llama-{pin.build}/llama-server"
+      macos: "{engine_dir}/llama-{pin.build}/llama-server"
+    args: ["--host", "127.0.0.1", "--port", "{port}",
+           "--model", "{model_path}", "--alias", "{model_name}",
+           "--ctx-size", "{context}", "--parallel", "{sequences}", "--kv-unified",
+           "--jinja", "--threads", "{threads}",
+           "--fit", "off", "--cache-ram", "0", "--ctx-checkpoints", "{ctx_checkpoints}",
+           "--cache-type-k", "{cache_type}", "--cache-type-v", "{cache_type}",
+           "--flash-attn", "{flash_attn}", "--batch-size", "{batch}", "--ubatch-size", "{ubatch}",
+           "--spec-type", "{spec_type}",
+           { if: split, then: "--n-gpu-layers" }, { if: split, then: "{gpu_layers}" },
+           "--no-webui", "--offline"]
+    # The server reads its key from this variable. It is never an argument.
+    env: { LLAMA_API_KEY: "{upstream_key}" }
+  # The health route answers without a key, and answers 503 while the model loads. The time is a
+  # PROPOSAL: a 5.7 GB file read from a slow disk and one warm-up run on four cores. The first
+  # recorded load times replace it.
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 900 }
+  # One short turn, eight tokens at most. The time is a PROPOSAL for a processor that generates
+  # under one token a second; the first recorded proof times replace it.
+  proof:
+    - http: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+      expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+      timeout_s: 600
+  # PROPOSALS, both: nothing has been timed. The server holds no state worth waiting for, so the
+  # grace is short. Three restarts in ten minutes separates a crash from a crash loop; the first
+  # recorded restarts replace both.
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  # NO NETWORK (specs/K06-m4-workloads-serve D-K06-6; Fire's KR-62, D-F10-65). The server listens on
+  # its port and connects nowhere: `--offline` stops every download (common/arg.cpp:698, 3968-3974 at
+  # b12287), the model is a local file, and what could reach out is off unless an option this
+  # definition does not pass turns it on: built-in tools and MCP servers, the MCP proxy, the
+  # peer-to-peer tunnel (common/common.h:661, 697, 706-711). A remote image is fetched only for a
+  # model with a projector (tools/server/server-common.cpp:1222-1240, 1292-1299), and none is pinned.
+  # Fire keeps it off the network: Landlock on Linux, a profile on macOS, a firewall rule on Windows.
+  # WHICH CARD (K03, D-K03-1; guide.llama-cpp-devices). Handed no device, the server uses every card
+  # it sees, numbered in an order of its own; a plan is made for one. On a machine with more than one
+  # card Fire names the plan's card at every start through the selector of the build's backend, and
+  # refuses a plan whose backend has none here. CUDA: the runtime numbers devices fastest first and
+  # takes a device's UUID in place of an index in its variable (NVIDIA, CUDA environment variables;
+  # ggml-cuda.cu:6792-6809), and the one card left is `CUDA0`. Vulkan: the engine's own variable is an
+  # index into the loader's list (ggml-vulkan.cpp:5368-5383), which Fire reads at the start and finds
+  # the card in by its Vulkan UUID. Metal: one device. Read at b12287; nothing here has run on two
+  # cards.
+  devices:
+    cuda13: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+    cuda12: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+    vulkan: { order: loader, identifier: vulkan_index, env: GGML_VK_VISIBLE_DEVICES }
+    metal: { order: single }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [chat, completions, embeddings, rerank, audio_speech], auth: bearer }

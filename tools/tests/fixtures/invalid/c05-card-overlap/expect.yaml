@@ -1,0 +1,2 @@
+# Synthetic test fixture: two rows of one device id whose memory sizes meet. Overlay on valid/base; not KB content.
+codes: [C05_CARD_OVERLAP]

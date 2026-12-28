@@ -1,0 +1,2 @@
+# Synthetic test fixture: a form's part sent from a file that is not text (it holds a NUL). Overlay on valid/base; not KB content.
+codes: [C05_TEXT_REF_NOT_TEXT]

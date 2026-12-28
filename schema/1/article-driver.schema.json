@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/article-driver.schema.json",
+  "title": "Driver article frontmatter (drivers/<vendor>/<os>/article.md)",
+  "description": "One GPU vendor's driver on one OS; its backend gates turn a driver version into usable or blocked backends (design §4.3).",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/driver_id" },
+    "type": { "const": "driver" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "brief": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "applies_to": { "$ref": "predicate.schema.json" },
+    "slots": { "$ref": "common.schema.json#/$defs/slots" },
+    "status": { "$ref": "common.schema.json#/$defs/status" },
+    "superseded_by": { "anyOf": [{ "$ref": "common.schema.json#/$defs/driver_id" }, { "type": "null" }] },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" },
+
+    "vendor": { "$ref": "common.schema.json#/$defs/gpu_vendor" },
+    "os": { "$ref": "common.schema.json#/$defs/os_family" },
+    "backend_gates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "backend": { "$ref": "common.schema.json#/$defs/backend" },
+          "min_driver": { "$ref": "common.schema.json#/$defs/version" },
+          "max_driver": { "$ref": "common.schema.json#/$defs/version" },
+          "min_compute_capability": { "$ref": "common.schema.json#/$defs/version" }
+        },
+        "required": ["backend", "min_driver"],
+        "additionalProperties": false
+      }
+    },
+    "detect": {
+      "type": "object",
+      "properties": {
+        "present": { "$ref": "predicate.schema.json" }
+      },
+      "required": ["present"],
+      "additionalProperties": false
+    },
+    "install": {
+      "type": "object",
+      "properties": {
+        "args": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 200 } },
+        "exit_codes": { "$ref": "#/$defs/exit_codes" }
+      },
+      "required": ["exit_codes"],
+      "additionalProperties": false
+    },
+    "never_when": { "$ref": "predicate.schema.json" },
+    "prefer_keep_when": { "$ref": "predicate.schema.json" },
+    "recipes": { "$ref": "common.schema.json#/$defs/verbs" },
+    "safety": { "$ref": "common.schema.json#/$defs/safety_class" },
+    "may_reboot": { "type": "boolean" }
+  },
+  "required": ["id", "type", "title", "brief", "sources", "reviewed", "vendor", "os", "backend_gates", "recipes", "safety"],
+  "additionalProperties": false,
+  "$defs": {
+    "exit_codes": {
+      "type": "object",
+      "properties": {
+        "ok": { "type": "array", "items": { "type": "integer" }, "minItems": 1, "uniqueItems": true },
+        "reboot_required": { "type": "array", "items": { "type": "integer" }, "uniqueItems": true },
+        "retry": { "type": "array", "items": { "type": "integer" }, "uniqueItems": true }
+      },
+      "required": ["ok"],
+      "additionalProperties": false
+    }
+  }
+}

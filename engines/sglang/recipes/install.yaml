@@ -1,0 +1,100 @@
+schema: ever-fire/recipe@1
+id: engine.sglang/install
+subject: engine.sglang
+verb: install
+summary: Pull the publisher's pinned container image of the engine for this processor into the container runtime this machine already has, then prove the image runs and reaches the card.
+
+# A CONTAINER, AND ONLY WHERE A RUNTIME ALREADY IS (specs/K12-mainstream-engines D-K12-3; DECISIONS.md
+# K-65). The engine is a Python program with no release archive, and no Python environment is built (K12 §4).
+# Fire installs no container runtime: each variant asks that one is installed, and that Fire itself is not
+# inside a container.
+#
+# TWO VARIANTS, ONE PER IMAGE.
+#   - x86-64: a card of compute capability 7.5 or higher, which the engine's default attention kernels
+#     require, and a driver that supports CUDA 13.0 (release 580 or newer), because the image is built with
+#     it. The publisher ends its CUDA 12 images with 0.5.19. The image's compatibility mode for an older driver
+#     is for professional and data-centre cards only and is not used.
+#   - 64-bit ARM: the GB10 alone (compute capability 12.1), the one such machine described here. Its maker's
+#     own playbook and the publisher's cookbook run the engine's image on it.
+#
+# WHAT A VARIANT CANNOT ASK. Whether the runtime can give a container the cards: that is a toolkit installed
+# beside the runtime (`R-K12-9`). A machine without it fails the verification step below, after some 15 GB were
+# pulled. Nor how the cards are asked for. Fire asks Docker with `--gpus all`, and the publisher found its own
+# GB10s set up for `--device nvidia.com/gpu=all` alone, the form Fire gives Podman. The maker's playbooks start
+# their containers with `--gpus all` (R-K18-5).
+#
+# WHAT IS CHANGED, AND WHERE. The image is stored by the container runtime, outside Fire's folder: class S2,
+# shown in the review with its size. Undo removes the image.
+#
+# WHAT VERIFICATION PROVES. Asked for the help of its language-model server, the program loads and ends. The
+# container is given the cards as a serve would be, so a runtime that cannot give them fails here. Nothing is
+# proved about a model.
+variants:
+  - id: linux-x64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.0" }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://registry-1.docker.io/v2/lmsysorg/sglang/manifests/v1.0.0-cu130-runtime", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/docs/docs/get-started/install.mdx", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/ab0e3e13a68280917f0611a4b17638de08155786/docker/Dockerfile", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/cli/serve.py", read: 2026-12-13 }
+    steps:
+      - { id: get-image, kind: fetch, artifact: sglang.1.0.0.linux-x64.cuda }
+    verify:
+      - id: image-runs
+        kind: container
+        image: sglang.1.0.0.linux-x64.cuda
+        run: { args: ["sglang", "serve", "--model-type", "llm", "--help"], gpus: all, remove: true }
+        expect: { exit: 0 }
+    on_failure:
+      image-runs:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", eq: "12.1" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.0" }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://registry-1.docker.io/v2/lmsysorg/sglang/manifests/v1.0.0-cu130-runtime", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/docs/docs/get-started/install.mdx", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/ab0e3e13a68280917f0611a4b17638de08155786/docker/Dockerfile", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/docs/cookbook/autoregressive/Qwen/Qwen3.8-27B.mdx", read: 2026-12-13 }
+        - { url: "https://github.com/NVIDIA/dgx-spark-playbooks/blob/8874c78db44843d7a94fd237f0e9e630294b845b/nvidia/playbook-sglang/README.md", read: 2026-12-13 }
+    steps:
+      - { id: get-image, kind: fetch, artifact: sglang.1.0.0.linux-arm64.cuda }
+    verify:
+      - id: image-runs
+        kind: container
+        image: sglang.1.0.0.linux-arm64.cuda
+        run: { args: ["sglang", "serve", "--model-type", "llm", "--help"], gpus: all, remove: true }
+        expect: { exit: 0 }
+    on_failure:
+      image-runs:
+        - { alt: stop, do: abort }
+    rollback: auto

@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/candidates-licences.schema.json",
+  "title": "Hub licence tags the candidates' tier accepts (candidates/licences.yaml)",
+  "description": "What each licence tag of the model hub means for a candidate (K13, D-K13-6). A repository whose tag is not here, or that has none, is left out of the tier and counted. A change here is reviewed as a change under policy/ is: by two people.",
+  "type": "object",
+  "properties": {
+    "claim": {
+      "description": "What Fire says of every licence in the tier, word for word (K13, D-K13-25): whose claim a licence is, that it was not checked, and that the model's own may be stricter. `kb compile` puts it in the manifest's `candidates` block.",
+      "type": "string",
+      "minLength": 20,
+      "maxLength": 300
+    },
+    "strictness": {
+      "description": "The classes from the least to the most restrictive. Where a candidate points to a model whose licence differs from the one its uploader claims, the terms of the more restrictive hold (D-K13-24).",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "common.schema.json#/$defs/licence_class" },
+      "uniqueItems": true
+    },
+    "families": {
+      "description": "Models whose licence is known whatever tag a conversion carries (D-K13-24), in the order they are tried. A candidate points to a family when the repository it says it was made from (or its own, when it names none) begins with one of `bases`, or when the architecture its file declares is one of `architectures`.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/slug" },
+          "row": {
+            "description": "The row of `tags` that is the family's licence. Absent: the publisher has several licences and the name does not tell which, so a candidate that points here is left out.",
+            "type": "object",
+            "properties": {
+              "tag": { "$ref": "candidate.schema.json#/$defs/licence_tag" },
+              "name": { "$ref": "candidate.schema.json#/$defs/licence_tag" }
+            },
+            "required": ["tag"],
+            "additionalProperties": false
+          },
+          "architectures": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "maxLength": 64 },
+            "uniqueItems": true
+          },
+          "bases": {
+            "description": "How the repository of a model of the family begins, `owner/` or `owner/name-`; case is not regarded.",
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9][-A-Za-z0-9._]*/[-A-Za-z0-9._]*$", "maxLength": 200 },
+            "uniqueItems": true
+          },
+          "note": { "$ref": "common.schema.json#/$defs/short_text" }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    },
+    "tags": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "tag": { "$ref": "candidate.schema.json#/$defs/licence_tag" },
+          "name": {
+            "description": "Only with the tag `other`: the licence name a repository's card states (its `license_name`), in lower case. The row is then that licence's, and a repository tagged `other` with another name, or none, stays out (D-K13-21).",
+            "$ref": "candidate.schema.json#/$defs/licence_tag"
+          },
+          "spdx": { "$ref": "common.schema.json#/$defs/spdx" },
+          "class": {
+            "description": "A class of policy/licences.yaml, which says what Fire asks before a download.",
+            "$ref": "common.schema.json#/$defs/licence_class"
+          },
+          "commercial": { "enum": ["yes", "no", "limited"] },
+          "restricted": { "$ref": "common.schema.json#/$defs/restriction" },
+          "says": {
+            "description": "What the licence restricts, in this project's own words, for Fire to show (D-K13-23). On every row but a permissive one.",
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 400
+          },
+          "hold": {
+            "description": "Why no candidate under this licence is written for now (an open question of the owner's). Such repositories are left out and counted as `licence-held`.",
+            "$ref": "common.schema.json#/$defs/short_text"
+          }
+        },
+        "required": ["tag", "spdx", "class", "commercial", "restricted"],
+        "additionalProperties": false
+      }
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["claim", "strictness", "tags", "sources", "reviewed"],
+  "additionalProperties": false
+}

@@ -1,0 +1,27 @@
+{
+  "name": "server-two-24gb-cards",
+  "base": "linux-nvidia-server",
+  "why": "The written server with cards of half the memory: the workstation size, where a model that filled one larger card has to be placed differently or replaced.",
+  "changes": [
+    {
+      "fact": "/gpus/0/vram_total_bytes",
+      "to": 25769803776,
+      "why": "A card of half the memory."
+    },
+    {
+      "fact": "/gpus/0/vram_free_bytes",
+      "to": 25232932864,
+      "why": "Nearly all of it free, as on the base."
+    },
+    {
+      "fact": "/gpus/1/vram_total_bytes",
+      "to": 25769803776,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/vram_free_bytes",
+      "to": 25232932864,
+      "why": "The same for the second card."
+    }
+  ]
+}

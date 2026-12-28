@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/bench-profile.schema.json",
+  "title": "Benchmark profile (bench/profiles/<id>.yaml)",
+  "description": "A fixed benchmark per slot: inputs, tests, repetitions and the conditions a run needs (design §4.11).",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/bench_id" },
+    "slot": { "$ref": "common.schema.json#/$defs/slot" },
+    "inputs": {
+      "type": "object",
+      "properties": {
+        "prompts": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/kb_file_ref" }, "uniqueItems": true },
+        "clips": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/artifact_id" }, "uniqueItems": true }
+      },
+      "additionalProperties": false
+    },
+    "tests": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "test": { "$ref": "result-row.schema.json#/$defs/test_kind" },
+          "tokens": { "type": "integer", "minimum": 1 },
+          "depth": { "type": "integer", "minimum": 0 },
+          "prompt_tokens": { "type": "integer", "minimum": 1 },
+          "streams": {
+            "description": "With the test `tg_streams` only, and required there: how many streams generate at once (Fire's F06 R-F06-8).",
+            "type": "integer",
+            "minimum": 2
+          }
+        },
+        "required": ["test"],
+        "additionalProperties": false,
+        "if": { "properties": { "test": { "const": "tg_streams" } }, "required": ["test"] },
+        "then": { "required": ["streams"] },
+        "else": { "not": { "required": ["streams"] } }
+      }
+    },
+    "request": {
+      "description": "Members of the route's request the test sends as they are (`response_format: wav`, `n: 1`); a model's own (`serving.request`) are added after them (K07, D-K07-28; Fire's R-F-M6-16).",
+      "type": "object",
+      "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 48 },
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
+    },
+    "repetitions": { "type": "integer", "minimum": 1, "maximum": 100 },
+    "warmup": { "type": "integer", "minimum": 0, "maximum": 20 },
+    "require": {
+      "description": "What a run needs of the machine for its rows to count. It may read the profile and, alone among predicates, the `load` facts: how busy the machine was while the measurement ran. Whether a figure is too busy is this threshold, and it is data here because it is a judgement.",
+      "$ref": "predicate.schema.json"
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "slot", "tests", "repetitions", "warmup", "sources", "reviewed"],
+  "additionalProperties": false
+}

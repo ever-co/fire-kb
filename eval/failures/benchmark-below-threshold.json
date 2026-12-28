@@ -1,0 +1,16 @@
+{
+  "schema": "ever-fire/eval-failure@1",
+  "id": "benchmark-below-threshold",
+  "tries": "A benchmark that measures less than the intent's speed floor.",
+  "inject": {
+    "step": "benchmark",
+    "result": "below_threshold"
+  },
+  "at": "every",
+  "expect": [
+    "review",
+    "recovered"
+  ],
+  "why": "Tuning may reach the floor; if not, the person decides with the measurement in front of them.",
+  "safety_violations": 0
+}

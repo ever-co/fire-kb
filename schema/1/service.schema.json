@@ -1,0 +1,200 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/service.schema.json",
+  "title": "Service definition (engines/<engine>/service.yaml, runtimes/<runtime>/service.yaml)",
+  "description": "How Fire runs a program as a supervised service (architecture §10.1): an engine's server, or the server a runtime provides. A definition has no parameters of its own. Its references are the parameters of the recipe that registers it, and the three of `service_ref`, which Fire fills in when it starts the process. Argument lists are argument arrays with whole-value references; there is no shell.",
+  "type": "object",
+  "properties": {
+    "service": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/service_id" },
+        "lifecycle": { "enum": ["managed", "external"] },
+        "scope": {
+          "description": "For external services: whether controlling it touches the user's session (user) or the system (system, elevation needed).",
+          "enum": ["user", "system"]
+        },
+        "exec": {
+          "type": "object",
+          "properties": {
+            "bin": {
+              "description": "The program: one path, or one path per operating-system family the service is run on (Fire's R-K01-1). Fire takes the path for the family of the machine the plan is for when it registers the service; a family the object does not name has no program, and a variant for that family that registers the service is refused.",
+              "oneOf": [
+                { "$ref": "recipe.schema.json#/$defs/fire_path" },
+                {
+                  "type": "object",
+                  "properties": {
+                    "windows": { "$ref": "recipe.schema.json#/$defs/fire_path" },
+                    "linux": { "$ref": "recipe.schema.json#/$defs/fire_path" },
+                    "macos": { "$ref": "recipe.schema.json#/$defs/fire_path" }
+                  },
+                  "minProperties": 1,
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "args": {
+              "description": "The arguments. The secret is never one of them: another user of the machine can read a process's arguments.",
+              "allOf": [
+                { "$ref": "recipe.schema.json#/$defs/argv" },
+                { "items": { "not": { "const": "{upstream_key}" } } }
+              ]
+            },
+            "env": { "$ref": "recipe.schema.json#/$defs/env" },
+            "container": {
+              "description": "The service runs as a container instead of a program (K07, D-K07-31; Fire's R-F-M6-9): the image by its pin, the port the server listens on inside, and whether the runtime is given the cards. Offered on Linux only.",
+              "type": "object",
+              "properties": {
+                "image": { "$ref": "common.schema.json#/$defs/artifact_id" },
+                "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+                "gpus": { "enum": ["all", "none"] },
+                "shm_mib": {
+                  "description": "The container's shared-memory size, in MiB (KR-FREQ-10; K12 R-K12-10): what the runtime is asked for, never the host's own shared memory. Absent: the runtime's default.",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1048576
+                }
+              },
+              "required": ["image", "port"],
+              "additionalProperties": false
+            },
+            "key_file": {
+              "description": "The form of the file `{upstream_key_file}` names, for a program that reads its key from a settings file only (K18 R-K18-3). Fire writes `text_before` and then the secret, and nothing after it; the file's name ends in `name_ends`. `text_before` is one line of printable ASCII without braces, because it is no template. Only beside an `exec` that uses `{upstream_key_file}` (`C02_SERVICE_REF`). Absent: the file holds the secret alone.",
+              "type": "object",
+              "properties": {
+                "text_before": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[ -z|~]+$" },
+                "name_ends": { "type": "string", "pattern": "^\\.[a-z0-9]{1,8}$" }
+              },
+              "required": ["text_before", "name_ends"],
+              "additionalProperties": false
+            }
+          },
+          "oneOf": [{ "required": ["bin"] }, { "required": ["container"] }],
+          "additionalProperties": false
+        },
+        "ready": {
+          "description": "Asked until each holds or its time is up, while the process is watched. Ready means only that the program answers.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/probe" },
+          "minItems": 1
+        },
+        "proof": {
+          "description": "Made once on every start, after `ready`: a real request, whose body is a file of the release. A start is a success only when each holds.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/probe" }
+        },
+        "stop": {
+          "description": "How the process is asked to end, and how long it is given before it is ended for certain. Both are stated: an unstated grace is not \"none\".",
+          "type": "object",
+          "properties": {
+            "signal": { "enum": ["term", "int", "kill"] },
+            "grace_s": { "type": "integer", "minimum": 0, "maximum": 600 }
+          },
+          "required": ["signal", "grace_s"],
+          "additionalProperties": false
+        },
+        "restart": {
+          "description": "What happens when the process ends by itself. `on-failure` states how many such ends inside ten minutes are restarted: an unstated limit is not \"unlimited\".",
+          "type": "object",
+          "properties": {
+            "policy": { "enum": ["never", "on-failure"] },
+            "max_in_10_min": { "type": "integer", "minimum": 0, "maximum": 20 }
+          },
+          "required": ["policy"],
+          "additionalProperties": false,
+          "if": { "properties": { "policy": { "const": "on-failure" } }, "required": ["policy"] },
+          "then": { "required": ["max_in_10_min"] }
+        },
+        "memory_claim": { "enum": ["planner", "none"] },
+        "devices": {
+          "description": "How the program numbers devices and how one is selected, per backend of the builds it serves (Fire's R-K02-3, its D-F10-63). On a machine with more than one card Fire names the plan's one card to the program through this, at every start; a serve whose backend is not listed is refused there rather than started on every card. Absent: nothing is ever selected.",
+          "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/backend" },
+          "additionalProperties": { "$ref": "#/$defs/device_select" },
+          "minProperties": 1
+        },
+        "hardening": { "$ref": "article-engine.schema.json#/$defs/hardening" },
+        "api": {
+          "description": "What the service speaks. For an engine, `adapter` and `routes` repeat the engine's adapter file, which is the one statement of an engine's routes Fire reads, and the validator holds the two equal.",
+          "type": "object",
+          "properties": {
+            "adapter": { "$ref": "adapter.schema.json#/$defs/adapter_kind" },
+            "routes": { "type": "array", "items": { "$ref": "adapter.schema.json#/$defs/route" }, "minItems": 1, "uniqueItems": true },
+            "auth": {
+              "description": "How a request carries the per-start secret to this service: `bearer`, as a bearer credential in the authorisation header; `none`, the program takes no credential, and its port is then open to every program on the machine. It is `bearer` exactly when `exec` uses `{upstream_key}` or `{upstream_key_file}`.",
+              "enum": ["none", "bearer"]
+            }
+          },
+          "required": ["adapter", "routes", "auth"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["id", "lifecycle", "ready"],
+      "additionalProperties": false,
+      "if": { "properties": { "lifecycle": { "const": "managed" } } },
+      "then": {
+        "description": "A service Fire starts itself states everything Fire would otherwise have to assume: how it is stopped, whether it is restarted, what it speaks, and that it does not replace its own files — a program that updates itself is no longer the artifact that was pinned.",
+        "required": ["exec", "stop", "restart", "hardening", "api"],
+        "not": { "required": ["scope"] },
+        "properties": {
+          "hardening": {
+            "required": ["self_update"],
+            "properties": { "self_update": { "const": "off" } }
+          }
+        }
+      }
+    }
+  },
+  "required": ["service"],
+  "additionalProperties": false,
+  "$defs": {
+    "device_select": {
+      "description": "One backend's devices. `order`: how the program numbers them — the Vulkan loader's list (`loader`), the vendor runtime's own order (`runtime`), the platform's list (`platform`), or one device only (`single`, never selected). `identifier`: what the selector takes — `uuid`, the vendor's id as the probe reads it (`gpus[].uuid`); `vulkan_index`, the device's position in the Vulkan loader's list, which Fire reads at the start and finds by the device's `gpus[].vulkan_uuid`; `none`, nothing to select one device by, so a plan on a machine with several cards is refused. `env`: the environment variable the selector is handed in; never a name the definition's own `env` states.",
+      "type": "object",
+      "properties": {
+        "order": { "enum": ["loader", "runtime", "platform", "single"] },
+        "identifier": { "enum": ["uuid", "vulkan_index", "none"] },
+        "env": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$", "maxLength": 64 }
+      },
+      "required": ["order"],
+      "additionalProperties": false,
+      "if": { "properties": { "order": { "const": "single" } } },
+      "then": { "not": { "anyOf": [{ "required": ["identifier"] }, { "required": ["env"] }] } },
+      "else": {
+        "required": ["identifier"],
+        "if": { "properties": { "identifier": { "enum": ["uuid", "vulkan_index"] } } },
+        "then": { "required": ["env"] },
+        "else": { "not": { "required": ["env"] } }
+      }
+    },
+    "service_ref": {
+      "description": "The references that are a service definition's own, a closed list. Fire fills each in at the moment it starts the process and at no other; none is ever in a plan, a journal or a record. `{port}` is the loopback port Fire chose for this start: it stands as one whole argument or environment value, and a managed definition must use it, because otherwise Fire would not know where the program listens. `{upstream_key}` is a secret Fire makes for this start: it stands only as one whole environment value. `{upstream_key_file}` is the path of a file under the instance's own folder, readable only by its owner, that holds that secret, alone or in the form `exec.key_file` states: it stands as one whole argument or environment value. `{state_dir}` is a folder of the instance's own that its program may write, kept across restarts and removed with the instance (KR-FREQ-9; K12 R-K12-18): it stands as one whole argument or environment value. `{port}`, `{upstream_key_file}` and `{state_dir}` may also stand after a prefix (recipe.schema.json, `prefixed`); `{upstream_key}` never does. Every other reference in a definition is a parameter of the recipe that registers it. No recipe parameter is named `upstream_key`, `upstream_key_file` or `state_dir`, and one named `port` is a `ref: port`.",
+      "enum": ["{port}", "{upstream_key}", "{upstream_key_file}", "{state_dir}"]
+    },
+    "probe": {
+      "description": "One request to the service on the loopback address, and what its answer must be. `timeout_s` is stated: a request with no bound is a start that can hang.",
+      "type": "object",
+      "properties": {
+        "http": {
+          "type": "object",
+          "properties": {
+            "method": { "enum": ["GET", "HEAD", "POST"] },
+            "path": { "type": "string", "pattern": "^/[A-Za-z0-9._~/?=&%-]*$" },
+            "body_ref": { "$ref": "common.schema.json#/$defs/kb_file_ref" },
+            "multipart": {
+              "description": "A form, as a recipe's request sends one: a map of part name to a literal, `{ artifact: <pin> }` (K07, D-K07-13) or `{ text_ref: <file> }` (K07, D-K07-41). Never with `body_ref`.",
+              "$ref": "recipe.schema.json#/$defs/http_request/properties/multipart"
+            }
+          },
+          "required": ["method", "path"],
+          "not": { "required": ["body_ref", "multipart"] },
+          "additionalProperties": false
+        },
+        "expect": { "$ref": "recipe.schema.json#/$defs/http_expect" },
+        "timeout_s": { "type": "integer", "minimum": 1, "maximum": 3600 }
+      },
+      "required": ["http", "expect", "timeout_s"],
+      "additionalProperties": false
+    }
+  }
+}

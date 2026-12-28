@@ -1,0 +1,2 @@
+# Synthetic test fixture: a reported card row without its data rate and its note. Overlay on valid/base; not KB content.
+codes: [C01_DATA_SCHEMA]

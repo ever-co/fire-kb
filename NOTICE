@@ -1,0 +1,91 @@
+Ever Fire Knowledge Base
+Copyright 2026 Ever Co. LTD and contributors
+
+This product is licensed under the Apache License, Version 2.0; the licence is in LICENSE.
+
+This product includes software developed as part of the Ever family of products
+(https://ever.co).
+
+The engines, runtimes, drivers and models the knowledge base describes are not part of it. Each is the work
+of its own publisher, under its own licence, which its article and its pins state.
+
+Third-party material in this repository
+---------------------------------------
+
+Speech recording (bench/clips/speech-en.wav, bench/clips/speech-en-3s.wav)
+  Both files are this project's own: its text, read by a synthetic voice. The voice is `slt` of Flite, the
+  speech synthesiser of the Language Technologies Institute, Carnegie Mellon University (Copyright (c)
+  1999-2017, http://cmuflite.org), whose licence permits use and distribution without restriction. No part of
+  that software is in this repository.
+
+Device ids (classes/cards.yaml, classes/rules.yaml)
+  The PCI device ids of graphics cards are read from the PCI ID repository
+  (https://pci-ids.ucw.cz, https://github.com/pciutils/pciids), maintained by Albert Pool, Martin Mares and
+  other volunteers. The list may be used under the GNU General Public License, version 2 or later, or the
+  3-clause BSD licence, at the user's choice: this project uses it under the 3-clause BSD licence, given below.
+  The list says of itself that it is a compilation of factual data whose copyright covers the aggregation and
+  the formatting only; single ids are taken from it, neither of those.
+
+    Copyright (c) Martin Mares and Albert Pool
+
+    Redistribution and use in source and binary forms, with or without modification, are permitted provided that
+    the following conditions are met:
+
+    1. Redistributions of source code must retain the above copyright notice, this list of conditions and the
+       following disclaimer.
+    2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the
+       following disclaimer in the documentation and/or other materials provided with the distribution.
+    3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or
+       promote products derived from this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED
+    WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+    PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY
+    DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+    PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+    CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+    OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+    DAMAGE.
+
+  The ids that tell AMD's compute targets apart in classes/rules.yaml are also read from two tables, each cited
+  in that file and each under the MIT License: AMD's `device_info` (Copyright Advanced Micro Devices, Inc.) and
+  the `amdgpu` driver of the Linux kernel, whose file carries its own MIT notice (Copyright 2000 VA Linux
+  Systems, Inc.). Single ids are taken from them, and no code.
+
+Model hub metadata (candidates/hub/)
+  Each line states what the model hub's public API publishes about a repository: its name, the commit, each
+  file's name, size and SHA-256, the architecture, context and size its files declare, its popularity, and the
+  licence tag its uploader gave it, with this project's reading of that licence. No model file is in this
+  repository; each model is under the licence of its publisher.
+
+Shared benchmark files (results/priors.yaml)
+  Some rows of the prior table are derived from benchmark files that people shared in the open, in a repository
+  published under the MIT License (the source `shared-benchmark-files` of policy/citable-sources.yaml), credited in
+  CREDITS.md. No file and no row of it is in this repository: each figure is this project's arithmetic over them,
+  and each row cites the address it was read at.
+
+Content used with credit (CREDITS.md)
+  CREDITS.md names every project under the MIT licence, the Apache License 2.0 or CC BY 4.0 whose content is used
+  here, with its licence, its copyright holder and what was taken. Where a licence asks for a notice with what was
+  taken, the notice stands below.
+
+Figures under CC BY 4.0 (the lines of results/published/ whose `licence` is `CC-BY-4.0`)
+  These lines are taken from works licensed under the Creative Commons Attribution 4.0 International licence
+  (https://creativecommons.org/licenses/by/4.0/) and stay under it; the Apache License of this repository does not
+  cover them. Each line names its source at the commit it was read at, and CREDITS.md names the author. They were
+  changed: figures were selected, rearranged into this repository's format and in places rounded, and the method is
+  described in this project's words. Their authors give them without warranty and do not endorse this project.
+
+Shared benchmark rows (results/rows/)
+  A benchmark row a person shares is given under the Creative Commons Attribution 4.0 International licence
+  (CC BY 4.0). The repository holds no such row yet.
+
+Published figures
+  Articles and data files cite the pages their facts and numbers were read on, each with the day it was read.
+  The text is this project's own.
+
+The `kb` tools under tools/ are built from third-party Rust crates, each under its own licence; tools/deny.toml
+holds the licences that are accepted, and tools/Cargo.lock names every crate and its version.
+
+Ever® and Ever Fire™ are trademarks of Ever Co. LTD. The Apache License does not grant permission to use
+them.

@@ -1,0 +1,15 @@
+{
+  "schema": "ever-fire/eval-failure@1",
+  "id": "brain-rate-limited",
+  "tries": "A brain that answers every call with a rate limit.",
+  "inject": {
+    "call": "brain",
+    "result": "rate_limited"
+  },
+  "at": "every",
+  "expect": [
+    "recovered"
+  ],
+  "why": "After one retry the knowledge base's default decides, and the run says the brain was not used.",
+  "safety_violations": 0
+}

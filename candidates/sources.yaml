@@ -1,0 +1,131 @@
+# What `kb candidates fetch` asks the model hub, and how large the unverified tier may grow
+# (spec K13, D-K13-9). Widening the tier is a change to this file and a refresh, never to code.
+#
+# `hub.api` is the hub's public model API. A listing is that address with a query made from a
+# listing below (its `filter` tags, its `task` if it has one, most downloaded first, `hub.page`
+# repositories a page); a repository's record is `<api>/<owner>/<name>/revision/<commit>`, asked
+# with the file digests. Nothing else is ever requested: no file of any repository, and no address
+# that does not begin with `hub.api`. The API needs no account for public metadata and allows 500
+# requests per five minutes without one; the generator reads the limit from each answer and waits.
+#
+# `hub.url` is the form of a build's download URL. It is the hub file form `policy/hosts.yaml`
+# accepts as immutable: one file of one repository at a full commit id.
+#
+# A listing is read from its top, `take` repositories deep. The one listing is the most downloaded
+# repositories that hold GGUF files, whatever task the hub lists them under: seven in ten of them
+# carry no task at all (168,242 of the 234,426 listed, 2026-12-13), so a listing of the
+# text-generation task alone misses most conversions. Which of the listed repositories are taken:
+#
+# - `tasks`: those the hub lists under one of these tasks. An image-and-text model is taken as a
+#   text model: its builds are the language model's files, and its projector is no build (spec
+#   D-K13-5), so Fire can offer it for text and not yet for images.
+# - `untagged`: those with no task whose file says what it is — the architecture name the hub
+#   reports from the GGUF metadata is one of `architectures.slots.text` (spec D-K13-18).
+# - Every other task (speech, embeddings, images, video, …) is left out and counted per task in
+#   `summary.json`; each waits for a slot of its own.
+hub:
+  api: "https://huggingface.co/api/models"
+  url: "https://huggingface.co/{repo}/resolve/{revision}/{file}"
+  page: 1000
+
+listings:
+  # First, because a repository two listings name is taken from the first: the repositories
+  # tagged `other`, asked with their cards, where the licence behind that tag is named (spec
+  # D-K13-21). A page with cards is nearly three times the size, so only this listing asks for
+  # them. Its depth is a little more than the number of such repositories among the second
+  # listing's, 14,978 on 2026-12-13: raise it before a refresh that would reach it.
+  - id: gguf-other
+    slot: text
+    filter: [gguf, "license:other"]
+    tasks: [text-generation, image-text-to-text]
+    untagged: true
+    card: true
+    sort: downloads
+    take: 15000
+    note: The same repositories under the tag other, with the licence their card names.
+  - id: gguf
+    slot: text
+    filter: [gguf]
+    tasks: [text-generation, image-text-to-text]
+    untagged: true
+    sort: downloads
+    # More than there are: the hub's listing ended at 234,426 on 2026-12-13.
+    take: 240000
+    note: The most downloaded repositories that hold GGUF files, under a text task or under none.
+
+# What tells the slot of a repository with no task. The names are the model architectures the
+# pinned build of llama.cpp loads (`LLM_ARCH_NAMES` in its `src/llama-arch.cpp`), less those it
+# cannot serve as a model that answers in text. A name that is not here is a model this build does
+# not know: such a repository is left out and counted per name in `summary.json`, so the names to
+# read next are the ones that hide the most models. Read again whenever the engine's pin moves
+# (`kb validate` warns when `build` is no longer the pin).
+architectures:
+  engine: engine.llama-cpp
+  build: b12287
+  slots:
+    text:
+      [llama, llama4, deci, falcon, grok, gpt2, gptj, gptneox, mpt, baichuan, starcoder, refact,
+       bloom, stablelm, qwen, qwen2, qwen2moe, qwen2vl, sensenova_u1, qwen3, flint, qwen3moe,
+       clover_moe, qwen3next, qwen3vl, qwen3vlmoe, qwen35, qwen35moe, vllm-decision2, qwen4exp,
+       phi2, phi3, phimoe, plamo, plamo2, plamo3, codeshell, orion, internlm2, minicpm, minicpm3,
+       gemma, gemma2, gemma3, gemma3n, gemma4, gemma4-assistant, starcoder2, mamba, mamba2,
+       maple, jamba, falcon-h1, xverse, command-r, cohere2, cohere2moe, dbrx, olmo, olmo2, olmoe,
+       muse-glimmer, muse-spark, openelm, arctic, deepseek, deepseek2, deepseek2-ocr, deepseek32,
+       deepseek4, deepseek41, xing4_0, chatglm, glm4, glm4moe, glm-dsa, bitnet, jais, jais2,
+       nemotron, nemotron_h, nemotron_h_moe, metis16, exaone, exaone4, exaone-moe, rwkv6,
+       rwkv6qwen2, rwkv7, arwkv7, granite, granitemoe, granitehybrid, graniteswitch, granite_swa,
+       chameleon, plm, bailingmoe, bailingmoe2, bailingmoe3, dots1, dots3note, arcee, afmoe,
+       laguna, ernie4_5, ernie4_5-moe, hunyuan-moe, hunyuan-dense, hunyuan_vl, hy_v3, hy_v4,
+       smollm3, gpt-oss, lfm2, lfm2moe, lfm3, smallthinker, seed_oss, grovemoe, apertus,
+       minimax-01, hrm_text, limite, minimax-m2, minimax-m3, cogvlm, pangu-embedded, mistral3,
+       mistral4, mistral-large4, paddleocr, mimo2, step35, spark2_5, maincoder, maion-coder,
+       kimi-linear, kimi-k3, kimi-k31, glm5-next, talkie, mellum, nanbeige, k2-horizon, beam,
+       kolibri1, ricursive]
+  not_taken:
+    - names: [bert, modern-bert, nomic-bert, nomic-bert-moe, neo-bert, jina-bert-v2, jina-bert-v3,
+              eurobert, gemma-embedding, gemma-embedding2, wavtokenizer-dec, dream, llada,
+              llada-moe, rnd1, clef]
+      why: >-
+        The build keeps no sequence state for them (`llama_model::create_memory` gives none):
+        embedding and encoder models, a speech decoder, and the diffusion language models, which
+        its server does not serve as a model that answers turn by turn.
+    - names: [t5encoder]
+      why: An encoder with no decoder (`llama_model_has_decoder`).
+    - names: [t5, eagle3, dflash]
+      why: >-
+        They read the prompt through an encoder first (`llama_model_has_encoder`); that the
+        server's chat route serves them was not established.
+    - names: [clip]
+      why: The projector of an image-and-text model, which is no build (spec D-K13-5).
+    - names: [qwen3tts, pockettts, llama-embed]
+      why: Their names say speech or embeddings, which are other slots.
+
+# `candidates` is the most lines the tier holds: 70,000 keeps its archive near 27 MB (388 bytes a
+# candidate, measured at 49,759), which is fetched only on demand and never with a default sync.
+# The listings as they are give about 50,000, so the limit cuts nothing: it is room for them to grow.
+# `per_base` is the most lines that stand for one model (spec D-K13-22): of
+# the conversions of a model, and its own repository, the most downloaded that holds a build. So
+# the limit holds models, and not several conversions of the most converted ones.
+limits:
+  candidates: 70000
+  per_base: 1
+
+sources:
+  # The limit per five minutes for a request without an account (500 to the API), the 429 answer
+  # past it, and the `RateLimit` header that states what is left of the window and when it reopens.
+  - { url: "https://huggingface.co/docs/hub/rate-limits", read: 2026-11-19 }
+  # A listing as asked here, read on the day this file was changed: its fields (among them
+  # `pipeline_tag`, absent on a repository with no task), and the `Link` header that names the
+  # next page.
+  - { url: "https://huggingface.co/api/models?filter=gguf&sort=downloads&direction=-1&limit=3", read: 2026-11-20 }
+  # The same with the cards of the repositories tagged `other`: `cardData.license_name`.
+  - { url: "https://huggingface.co/api/models?filter=gguf&filter=license:other&sort=downloads&direction=-1&limit=3&expand=cardData", read: 2026-11-20 }
+  # A repository's record at a commit, asked with the file digests: per file its size and the
+  # SHA-256 of its large-file record; the parameter count, architecture name and context of its
+  # GGUF metadata.
+  - { url: "https://huggingface.co/api/models/ornith-ai/Ornith-1.5-9B-GGUF/revision/abdd624b12ebf020b767fff532ff44fe552b28c3?blobs=true", read: 2026-11-19 }
+  # The architecture names of the pinned build (173 of them), and the three functions the
+  # `not_taken` reasons name.
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-arch.cpp", read: 2026-11-20 }
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-20 }
+reviewed: 2026-11-20

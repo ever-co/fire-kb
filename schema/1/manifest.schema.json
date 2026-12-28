@@ -1,0 +1,155 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/manifest.schema.json",
+  "title": "Bundle manifest (manifest.json beside kb-<major>-<channel>-<release>.tar.zst)",
+  "description": "The signed trust root of one KB release (design §7.3). Fire accepts a bundle only if manifest.json.minisig verifies against the keys compiled into Fire under the channel's signature policy, `release` is not lower than the last accepted one on the channel, `expires` is in the future, the bundle archive matches `bundle`, and every file matches its hash.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "ever-fire/kb@1" },
+    "channel": { "$ref": "#/$defs/channel" },
+    "release": { "type": "integer", "minimum": 0 },
+    "created": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "expires": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "min_fire_version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+    "source": {
+      "type": "object",
+      "properties": {
+        "repo": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" }
+      },
+      "required": ["repo", "commit"],
+      "additionalProperties": false
+    },
+    "hosts": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9.-]+$" },
+      "uniqueItems": true
+    },
+    "bundle": {
+      "description": "The archive itself, checked before anything is unpacked.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "pattern": "^kb-[0-9]+-(edge|beta|stable)-[0-9]+\\.tar\\.zst$" },
+        "sha256": { "$ref": "#/$defs/sha256" },
+        "bytes": { "type": "integer", "minimum": 1 },
+        "unpacked_bytes": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["name", "sha256", "bytes", "unpacked_bytes"],
+      "additionalProperties": false
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": { "$ref": "#/$defs/bundle_path" },
+          "sha256": { "$ref": "#/$defs/sha256" },
+          "bytes": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["path", "sha256", "bytes"],
+        "additionalProperties": false
+      }
+    },
+    "artifacts_index": {
+      "type": "object",
+      "properties": {
+        "path": { "const": "index/artifacts.json" },
+        "sha256": { "$ref": "#/$defs/sha256" }
+      },
+      "required": ["path", "sha256"],
+      "additionalProperties": false
+    },
+    "keys": {
+      "type": "object",
+      "properties": {
+        "next": {
+          "description": "Minisign key ids (16 upper-case hex digits) accepted for the following release: the rotation path.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/key_id" },
+          "uniqueItems": true
+        }
+      },
+      "required": ["next"],
+      "additionalProperties": false
+    },
+    "signatures": {
+      "description": "The signer roles this channel's policy requires (one development signature on edge while the two-key rule is not provisioned; maintainer + ci elsewhere).",
+      "type": "object",
+      "properties": {
+        "policy": { "enum": ["dev-or-maintainer-and-ci", "maintainer-and-ci"] }
+      },
+      "required": ["policy"],
+      "additionalProperties": false
+    },
+    "candidates": {
+      "description": "The unverified tier (K13, D-K13-11): the model candidates, kept out of the bundle in an archive of their own beside it, fetched only when a user asks for a model outside the curated set. Absent: the release holds no candidate. A reader that does not know the block ignores it and loses nothing it plans by default.",
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/candidates@1" },
+        "read": {
+          "description": "The day the newest listing was read from the hub.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "count": { "description": "How many candidates the archives hold.", "type": "integer", "minimum": 1 },
+        "builds": { "description": "How many builds they name.", "type": "integer", "minimum": 1 },
+        "url": {
+          "description": "The download URL of a build, with `{repo}`, `{revision}` and `{file}` each once (candidates/sources.yaml `hub.url`). Its host is among `hosts`.",
+          "type": "string",
+          "pattern": "^https://[a-z0-9][a-z0-9.-]*/[^\\s?#]*$",
+          "maxLength": 200
+        },
+        "claim": {
+          "description": "What a reader says of every licence in the tier, word for word (candidates/licences.yaml `claim`; K13, D-K13-25).",
+          "type": "string",
+          "maxLength": 300
+        },
+        "archives": {
+          "description": "The archives, each in the bundle's own format, holding the shards `from` to `to` (two hexadecimal digits, both included). A list so the tier can be cut by shard range, and by kind (K17, R-K17-5): an archive of `kind` `file` (the kind where absent) holds `candidates/hub/<xx>.jsonl`, the lines whose builds are single files; one of `kind` `folder` holds `candidates/folders/<xx>.jsonl`, the lines whose build is a folder, and its name says `candidates-folders`. A machine with no engine that takes a folder never fetches a `folder` archive.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string", "pattern": "^kb-[0-9]+-(edge|beta|stable)-[0-9]+-candidates(-folders)?(-[0-9a-f]{2})?\\.tar\\.zst$" },
+              "kind": {
+                "description": "What the archive's lines are: `file` (single-file builds) or `folder` (folder builds, K17). Absent: `file`.",
+                "enum": ["file", "folder"]
+              },
+              "sha256": { "$ref": "#/$defs/sha256" },
+              "bytes": { "type": "integer", "minimum": 1 },
+              "unpacked_bytes": { "type": "integer", "minimum": 1 },
+              "from": { "type": "string", "pattern": "^[0-9a-f]{2}$" },
+              "to": { "type": "string", "pattern": "^[0-9a-f]{2}$" }
+            },
+            "required": ["name", "sha256", "bytes", "unpacked_bytes", "from", "to"],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": { "properties": { "kind": { "const": "folder" } }, "required": ["kind"] },
+                "then": { "properties": { "name": { "pattern": "-candidates-folders(-[0-9a-f]{2})?\\.tar\\.zst$" } } },
+                "else": { "properties": { "name": { "not": { "pattern": "-candidates-folders" } } } }
+              }
+            ]
+          }
+        }
+      },
+      "required": ["schema", "read", "count", "builds", "url", "archives"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schema", "channel", "release", "created", "expires", "min_fire_version", "source", "hosts", "bundle", "files", "artifacts_index", "keys", "signatures"],
+  "additionalProperties": false,
+  "$defs": {
+    "channel": { "enum": ["edge", "beta", "stable"] },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "key_id": { "type": "string", "pattern": "^[0-9A-F]{16}$" },
+    "bundle_path": {
+      "description": "A path inside the bundle: relative, forward slashes, no `.` or `..` segment.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$",
+      "not": { "pattern": "(^|/)\\.\\.?(/|$)" },
+      "maxLength": 240
+    }
+  }
+}

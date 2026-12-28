@@ -1,0 +1,2 @@
+# Synthetic test fixture: a switch to a variant the recipe does not have, and one to the recipe itself. Overlay on valid/base; not KB content.
+codes: [C02_BAD_ALTERNATIVE]

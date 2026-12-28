@@ -1,0 +1,44 @@
+# The model files of the test catalogue (spec K16, D-K16-7 … D-K16-9). Size and digest of each from the
+# model hub's API at the pinned revision, read on 2026-11-21: `/api/models/<repo>?blobs=true` for the two
+# GGUF repositories, `/api/models/ggerganov/whisper.cpp/tree/<revision>` for the speech model (the
+# large-file store's object id is the file's SHA-256). None was downloaded here. Licences as read twice at
+# their sources (D-K16-10). In no public release: these pins are laid over the catalogue only in a test
+# build.
+- id: test-smollm2-135m-instruct.gguf.q4-k-m
+  kind: model-file
+  urls: ["https://huggingface.co/bartowski/SmolLM2-135M-Instruct-GGUF/resolve/09816acd5d99df7be770d85ea30822623dab342c/SmolLM2-135M-Instruct-Q4_K_M.gguf"]
+  bytes: 105454432
+  sha256: "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: gguf
+  note: SmolLM2-135M-Instruct-Q4_K_M.gguf, a community conversion of the publisher's model.
+
+- id: test-bge-small-en-v1-5.gguf.q8-0
+  kind: model-file
+  urls: ["https://huggingface.co/ggml-org/bge-small-en-v1.5-Q8_0-GGUF/resolve/f2068edd9b54f2a369549ccc71f70ed273a2a801/bge-small-en-v1.5-q8_0.gguf"]
+  bytes: 36685152
+  sha256: "f046db1dc724cf4f6f0a0c5917e922823b73eb1d27b8f9a9c2797f7866974804"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: gguf
+  note: bge-small-en-v1.5-q8_0.gguf, converted by the engine's maintainers.
+
+- id: test-whisper-tiny.ggml
+  kind: model-file
+  urls: ["https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-tiny.bin"]
+  bytes: 77691713
+  sha256: "be07e048e1e599ad46341c8d2a135645097a538221678b7acdd1b1919c6e1b21"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: ggml
+  note: ggml-tiny.bin, the multilingual tiny model, from the engine project's own repository.

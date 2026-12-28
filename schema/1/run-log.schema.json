@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/run-log.schema.json",
+  "title": "Recorded run (results/runs/<run_id>.json)",
+  "description": "Evidence that a recipe variant ran on real hardware, for variants that produce no benchmark row (an install, a driver update). A `verified` provenance entry cites it as `run:<run_id>`.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "ever-fire/run@1" },
+    "run_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{6,64}$" },
+    "source": { "const": "ours" },
+    "recipe": { "$ref": "common.schema.json#/$defs/recipe_id" },
+    "variant": { "$ref": "common.schema.json#/$defs/slug" },
+    "class": { "$ref": "common.schema.json#/$defs/hardware_class" },
+    "os": { "type": "string", "pattern": "^(windows|linux|macos)( [A-Za-z0-9._-]+)*$", "maxLength": 64 },
+    "date": { "$ref": "common.schema.json#/$defs/date" },
+    "outcome": { "enum": ["ok", "failed"] },
+    "fire_version": { "$ref": "common.schema.json#/$defs/version" },
+    "kb_release": { "type": "integer", "minimum": 0 },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/slug" },
+          "result": { "enum": ["ok", "failed", "skipped"] },
+          "duration_ms": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["id", "result"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["schema", "run_id", "source", "recipe", "variant", "class", "os", "date", "outcome", "fire_version"],
+  "additionalProperties": false
+}

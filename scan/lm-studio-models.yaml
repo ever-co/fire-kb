@@ -1,0 +1,21 @@
+# Where LM Studio keeps the models it downloads: a folder per publisher, and in it a folder per model.
+# Read only. Its home is `~/.cache/lm-studio` where that folder exists and `~/.lmstudio` otherwise, under
+# the user's home on every system (its own client library, findLMStudioHome); the models are in the home's
+# `models` folder (its docs on importing a model). A person can move the folder in the app; that place is
+# not known here.
+id: scan.lm-studio-models
+tool: LM Studio
+kind: model-store
+paths:
+  - { os: linux, path: "~/.lmstudio/models" }
+  - { os: linux, path: "~/.cache/lm-studio/models" }
+  - { os: macos, path: "~/.lmstudio/models" }
+  - { os: macos, path: "~/.cache/lm-studio/models" }
+  - { os: windows, path: "~/.lmstudio/models" }
+  - { os: windows, path: "~/.cache/lm-studio/models" }
+layout: publisher-tree
+formats: [gguf, mlx]
+sources:
+  - { url: "https://lmstudio.ai/docs/app/advanced/import-model", read: 2026-11-26 }
+  - { url: "https://github.com/lmstudio-ai/lmstudio-js/blob/8142147223add8fa082d810c58de5b7cb17382f6/packages/lms-common-server/src/findLMStudioHome.ts", read: 2026-11-26 }
+reviewed: 2026-11-26

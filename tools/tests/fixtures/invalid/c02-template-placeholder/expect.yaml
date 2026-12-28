@@ -1,0 +1,2 @@
+# Synthetic test fixture: a template with a placeholder that neither the step nor the recipe declares. Overlay on valid/base; not KB content.
+codes: [C02_TEMPLATE_PLACEHOLDER]

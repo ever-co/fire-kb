@@ -1,0 +1,18 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run-example-1",
+  "source": "ours",
+  "recipe": "engine.example/install",
+  "variant": "linux-x64",
+  "class": "cpu.m",
+  "os": "linux 6.8",
+  "date": "2026-11-02",
+  "outcome": "ok",
+  "fire_version": "0.1.0",
+  "kb_release": 1,
+  "steps": [
+    { "id": "get-engine", "result": "ok", "duration_ms": 1200 },
+    { "id": "unpack-engine", "result": "ok", "duration_ms": 300 },
+    { "id": "version", "result": "ok", "duration_ms": 40 }
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/article-engine.schema.json",
+  "title": "Engine article frontmatter (engines/<engine>/article.md)",
+  "description": "Something that serves models over an API (design §4.1).",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/engine_id" },
+    "type": { "const": "engine" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "brief": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "applies_to": { "$ref": "predicate.schema.json" },
+    "slots": { "$ref": "common.schema.json#/$defs/slots" },
+    "status": { "$ref": "common.schema.json#/$defs/status" },
+    "superseded_by": { "anyOf": [{ "$ref": "common.schema.json#/$defs/engine_id" }, { "type": "null" }] },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" },
+
+    "licence": { "$ref": "common.schema.json#/$defs/licence_block" },
+    "upstream": {
+      "type": "object",
+      "properties": {
+        "repo": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+        "cadence": { "type": "string", "minLength": 1, "maxLength": 120 }
+      },
+      "required": ["repo"],
+      "additionalProperties": false
+    },
+    "pin": {
+      "type": "object",
+      "properties": {
+        "build": { "$ref": "common.schema.json#/$defs/version" },
+        "version": { "$ref": "common.schema.json#/$defs/version" },
+        "pinned": { "$ref": "common.schema.json#/$defs/date" }
+      },
+      "required": ["pinned"],
+      "anyOf": [{ "required": ["build"] }, { "required": ["version"] }],
+      "additionalProperties": false
+    },
+    "supply_chain": { "$ref": "common.schema.json#/$defs/supply_chain" },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "os": { "$ref": "common.schema.json#/$defs/os_family" },
+          "arch": { "$ref": "common.schema.json#/$defs/arch" },
+          "backends": {
+            "type": "array",
+            "items": { "$ref": "common.schema.json#/$defs/backend" },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": ["os", "arch", "backends"],
+        "additionalProperties": false
+      }
+    },
+    "formats": {
+      "description": "The model formats the engine loads. `own` is a format of the engine's own that the shared list has no word for; the article's body names it. An engine that lists only `own` loads no build a model entry can name yet (K12, D-K12-12).",
+      "type": "array",
+      "items": { "anyOf": [{ "$ref": "common.schema.json#/$defs/model_format" }, { "const": "own" }] },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "api": {
+      "type": "object",
+      "properties": {
+        "openai": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": ["chat", "completions", "responses", "embeddings", "audio_speech", "audio_transcriptions", "audio_translations", "images", "videos", "realtime", "models"]
+          }
+        },
+        "anthropic": { "type": "array", "uniqueItems": true, "items": { "enum": ["messages"] } },
+        "other": { "type": "array", "uniqueItems": true, "items": { "enum": ["rerank", "jobs", "health", "metrics"] } }
+      },
+      "additionalProperties": false
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "tools": { "type": "boolean" },
+        "structured_output": { "type": "boolean" },
+        "vision": { "enum": ["none", "native", "projector"] },
+        "batching": { "enum": ["none", "slots", "continuous"] },
+        "moe_offload": { "type": "boolean" },
+        "multi_gpu": { "enum": ["none", "layer-split", "tensor-parallel", "pipeline-parallel"] }
+      },
+      "additionalProperties": false
+    },
+    "lifecycle": { "enum": ["managed", "external"] },
+    "adopt": {
+      "type": "object",
+      "properties": {
+        "scan": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/scan_id" }, "uniqueItems": true }
+      },
+      "required": ["scan"],
+      "additionalProperties": false
+    },
+    "recipes": { "$ref": "common.schema.json#/$defs/verbs" },
+    "priority": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "when": { "$ref": "predicate.schema.json" },
+          "intents": {
+            "type": "object",
+            "properties": {
+              "fastest": { "$ref": "#/$defs/priority_value" },
+              "faster": { "$ref": "#/$defs/priority_value" },
+              "balanced": { "$ref": "#/$defs/priority_value" },
+              "smarter": { "$ref": "#/$defs/priority_value" },
+              "smartest": { "$ref": "#/$defs/priority_value" }
+            },
+            "required": ["fastest", "faster", "balanced", "smarter", "smartest"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["when", "intents"],
+        "additionalProperties": false
+      }
+    },
+    "known_bad": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/fix_id" }, "uniqueItems": true },
+    "pinned_off": {
+      "description": "The engine's switches that must stay off (KR-FREQ-13; K11 R-K11-15). Each entry names one switch — an argument (`arg`) or an environment name (`env`) — says `why`, and may state the one literal `value` it may be given. No recipe of this engine and no service definition it registers may set the switch otherwise: an `arg` may not stand in an argument array, unless the entry states a `value` and the next element is that literal; an `env` may not be set, unless to that `value`. Fire refuses such a recipe, shows the list in the plan review and never tunes one.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "properties": {
+          "arg": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9._:/@,+-]+$" },
+          "env": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$", "maxLength": 64 },
+          "value": { "$ref": "recipe.schema.json#/$defs/literal" },
+          "why": { "$ref": "common.schema.json#/$defs/short_text" }
+        },
+        "required": ["why"],
+        "oneOf": [{ "required": ["arg"] }, { "required": ["env"] }],
+        "additionalProperties": false
+      }
+    },
+    "hardening": {
+      "description": "The engine's switches. `network` is stated on the service definition only, where the processes it starts are described, so an article does not state it.",
+      "$ref": "#/$defs/hardening",
+      "not": { "required": ["network"] }
+    },
+    "buffers": {
+      "description": "What the pinned build holds in memory beyond a model's weights, its context cache and its fixed state: the engine's own working memory. A memory planner adds every term to every plan for this engine, on the device the model's layers run on; where a plan divides a model between two devices, on the best device. An engine article without it states no buffers, and a planner then plans none and says so.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/buffer_term" }
+    },
+    "config_paths": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/config_path" } }
+  },
+  "required": ["id", "type", "title", "brief", "sources", "reviewed", "licence", "upstream", "pin", "supply_chain", "platforms", "formats", "lifecycle", "recipes", "priority"],
+  "additionalProperties": false,
+  "$defs": {
+    "priority_value": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "buffer_term": {
+      "description": "One term of the engine's buffers, in one of four shapes. A fixed size: `gib`. Or a size that follows from the model's vocabulary: `bytes_per_vocab_entry` times the vocabulary of the model entry times `rows_per_sequence`, for every sequence served at once. Or a size that follows from the part of a sequence the engine cannot cut back to an earlier token: `snapshots_per_sequence` copies of it, for every sequence served at once, where one copy is the fixed state of the model entry's `linear` groups (their `state_bytes_per_seq`) and the cache of its `sliding` groups at their `window` (two tensors of `kv_heads` times `head_dim` 16-bit values per token and layer); a model with `full` groups only has none, and the term is then nought. Or the cells the engine keeps in each `sliding` group's cache beyond the windows of the sequences served at once: for a group of window `w` and `n` sequences, `roundup(w × n + tokens_per_sliding_cache, sliding_cache_multiple) − w × n` cells (nothing rounded without `sliding_cache_multiple`), at the group's cost per token, summed over the model entry's `sliding` groups; a model with none has none, and the term is then nought. `basis` says what the term rests on: `published` when the engine's own documentation or source at the pinned build states it, and the address is in `sources`; `proposal` when it is this project's, and `note` then says what it rests on; `measured` when recorded loads of this project replaced a proposal, and `rows` then says how many.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 48 },
+        "gib": { "type": "number", "minimum": 0 },
+        "bytes_per_vocab_entry": { "type": "integer", "minimum": 1 },
+        "rows_per_sequence": { "type": "integer", "minimum": 1 },
+        "snapshots_per_sequence": {
+          "description": "How many copies of a sequence's part that cannot be cut back the engine keeps at most, per sequence. Added after Fire had shipped a reader that refuses a term with a property it does not know: see `C01_BUFFER_SNAPSHOTS`.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "tokens_per_sliding_cache": {
+          "description": "How many cells the engine keeps in each `sliding` group's cache beyond the windows of every sequence served at once. Added after Fire had shipped a reader that refuses a term with a property it does not know: see `C01_BUFFER_SLIDING`.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "sliding_cache_multiple": {
+          "description": "With `tokens_per_sliding_cache` only: the engine rounds each `sliding` group's cache, windows and those cells together, up to a whole multiple of this many cells. Absent: nothing is rounded.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "slots": {
+          "description": "The slots this term is counted for. Absent: every slot the engine serves (K07, D-K07-21). Added after Fire had shipped a reader that refuses a term with a property it does not know: see `C01_BUFFER_SLOTS`.",
+          "allOf": [{ "$ref": "common.schema.json#/$defs/slots" }],
+          "minItems": 1
+        },
+        "basis": { "enum": ["published", "proposal", "measured"] },
+        "rows": {
+          "description": "For a measured term: how many recorded loads the figure rests on.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "note": { "$ref": "common.schema.json#/$defs/short_text" }
+      },
+      "required": ["id", "basis"],
+      "oneOf": [
+        { "required": ["gib"], "not": { "anyOf": [{ "required": ["bytes_per_vocab_entry"] }, { "required": ["rows_per_sequence"] }, { "required": ["snapshots_per_sequence"] }, { "required": ["tokens_per_sliding_cache"] }, { "required": ["sliding_cache_multiple"] }] } },
+        { "required": ["bytes_per_vocab_entry", "rows_per_sequence"], "not": { "anyOf": [{ "required": ["gib"] }, { "required": ["snapshots_per_sequence"] }, { "required": ["tokens_per_sliding_cache"] }, { "required": ["sliding_cache_multiple"] }] } },
+        { "required": ["snapshots_per_sequence"], "not": { "anyOf": [{ "required": ["gib"] }, { "required": ["bytes_per_vocab_entry"] }, { "required": ["rows_per_sequence"] }, { "required": ["tokens_per_sliding_cache"] }, { "required": ["sliding_cache_multiple"] }] } },
+        { "required": ["tokens_per_sliding_cache"], "not": { "anyOf": [{ "required": ["gib"] }, { "required": ["bytes_per_vocab_entry"] }, { "required": ["rows_per_sequence"] }, { "required": ["snapshots_per_sequence"] }] } }
+      ],
+      "if": { "properties": { "basis": { "const": "proposal" } }, "required": ["basis"] },
+      "then": { "required": ["note"] },
+      "allOf": [
+        {
+          "if": { "properties": { "basis": { "const": "measured" } }, "required": ["basis"] },
+          "then": { "required": ["rows"] },
+          "else": { "not": { "required": ["rows"] } }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "hardening": {
+      "type": "object",
+      "properties": {
+        "self_update": { "enum": ["on", "off"] },
+        "usage_stats": { "enum": ["on", "off"] },
+        "cloud_features": { "enum": ["on", "off"] },
+        "network": {
+          "description": "On a service definition: what network its processes use. `none`: they open no connection, though they may listen on their port, so Fire may keep them off the network entirely. `loopback`: they connect to each other on the loopback address, which a confinement that names ports and not addresses cannot allow, so on Linux they are not confined. `any`: they connect beyond the machine. Absent: not stated.",
+          "enum": ["none", "loopback", "any"]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

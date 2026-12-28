@@ -1,0 +1,35 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9XYQFSQET2EE56YNW2CKF51-3",
+  "source": "ours",
+  "recipe": "engine.llama-cpp/verify",
+  "variant": "windows-x64-vulkan",
+  "class": "amd-rocm.l",
+  "os": "windows 11",
+  "date": "2026-12-15",
+  "outcome": "ok",
+  "fire_version": "0.3.0-dev",
+  "kb_release": 261,
+  "steps": [
+    {
+      "id": "context-applied",
+      "result": "ok",
+      "duration_ms": 14
+    },
+    {
+      "id": "sequences-applied",
+      "result": "ok",
+      "duration_ms": 5
+    },
+    {
+      "id": "name-applied",
+      "result": "ok",
+      "duration_ms": 14
+    },
+    {
+      "id": "answers",
+      "result": "ok",
+      "duration_ms": 3761
+    }
+  ]
+}

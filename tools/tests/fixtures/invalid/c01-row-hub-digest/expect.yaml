@@ -1,0 +1,2 @@
+# Synthetic test fixture: a candidate's row whose hub digest is not the measured file's. Overlay on valid/base; not KB content.
+codes: [C01_ROW_HUB_DIGEST]

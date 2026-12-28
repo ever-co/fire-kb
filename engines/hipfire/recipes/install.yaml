@@ -1,0 +1,154 @@
+schema: ever-fire/recipe@1
+id: engine.hipfire/install
+subject: engine.hipfire
+verb: install
+summary: Download and unpack the pinned prebuilt archive of the engine for this AMD card family into Fire's own folder, then prove the program starts and is that release. Nothing outside that folder changes.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/hipfire/{pin.version}"
+    from: plan
+    describe: Folder for this engine release.
+
+# THREE VARIANTS, ONE PER PREBUILT ARCHIVE (specs/K12-mainstream-engines D-K12-3, D-K12-13). The
+# publisher builds an archive for three card families and no other: each holds the program, the
+# daemon and the kernels for that one family. A card of another family has no variant: for it the
+# engine is a build from source, and Fire builds nothing.
+#
+# WHAT A VARIANT ASKS, AND WHY IT IS NARROW.
+#   - The best device is an AMD card of the archive's family, by the kernel's own name for it.
+#   - ROCm is usable on the machine, by the probe's own statement: the archive does not carry the
+#     HIP runtime.
+#   - Ubuntu 26.04. The programs link the C library of the image they were built in, that system's,
+#     and need one at least as new; the release that system ships is not a number read anywhere, so
+#     the system is asked for by name. A newer system of another name has no variant yet.
+#
+# WHAT IT CANNOT ASK: the ROCm version. The archive's kernels are accepted with ROCm from 10.1 up
+# to, not including, 11.0 (each kernel manifest states it); with another ROCm the engine would
+# compile them on the machine with a device compiler, which is not what Fire installed it for. The
+# profile reports no ROCm version (`R-K12-17`), so a machine with another ROCm passes this install
+# and is found out only when a model is first loaded.
+#
+# WHAT VERIFICATION PROVES. That the program loads on this system and names the pinned release.
+# The publisher's fuller check of the driver, the device node, ROCm and the kernels is a second
+# command, which looks for the daemon through an environment value holding its path; a recipe
+# cannot hand a path that way yet (`R-K12-18`), so it is owed.
+variants:
+  - id: linux-x64-rocm-gfx1100
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "26.04" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].compute.amd_gfx", eq: gfx1100 }
+        - { fact: "gpus[best].backends.rocm", eq: ok }
+    priority: 50
+    backend: rocm
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/warpfront/hipfire/releases/tags/v0.4.7", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/releases/download/v0.4.7/hipfire-v0.4.7-linux-rocm-gfx1100-x64.tar.gz.sha256", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/scripts/build-binary-archive.sh", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/docs/GETTING_STARTED.md", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/docs/CLI.md", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: hipfire.0.4.7.linux-x64.rocm-gfx1100 }
+      - { id: unpack-engine, kind: unpack, artifact: hipfire.0.4.7.linux-x64.rocm-gfx1100, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/bin/hipfire"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '0\.4\.7', type: present } }
+          assert: { captured: pinned, eq: true }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-rocm-gfx1151
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "26.04" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].compute.amd_gfx", eq: gfx1151 }
+        - { fact: "gpus[best].backends.rocm", eq: ok }
+    priority: 50
+    backend: rocm
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/warpfront/hipfire/releases/tags/v0.4.7", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/releases/download/v0.4.7/hipfire-v0.4.7-linux-rocm-gfx1151-x64.tar.gz.sha256", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/scripts/build-binary-archive.sh", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/docs/GETTING_STARTED.md", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/docs/CLI.md", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: hipfire.0.4.7.linux-x64.rocm-gfx1151 }
+      - { id: unpack-engine, kind: unpack, artifact: hipfire.0.4.7.linux-x64.rocm-gfx1151, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/bin/hipfire"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '0\.4\.7', type: present } }
+          assert: { captured: pinned, eq: true }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-rocm-gfx1201
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "26.04" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].compute.amd_gfx", eq: gfx1201 }
+        - { fact: "gpus[best].backends.rocm", eq: ok }
+    priority: 50
+    backend: rocm
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/warpfront/hipfire/releases/tags/v0.4.7", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/releases/download/v0.4.7/hipfire-v0.4.7-linux-rocm-gfx1201-x64.tar.gz.sha256", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/scripts/build-binary-archive.sh", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/docs/GETTING_STARTED.md", read: 2026-11-19 }
+        - { url: "https://github.com/warpfront/hipfire/blob/v0.4.7/docs/CLI.md", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: hipfire.0.4.7.linux-x64.rocm-gfx1201 }
+      - { id: unpack-engine, kind: unpack, artifact: hipfire.0.4.7.linux-x64.rocm-gfx1201, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/bin/hipfire"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '0\.4\.7', type: present } }
+          assert: { captured: pinned, eq: true }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto

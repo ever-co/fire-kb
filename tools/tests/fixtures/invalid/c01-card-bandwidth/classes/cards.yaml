@@ -1,0 +1,13 @@
+# Synthetic test fixture: a rated figure that is not its bus width times its data rate over eight. Overlay on valid/base; not KB content.
+cards_version: 1
+cards:
+  - pci: { vendor_id: "ffff", device_ids: ["0003"] }
+    name: Example Card 8
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 242
+    basis: computed
+    sources: [{ url: "https://example.org/cards/8", read: 2026-11-01 }]
+sources:
+  - { url: "https://example.org/pci-ids", read: 2026-11-01 }
+reviewed: 2026-11-01

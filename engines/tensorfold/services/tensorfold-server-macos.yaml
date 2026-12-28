@@ -1,0 +1,34 @@
+# TensorFold's server on a Mac (DECISIONS.md K-70). DERIVED, not run.
+#
+# `service.yaml` beside this folder with another program path, the one graphics device a Mac has, and one option
+# more. Everything else is explained there; a change to one is made in all three definitions.
+#
+#   --prompt-cache-over-cap   on a Mac the engine refuses to start when a cache named by size is larger than 70% of
+#                             the Mac's memory, less what the server holds once loaded (the models and the context)
+#                             and less 2 GiB for prompt buffers (zig/src/native/cache_fit.zig, cache_budget.zig).
+#                             Fire's own limit on a Mac is higher, and it grows the context up to that limit with
+#                             these 4 GiB counted. So a plan that fits, on a 48 GB Mac for one, could be refused.
+#                             The CUDA builds refuse the option, and there the cache shrinks to what is free.
+service:
+  id: tensorfold-server-macos
+  lifecycle: managed
+  exec:
+    bin:
+      macos: "{engine_dir}/tensorfold-{pin.version}-macos-arm64/bin/tensorfold-native"
+    args: ["serve", "{model_dir}", "--host", "127.0.0.1", "--port", "{port}", "--name", "{model_name}",
+           "--context", "{context}", "--parallel", "1",
+           "--prompt-cache-gib", "4", "--prompt-cache-over-cap", "--spill-gib", "0"]
+    env: { TENSORFOLD_API_KEY: "{upstream_key}", HF_HUB_CACHE: "{model_dir}" }
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 1200 }
+  proof:
+    - http: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+      expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+      timeout_s: 300
+  stop: { signal: term, grace_s: 30 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  devices:
+    metal: { order: single }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [chat, completions], auth: bearer }

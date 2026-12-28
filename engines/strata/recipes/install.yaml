@@ -1,0 +1,436 @@
+schema: ever-fire/recipe@1
+id: engine.strata/install
+subject: engine.strata
+verb: install
+summary: Download and unpack the pinned engine package for this card into Fire's own folder, then prove the program loads with the libraries beside it. Nothing outside that folder changes.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/strata/{pin.version}"
+    from: plan
+    describe: Folder for this engine package.
+
+# No disk precondition: what each archive becomes is stated on its pin (`unpacked_bytes`, the
+# publisher's signed figure), so the room is counted with the plan's other downloads (K-17).
+#
+# THE ENGINE PACKAGE, NOT THE DESKTOP APP. The publisher ships a desktop app, a launcher with an HTTP
+# server and a Python of its own, and one engine package per kind of card. Fire installs the engine
+# package: a flat archive with the program at its top and the vendor's compute libraries beside it,
+# which the program finds there without any search path. The app carries a coding agent with shell
+# access and is not installed. No processor-only package exists: a machine whose plan runs on the
+# processor has no variant.
+#
+# ONE VARIANT PER PACKAGE. Which package serves which card is the publisher's own table: the GPU code
+# each package lists in the signed feed (`archs`) and the oldest driver it runs on (`min_driver`).
+#   - NVIDIA: a variant asks for a compute capability the package has machine code for, exactly. A
+#     capability one minor step above a listed one is left out although the vendor's binary rules
+#     would let the older code load: the publisher's installer decides that with its own rule, which
+#     was not read. So 8.0 gets the CUDA 12 build only, and 8.7, 9.0 and anything else get none.
+#   - AMD on Linux: the card's gfx target as the kernel reports it, and the `render` group.
+#   - AMD on Windows: the card's PCI device id, because the probe reads no target there.
+#   - The two packages for the gfx1030 to gfx1032 cards are not offered: their own records say they
+#     were never run on such a card (DECISIONS.md K-36).
+# What no fact states is not asked: the C library a Linux x86-64 package needs is not published
+# (each package lists the system's libraries it needs in a file that was not read), and AMD's
+# Windows driver has no stated minimum. A system below either fails the verification.
+#
+# WHAT VERIFICATION PROVES. The publisher's packaging notes say the packaged program answers
+# `--version` with no card, driver or model. It is linked against the libraries beside it, so a
+# package whose libraries do not load on this system ends here. Nothing here proves the card or the
+# driver: both are first used when a model is served, and no `serve` is written (K-36).
+variants:
+  # 64-bit Windows, an NVIDIA card the CUDA 13.0 build has machine code for: compute capability
+  # 7.5, 8.6, 8.9 and 12.0. The archive holds the program, its picture reader and NVIDIA's three
+  # runtime libraries beside it, so only the display driver is needed, at 580.65 or newer.
+  - id: windows-x64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", in: ["7.5", "8.6", "8.9", "12.0"] }
+        - { fact: "gpus[best].driver.version", ver_gte: "580.65" }
+    priority: 70
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/INSTALL.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/CAPABILITIES.md", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.win-x64.cuda13 }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.win-x64.cuda13, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata.exe", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The CUDA 12.9 build, which its publisher calls experimental: it adds machine code for compute
+  # capability 6.0, 6.1, 7.0 and 8.0 and runs on driver 576.02 or newer. A lower priority, so a card
+  # and driver that both builds fit get the CUDA 13 one, as the publisher's own installer chooses.
+  - id: windows-x64-cuda12
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", in: ["6.0", "6.1", "7.0", "7.5", "8.0", "8.6", "8.9", "12.0"] }
+        - { fact: "gpus[best].driver.version", ver_gte: "576.02" }
+    priority: 65
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/INSTALL.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/CAPABILITIES.md", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.win-x64.cuda12 }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.win-x64.cuda12, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata.exe", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows, an AMD card of the gfx1200 or gfx1201 target (the RX 9060 XT and RX 9070
+  # cards, the Radeon AI PRO R9700). The archive carries the HIP runtime and its kernels, so only
+  # AMD's display driver is needed: no ROCm, no HIP SDK. The probe does not read a card's target on
+  # Windows, so the variant asks for the PCI device ids of these targets, the table of
+  # `classes/rules.yaml` (specs/K02 D-K02-5).
+  - id: windows-x64-hip-rx9070
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].pci.device_id", in: ["7590", "7550", "7551"] }
+    priority: 70
+    backend: rocm
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/AMD_HIP.md", read: 2026-11-19 }
+        - { url: "https://github.com/GPUOpen-Tools/device_info/blob/dff4582f/device_info.cpp", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.win-x64.hip-rx9070 }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.win-x64.hip-rx9070, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata.exe", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows, an AMD card of the gfx1100 to gfx1102 targets (the RX 7000 cards) or the
+  # gfx1151 processor graphics, by the same table of device ids.
+  - id: windows-x64-hip-rdna3
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].pci.device_id", in: ["744c", "7448", "7449", "744a", "744b", "745e", "747e", "7460", "7461", "7470", "73c5", "73c8", "7478", "7480", "7481", "7483", "7487", "7489", "748b", "7499", "73f0", "1586"] }
+    priority: 70
+    backend: rocm
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/AMD_HIP.md", read: 2026-11-19 }
+        - { url: "https://github.com/GPUOpen-Tools/device_info/blob/dff4582f/device_info.cpp", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.win-x64.hip-rdna3 }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.win-x64.hip-rdna3, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata.exe", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # x86-64 Linux, an NVIDIA card, the CUDA 13.0 build: the same machine code as on Windows, driver
+  # 580.65 or newer. The archive carries NVIDIA's three runtime libraries beside the program; the
+  # driver's own library stays the system's.
+  - id: linux-x64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", in: ["7.5", "8.6", "8.9", "12.0"] }
+        - { fact: "gpus[best].driver.version", ver_gte: "580.65" }
+    priority: 70
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/INSTALL.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/CAPABILITIES.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-cuda-cuda13.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.linux-x64.cuda13 }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.linux-x64.cuda13, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The CUDA 12.9 build for Linux, experimental as on Windows, driver 575.51 or newer.
+  - id: linux-x64-cuda12
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", in: ["6.0", "6.1", "7.0", "7.5", "8.0", "8.6", "8.9", "12.0"] }
+        - { fact: "gpus[best].driver.version", ver_gte: "575.51" }
+    priority: 65
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/INSTALL.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/CAPABILITIES.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-cuda-cuda12.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.linux-x64.cuda12 }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.linux-x64.cuda12, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # x86-64 Linux, an AMD card of the gfx1200 or gfx1201 target, read from the kernel. The archive
+  # carries the whole ROCm runtime it runs with (the HIP and HSA runtimes, the BLAS libraries and
+  # their kernels, the code-object compiler), so the system needs the kernel's `amdgpu` driver and no
+  # ROCm install. The compute device is opened through the `render` group. THE KERNEL
+  # (specs/K15-driver-recipes-proofs §4): the publisher's table of what each build needs on the
+  # computer asks for the `amdgpu` driver of Linux 6.8 or newer for this family, and states no
+  # kernel for the two families below. `os.kernel` holds the release string, which compares as a
+  # version (`6.8.0-45-generic` is 6.8).
+  - id: linux-x64-hip-rx9070
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].compute.amd_gfx", in: ["gfx1200", "gfx1201"] }
+        - { fact: os.kernel, ver_gte: "6.8" }
+        - { fact: os.user_in_render_group, eq: true }
+    priority: 70
+    backend: rocm
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/AMD_HIP.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-hip-rx9070.tar.gz", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/DOCKER.md", read: 2026-11-20 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.linux-x64.hip-rx9070 }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.linux-x64.hip-rx9070, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same for the gfx1100 to gfx1102 targets.
+  - id: linux-x64-hip-rx7900
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].compute.amd_gfx", in: ["gfx1100", "gfx1101", "gfx1102"] }
+        - { fact: os.user_in_render_group, eq: true }
+    priority: 70
+    backend: rocm
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/AMD_HIP.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-hip-rx7900.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.linux-x64.hip-rx7900 }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.linux-x64.hip-rx7900, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same for the gfx1151 processor graphics.
+  - id: linux-x64-hip-halo
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].compute.amd_gfx", in: ["gfx1151"] }
+        - { fact: os.user_in_render_group, eq: true }
+    priority: 70
+    backend: rocm
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/AMD_HIP.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-hip-halo.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.linux-x64.hip-halo }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.linux-x64.hip-halo, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # x86-64 Linux, an Intel Arc card through SYCL. The archive carries the SYCL runtime and the maths
+  # libraries; the Level Zero loader and the compute runtime are the system's driver and are not in
+  # it, which is why the variant asks for the probe's statement that SYCL reaches the card. The
+  # publisher supports it on Ubuntu 24.04 or newer, whose C library is 2.39, on a card with memory of
+  # its own, and with the user in the `render` group.
+  - id: linux-x64-sycl
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: "gpus[best].vendor", eq: intel }
+        - { fact: "gpus[best].kind", eq: discrete }
+        - { fact: "gpus[best].backends.sycl", eq: ok }
+        - { fact: os.user_in_render_group, eq: true }
+    priority: 60
+    backend: sycl
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/INTEL_ARC.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/CAPABILITIES.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-sycl.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.linux-x64.sycl }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.linux-x64.sycl, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit ARM Linux with an NVIDIA GB10 (compute capability 12.1): the one machine the archive was
+  # built and tested on. Built on a system with C library 2.39; driver 580.65 or newer.
+  - id: linux-arm64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", eq: "12.1" }
+        - { fact: "gpus[best].driver.version", ver_gte: "580.65" }
+    priority: 70
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed-linux-aarch64.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-aarch64-cuda-cuda13.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.linux-arm64.cuda13 }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.linux-arm64.cuda13, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # macOS on Apple silicon. The programs ask for macOS 15 (read in the archive) and load only the
+  # system's own frameworks; the Metal kernels are compiled when the engine starts, from the folder
+  # beside it.
+  - id: macos-arm64-metal
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.version, ver_gte: "15.0" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: apple }
+    priority: 70
+    backend: metal
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/Niko1221/Strata/releases/tags/v0.2.16", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-feed.json", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/tools/packaging/ENGINE-COMPONENT.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/blob/v0.2.16/docs/MAC.md", read: 2026-11-19 }
+        - { url: "https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-macos-arm64-metal.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: strata.0.1.62.macos-arm64.metal }
+      - { id: unpack-engine, kind: unpack, artifact: strata.0.1.62.macos-arm64.metal, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/strata", args: ["--version"], timeout_s: 60, expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto

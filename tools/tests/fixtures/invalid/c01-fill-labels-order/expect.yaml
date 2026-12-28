@@ -1,0 +1,2 @@
+# Synthetic test fixture: a label whose threshold is not above the one before it. Overlay on valid/base; not KB content.
+codes: [C01_FILL_LABELS]

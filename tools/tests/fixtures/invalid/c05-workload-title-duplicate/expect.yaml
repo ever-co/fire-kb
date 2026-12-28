@@ -1,0 +1,3 @@
+# Synthetic test fixture: two workloads a person cannot tell apart by their titles. Overlay on
+# valid/base; not KB content.
+codes: [C05_WORKLOAD_TITLE_DUPLICATE]

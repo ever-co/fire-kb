@@ -1,0 +1,163 @@
+schema: ever-fire/recipe@1
+id: engine.stable-diffusion-cpp/serve
+subject: engine.stable-diffusion-cpp
+verb: serve
+summary: Start stable-diffusion.cpp's server for the planned image model on a port Fire chooses, and prove that it draws.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/stable-diffusion-cpp/{pin.build}"
+    from: plan
+    describe: Folder holding this engine build.
+  model_path:
+    type: ref
+    ref: model
+    from: plan
+    describe: The stored model file to load.
+  threads:
+    type: int
+    range: { min: 1, max: 512 }
+    from: profile
+    fact: cpu.cores.performance
+    describe: Processor threads, one per core of the fastest kind.
+
+# One variant, on the plan's slot (K07, D-K07-9): no backend stated, Fire takes the install
+# variant's (R-K07-2). Fire plans `image` with no context, so none is passed.
+variants:
+  - id: image-windows
+    when:
+      all:
+        - { fact: plan.slot, eq: image }
+        - { fact: os.family, eq: windows }
+    priority: 90
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/api.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/docs/distilled_sd.md", read: 2026-11-17 }
+    steps:
+      - { id: register, kind: service, op: register, service: sd-server-image }
+      - { id: start, kind: service, op: start, service: sd-server-image }
+    verify:
+      - id: draws
+        kind: http_check
+        service: sd-server-image
+        request: { method: POST, path: /v1/images/generations, body_ref: proof/image-256.json }
+        expect: { status: 200, json: { path: "data[0].b64_json", non_empty: true } }
+      # The edit route, with the fixture image, at the smallest size and one sampling step.
+      # A check proves that the route answers, not how fast the engine draws: at the engine's
+      # own 20 steps an edit takes over 12 minutes on the M6 path-test machine (a step at
+      # 256x256 measured about 38 s on a processor without AVX2), past the 600 s a check has.
+      # The server reads the steps only from its block in the prompt, and reads the prompt only
+      # as a form field; a literal cannot hold the block's braces, so the field is sent from a
+      # text file, as it is (K07 D-K07-41). The `draws` check asks one step the same way.
+      - id: edits
+        kind: http_check
+        service: sd-server-image
+        request:
+          method: POST
+          path: /v1/images/edits
+          multipart:
+            image: { artifact: bench-input.image-512 }
+            prompt: { text_ref: proof/edit-256.txt }
+            size: "256x256"
+        expect: { status: 200, json: { path: "data[0].b64_json", non_empty: true } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same server and the same two checks on Linux (DECISIONS.md K-37).
+  - id: image-linux
+    when:
+      all:
+        - { fact: plan.slot, eq: image }
+        - { fact: os.family, eq: linux }
+    priority: 90
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.s, os: "linux ubuntu 26.04", date: 2026-12-16, evidence: "run:run_01M9Y5925DM4TWGV9FCRP3WS4G-2" }
+      derived_from:
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/api.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/docs/distilled_sd.md", read: 2026-11-17 }
+    steps:
+      - { id: register, kind: service, op: register, service: sd-server-image }
+      - { id: start, kind: service, op: start, service: sd-server-image }
+    verify:
+      - id: draws
+        kind: http_check
+        service: sd-server-image
+        request: { method: POST, path: /v1/images/generations, body_ref: proof/image-256.json }
+        expect: { status: 200, json: { path: "data[0].b64_json", non_empty: true } }
+      # The edit route, with the fixture image, at the smallest size and one sampling step.
+      # A check proves that the route answers, not how fast the engine draws: at the engine's
+      # own 20 steps an edit takes over 12 minutes on the M6 path-test machine (a step at
+      # 256x256 measured about 38 s on a processor without AVX2), past the 600 s a check has.
+      # The server reads the steps only from its block in the prompt, and reads the prompt only
+      # as a form field; a literal cannot hold the block's braces, so the field is sent from a
+      # text file, as it is (K07 D-K07-41). The `draws` check asks one step the same way.
+      - id: edits
+        kind: http_check
+        service: sd-server-image
+        request:
+          method: POST
+          path: /v1/images/edits
+          multipart:
+            image: { artifact: bench-input.image-512 }
+            prompt: { text_ref: proof/edit-256.txt }
+            size: "256x256"
+        expect: { status: 200, json: { path: "data[0].b64_json", non_empty: true } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same server and the same two checks on macOS (DECISIONS.md K-37).
+  - id: image-macos
+    when:
+      all:
+        - { fact: plan.slot, eq: image }
+        - { fact: os.family, eq: macos }
+    priority: 90
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/examples/server/api.md", read: 2026-11-17 }
+        - { url: "https://github.com/leejet/stable-diffusion.cpp/blob/532d2c15c430a785a712b2d94281f04e733008a4/docs/distilled_sd.md", read: 2026-11-17 }
+    steps:
+      - { id: register, kind: service, op: register, service: sd-server-image }
+      - { id: start, kind: service, op: start, service: sd-server-image }
+    verify:
+      - id: draws
+        kind: http_check
+        service: sd-server-image
+        request: { method: POST, path: /v1/images/generations, body_ref: proof/image-256.json }
+        expect: { status: 200, json: { path: "data[0].b64_json", non_empty: true } }
+      # The edit route, with the fixture image, at the smallest size and one sampling step.
+      # A check proves that the route answers, not how fast the engine draws: at the engine's
+      # own 20 steps an edit takes over 12 minutes on the M6 path-test machine (a step at
+      # 256x256 measured about 38 s on a processor without AVX2), past the 600 s a check has.
+      # The server reads the steps only from its block in the prompt, and reads the prompt only
+      # as a form field; a literal cannot hold the block's braces, so the field is sent from a
+      # text file, as it is (K07 D-K07-41). The `draws` check asks one step the same way.
+      - id: edits
+        kind: http_check
+        service: sd-server-image
+        request:
+          method: POST
+          path: /v1/images/edits
+          multipart:
+            image: { artifact: bench-input.image-512 }
+            prompt: { text_ref: proof/edit-256.txt }
+            size: "256x256"
+        expect: { status: 200, json: { path: "data[0].b64_json", non_empty: true } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto

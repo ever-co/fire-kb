@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/article-tuning.schema.json",
+  "title": "Tuning guide frontmatter (tuning/<engine-or-topic>.md)",
+  "description": "The knobs of one engine and the order to try them; the engine's tune recipe turns them into a grid (design §4.8). The body has one section per knob, named by the knob id.",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "pattern": "^tuning\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "type": { "const": "tuning" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "brief": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "applies_to": { "$ref": "predicate.schema.json" },
+    "slots": { "$ref": "common.schema.json#/$defs/slots" },
+    "status": { "$ref": "common.schema.json#/$defs/status" },
+    "superseded_by": { "anyOf": [{ "$ref": "common.schema.json#/$defs/article_id" }, { "type": "null" }] },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" },
+
+    "engine": { "$ref": "common.schema.json#/$defs/engine_id" },
+    "order": { "type": "array", "items": { "$ref": "#/$defs/knob_id" }, "uniqueItems": true },
+    "knobs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "#/$defs/knob_id" },
+          "flag": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "values": { "type": "array", "items": { "type": ["string", "number", "boolean"] }, "minItems": 1, "uniqueItems": true },
+          "range": {
+            "type": "object",
+            "properties": {
+              "from": { "$ref": "#/$defs/bound" },
+              "to": { "$ref": "#/$defs/bound" }
+            },
+            "required": ["from", "to"],
+            "additionalProperties": false
+          },
+          "values_from": { "$ref": "#/$defs/computed_name" },
+          "effect": { "$ref": "common.schema.json#/$defs/short_text" },
+          "basis": {
+            "description": "What the knob's values rest on. `published`: the engine's documentation or source at the pinned build states the values, or the default they vary from, and the address is in the article's `sources`. `proposal`: this project's, and `note` says what it rests on.",
+            "enum": ["published", "proposal"]
+          },
+          "note": { "type": "string", "minLength": 1, "maxLength": 400 },
+          "answer": {
+            "description": "Whether every value of the knob gives the same tokens at temperature 0 as its base (`same`: compared with every value and without, on the benchmark's prompts, as the engine's tuning guide says) or may not (`may_change`). Fire tries every `same` knob before every `may_change` one, and a `may_change` knob only with its `check` (Fire's F06 D-F06-105, D-F06-106; R-F06-1). Required on every knob (D-F06-105): a knob that has not been compared states `may_change`.",
+            "enum": ["same", "may_change"]
+          },
+          "memory": {
+            "description": "What the knob's values do to the terms the plan's memory counts: `none`, or for each term a value changes, a factor above nought per value, against any reference the knowledge base chooses; only the ratio of two values' factors counts. `term` is `weights`, `kv` (the context cache), `state`, `buffers.<id>` (a buffer term of the engine's article) or `working_set.<id>`. `by_value` names each value as the knob's values write it, a number by its decimal text. Fire starts no configuration whose scaled terms grow a device past what the plan leaves to spare (D-F06-108; R-F06-2). Required on every knob; the validator holds the terms and the keys (`C05_KNOB_MEMORY_TERM`, `C05_KNOB_MEMORY_VALUE`).",
+            "oneOf": [
+              { "const": "none" },
+              {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "term": { "type": "string", "pattern": "^(weights|kv|state|buffers\\.[a-z][a-z0-9_]*|working_set\\.[a-z][a-z0-9_]*)$", "maxLength": 64 },
+                    "by_value": {
+                      "type": "object",
+                      "minProperties": 1,
+                      "propertyNames": { "type": "string", "minLength": 1, "maxLength": 48 },
+                      "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+                    }
+                  },
+                  "required": ["term", "by_value"],
+                  "additionalProperties": false
+                }
+              }
+            ]
+          },
+          "when": {
+            "description": "When the knob is tried at all: the release's predicate over the machine's facts, the plan's serve facts (`plan.context`, `plan.sequences`, `plan.layers_on_device`, `plan.split`) and the candidate's `plan.intent`, `plan.backend`, `plan.moe` and `plan.placement`. This is where a knob that exists only on some backends, or whose answer may change only for some intents, says so (D-F06-106: `NOT_APPLICABLE`; R-F06-3). Absent: always.",
+            "$ref": "predicate.schema.json"
+          },
+          "check": {
+            "description": "The requests a configuration with this knob off its base must answer as stated before it is measured: entries in the shape of a service definition's `proof`, whose answer the knowledge base knows at temperature 0. A `body_ref`, and a form's `text_ref`, is a file of the engine's folder, as a service proof's is, and the release names it by its path in the bundle (`files/<engine folder>/…`), the path Fire looks it up by (K-59). Fire asks them after the definition's own proof, and a check that fails fails the trial (D-F06-109; R-F06-4). Required of `may_change`.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "$ref": "service.schema.json#/$defs/probe" }
+          }
+        },
+        "required": ["id", "basis", "answer", "memory"],
+        "oneOf": [{ "required": ["values"] }, { "required": ["range"] }, { "required": ["values_from"] }],
+        "if": { "properties": { "basis": { "const": "proposal" } }, "required": ["basis"] },
+        "then": { "required": ["note"] },
+        "allOf": [
+          { "if": { "properties": { "answer": { "const": "may_change" } }, "required": ["answer"] }, "then": { "required": ["check"] } }
+        ],
+        "additionalProperties": false
+      }
+    },
+    "budget": {
+      "description": "This engine's own time box for a tuning, in seconds. Absent or null: the thresholds policy's `tuning.budget_seconds`.",
+      "type": "object",
+      "properties": { "seconds": { "type": ["integer", "null"], "minimum": 1 } },
+      "additionalProperties": false
+    },
+    "stop": {
+      "type": "object",
+      "properties": { "gain_below_percent": { "type": ["number", "null"], "minimum": 0 } },
+      "additionalProperties": false
+    }
+  },
+  "required": ["id", "type", "title", "brief", "sources", "reviewed", "engine", "knobs"],
+  "additionalProperties": false,
+  "$defs": {
+    "knob_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 48 },
+    "computed_name": {
+      "description": "What a knob's values or bounds are read from on the machine. Either a list Fire computes, named `profile.<name>` (`profile.physical_core_options`: the counts of physical cores the probe states, those of the fastest kind and those of every kind, each once, smallest first), or a fact path holding one whole number (`cpu.cores.logical`, `plan.context`), which Fire reads as that fact. A name Fire neither computes nor finds as a fact leaves the knob out (`VALUE_NOT_KNOWN`).",
+      "anyOf": [
+        { "type": "string", "pattern": "^profile\\.[a-z0-9_]+$" },
+        { "$ref": "predicate.schema.json#/$defs/fact_path" }
+      ]
+    },
+    "bound": { "anyOf": [{ "type": "integer" }, { "$ref": "#/$defs/computed_name" }] }
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "schema": "ever-fire/live-brain@1",
+  "brains": [
+    {
+      "id": "brain.qwen3-5-4b",
+      "model": "qwen3-5-4b.gguf.q4-k-m",
+      "memory_reserve_bytes": 2147483648,
+      "max_layers": 32
+    },
+    {
+      "id": "brain.minicpm5-2b",
+      "model": "minicpm5-2b.gguf.q4-k-m",
+      "memory_reserve_bytes": 1073741824,
+      "max_layers": 42
+    }
+  ],
+  "variants": [
+    {
+      "backend": "vulkan",
+      "os": "linux",
+      "arch": "x86_64",
+      "artifact": "llama-cpp.b12287.linux-x64.vulkan",
+      "binary": "llama-b12287/llama-server",
+      "probe_args": ["--list-devices"],
+      "device_prefix": "Vulkan",
+      "min_vulkan": "1.2",
+      "args": [
+        "--model", "{model}", "--host", "{host}", "--port", "{port}", "--alias", "{alias}",
+        "--ctx-size", "8192", "--parallel", "1", "--reasoning", "off", "--no-webui",
+        "--device", "{device}", "--gpu-layers", "{layers}"
+      ]
+    },
+    {
+      "backend": "cpu",
+      "os": "linux",
+      "arch": "x86_64",
+      "artifact": "llama-server-sidecar.b12287.linux-x64.cpu",
+      "binary": "llama-b12287/llama-server",
+      "args": [
+        "--model", "{model}", "--host", "{host}", "--port", "{port}", "--alias", "{alias}",
+        "--ctx-size", "8192", "--parallel", "1", "--reasoning", "off", "--no-webui"
+      ]
+    }
+  ]
+}

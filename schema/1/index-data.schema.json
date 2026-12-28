@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/index-data.schema.json",
+  "title": "Compiled indices of the data files",
+  "description": "The shapes of index/models.json, artifacts.json, classes.json, policy.json, services.json, adapters.json, bench.json, scan.json, providers.json, brains.json, prompts.json and results.json. Each file is one object with `schema` and `index`; the `$defs` below name one shape per file. Lists are sorted by id, except `priors` in results.json, which keeps the order of its source file.",
+  "$defs": {
+    "models": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "models" },
+        "families": { "type": "array", "items": { "$ref": "article-family.schema.json" } },
+        "models": { "type": "array", "items": { "$ref": "article-model.schema.json" } }
+      },
+      "required": ["schema", "index", "families", "models"],
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "artifacts" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "group": { "$ref": "common.schema.json#/$defs/dotted_slug" },
+              "pin": { "$ref": "artifacts.schema.json#/$defs/pin" },
+              "bundle_path": {
+                "description": "For a pin shipped as a KB file: where it is inside the bundle. Null for downloads.",
+                "anyOf": [{ "$ref": "manifest.schema.json#/$defs/bundle_path" }, { "type": "null" }]
+              }
+            },
+            "required": ["group", "pin", "bundle_path"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["schema", "index", "items"],
+      "additionalProperties": false
+    },
+    "classes": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "classes" },
+        "rules": { "anyOf": [{ "$ref": "class-rules.schema.json" }, { "type": "null" }] },
+        "classes": { "type": "array", "items": { "$ref": "article-class.schema.json" } },
+        "cards": {
+          "description": "classes/cards.yaml `cards`, unchanged and in the same order (K14, D-K14-11): the rated memory bandwidth per graphics card. Empty when the knowledge base ships no table.",
+          "type": "array",
+          "items": { "$ref": "class-cards.schema.json#/$defs/card" }
+        }
+      },
+      "required": ["schema", "index", "rules", "classes"],
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "policy" },
+        "intents": { "anyOf": [{ "$ref": "policy-intents.schema.json" }, { "type": "null" }] },
+        "residency": { "anyOf": [{ "$ref": "policy-residency.schema.json" }, { "type": "null" }] },
+        "licences": { "anyOf": [{ "$ref": "policy-licences.schema.json" }, { "type": "null" }] },
+        "thresholds": { "anyOf": [{ "$ref": "policy-thresholds.schema.json" }, { "type": "null" }] },
+        "hosts": { "anyOf": [{ "$ref": "policy-hosts.schema.json" }, { "type": "null" }] }
+      },
+      "required": ["schema", "index", "intents", "residency", "licences", "thresholds", "hosts"],
+      "additionalProperties": false
+    },
+    "services": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "services" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "engine": {
+                "description": "The id of the article the definition sits beside: an engine, or a runtime that provides a server of its own. The key keeps its name because a Fire built before a runtime could carry a definition reads it by that name.",
+                "anyOf": [
+                  { "$ref": "common.schema.json#/$defs/engine_id" },
+                  { "$ref": "common.schema.json#/$defs/runtime_id" }
+                ]
+              },
+              "service": { "$ref": "service.schema.json#/properties/service" }
+            },
+            "required": ["engine", "service"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["schema", "index", "items"],
+      "additionalProperties": false
+    },
+    "adapters": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "adapters" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "engine": { "$ref": "common.schema.json#/$defs/engine_id" },
+              "adapter": { "$ref": "adapter.schema.json#/properties/adapter" }
+            },
+            "required": ["engine", "adapter"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["schema", "index", "items"],
+      "additionalProperties": false
+    },
+    "bench": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "bench" },
+        "items": { "type": "array", "items": { "$ref": "bench-profile.schema.json" } }
+      },
+      "required": ["schema", "index", "items"],
+      "additionalProperties": false
+    },
+    "scan": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "scan" },
+        "items": { "type": "array", "items": { "$ref": "scan.schema.json" } }
+      },
+      "required": ["schema", "index", "items"],
+      "additionalProperties": false
+    },
+    "providers": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "providers" },
+        "items": { "type": "array", "items": { "$ref": "provider-capabilities.schema.json#/properties/providers/items" } }
+      },
+      "required": ["schema", "index", "items"],
+      "additionalProperties": false
+    },
+    "brains": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "brains" },
+        "items": { "type": "array", "items": { "$ref": "brains-catalogue.schema.json#/properties/brains/items" } }
+      },
+      "required": ["schema", "index", "items"],
+      "additionalProperties": false
+    },
+    "prompts": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "prompts" },
+        "prompts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "meta": { "$ref": "agent-prompt.schema.json" },
+              "text": { "type": "string" },
+              "tokens": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["meta", "text", "tokens"],
+            "additionalProperties": false
+          }
+        },
+        "questions": { "type": "array", "items": { "$ref": "agent-questions.schema.json#/properties/questions/items" } },
+        "reasons": { "type": "array", "items": { "$ref": "agent-reasons.schema.json#/properties/reasons/items" } }
+      },
+      "required": ["schema", "index", "prompts", "questions", "reasons"],
+      "additionalProperties": false
+    },
+    "results": {
+      "type": "object",
+      "properties": {
+        "schema": { "const": "ever-fire/kb@1" },
+        "index": { "const": "results" },
+        "rows_total": { "type": "integer", "minimum": 0 },
+        "priors": {
+          "description": "The estimator's pooled prior table: the rows of results/priors.yaml, unchanged and in that file's order, because for one coefficient the first row that applies is the prior. Empty when the knowledge base ships no such file.",
+          "type": "array",
+          "items": { "$ref": "result-priors.schema.json#/$defs/prior" }
+        },
+        "exact": {
+          "description": "Exact-hit medians per GPU or CPU model, engine and build family, model artifact, test and context bucket, over accepted rows.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "device": { "type": "string" },
+              "engine": { "$ref": "common.schema.json#/$defs/engine_id" },
+              "build_family": { "type": "string" },
+              "backend": { "$ref": "common.schema.json#/$defs/backend" },
+              "artifact": { "$ref": "common.schema.json#/$defs/artifact_id" },
+              "test": { "$ref": "result-row.schema.json#/$defs/test_kind" },
+              "depth_bucket": { "type": "integer", "minimum": 0 },
+              "median": { "type": "number" },
+              "count": { "type": "integer", "minimum": 1 }
+            },
+            "required": ["device", "engine", "build_family", "backend", "artifact", "test", "depth_bucket", "median", "count"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["schema", "index", "rows_total", "priors", "exact"],
+      "additionalProperties": false
+    }
+  }
+}

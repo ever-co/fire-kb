@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/candidates-sources.schema.json",
+  "title": "What the candidates' generator asks the model hub (candidates/sources.yaml)",
+  "description": "The API address, the URL form of a build, the listings and the tier's limit (K13, D-K13-9). `kb candidates fetch` asks nothing that is not written here, and every request's URL begins with `hub.api`.",
+  "type": "object",
+  "properties": {
+    "hub": {
+      "type": "object",
+      "properties": {
+        "api": {
+          "description": "The address of the hub's model API. Its host is a `download` host of policy/hosts.yaml. A listing is this address with a query; a repository's record is `<api>/<repo>/revision/<commit>`.",
+          "type": "string",
+          "pattern": "^https://[a-z0-9][a-z0-9.-]*(/[A-Za-z0-9._-]+)+$",
+          "maxLength": 200
+        },
+        "url": {
+          "description": "The download URL of a build, with `{repo}`, `{revision}` and `{file}` each once. Every candidate build's URL is held to the host policy's immutable form.",
+          "type": "string",
+          "pattern": "^https://[a-z0-9][a-z0-9.-]*/[^\\s?#]*$",
+          "maxLength": 200
+        },
+        "page": {
+          "description": "How many repositories a listing page asks for.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": ["api", "url", "page"],
+      "additionalProperties": false
+    },
+    "listings": {
+      "description": "The listings, in order. A repository two listings name is taken from the first.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/slug" },
+          "slot": { "description": "The slot its repositories are written under.", "enum": ["text"] },
+          "filter": {
+            "description": "The hub tags every listed repository carries.",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]*$", "maxLength": 64 },
+            "uniqueItems": true
+          },
+          "task": {
+            "description": "The one hub task (its `pipeline_tag`) the hub is asked for. Without it the listing is every repository the filter gives, and `tasks` and `untagged` say which of them are taken.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 64
+          },
+          "tasks": {
+            "description": "Of a listing asked without a task: the hub tasks whose repositories are taken as this slot. A repository under another task is left out and counted, per task (K13, D-K13-17).",
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 64 },
+            "uniqueItems": true
+          },
+          "untagged": {
+            "description": "Whether a repository the hub lists under no task is taken. It is taken only when its record states an architecture that `architectures.slots` names for this slot (K13, D-K13-18).",
+            "type": "boolean"
+          },
+          "card": {
+            "description": "Whether the listing asks the hub for each repository's card, which is where the licence behind the tag `other` is named (K13, D-K13-21). A page is then nearly three times the size, so it is asked only of a listing filtered to that tag.",
+            "type": "boolean"
+          },
+          "sort": { "description": "The order of the listing, most first.", "enum": ["downloads"] },
+          "take": {
+            "description": "How many repositories of the listing are read, from its top.",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000
+          },
+          "note": { "$ref": "common.schema.json#/$defs/short_text" }
+        },
+        "required": ["id", "slot", "filter", "sort", "take"],
+        "additionalProperties": false
+      }
+    },
+    "architectures": {
+      "description": "What tells the slot of a repository with no task: the architecture names an engine build loads for a slot, read from that build's own source (K13, D-K13-18). The name is the one a GGUF file's metadata declares and the hub reports.",
+      "type": "object",
+      "properties": {
+        "engine": { "description": "The engine article whose pinned build the names were read at.", "$ref": "common.schema.json#/$defs/engine_id" },
+        "build": { "description": "That build, as the engine article's `pin.build` states it. `kb validate` warns when the pin has moved.", "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "maxLength": 64 },
+        "slots": {
+          "description": "Per slot, the architecture names taken for it.",
+          "type": "object",
+          "properties": {
+            "text": { "$ref": "#/$defs/architecture_names" }
+          },
+          "additionalProperties": false,
+          "minProperties": 1
+        },
+        "not_taken": {
+          "description": "Names the build loads and this list leaves out, each with why.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "names": { "$ref": "#/$defs/architecture_names" },
+              "why": { "$ref": "common.schema.json#/$defs/short_text" }
+            },
+            "required": ["names", "why"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["engine", "build", "slots"],
+      "additionalProperties": false
+    },
+    "limits": {
+      "type": "object",
+      "properties": {
+        "candidates": {
+          "description": "The most candidates the tier holds. Beyond it the listings' order decides, and the rest are counted as `over-limit`.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "per_base": {
+          "description": "The most candidates that stand for one model: the repositories that say they were made from the same one, and that one itself (K13, D-K13-22). The listings' order decides which: the most downloaded that hold a build. The rest are counted as `base-held` and their records never asked for. Absent: any number.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        }
+      },
+      "required": ["candidates"],
+      "additionalProperties": false
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["hub", "listings", "limits", "sources", "reviewed"],
+  "additionalProperties": false,
+  "$defs": {
+    "architecture_names": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "maxLength": 64 },
+      "uniqueItems": true
+    }
+  }
+}

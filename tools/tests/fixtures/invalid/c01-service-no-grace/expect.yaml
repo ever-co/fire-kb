@@ -1,0 +1,2 @@
+# Synthetic test fixture: a stop that does not say how long the process is given. Overlay on valid/base; not KB content.
+codes: [C01_DATA_SCHEMA]

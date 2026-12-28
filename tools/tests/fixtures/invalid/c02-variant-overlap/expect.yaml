@@ -1,0 +1,2 @@
+# Synthetic test fixture: two variants that can match one profile at the same priority. Overlay on valid/base; not KB content.
+codes: [C02_VARIANT_OVERLAP]

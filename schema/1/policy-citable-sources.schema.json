@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/policy-citable-sources.schema.json",
+  "title": "Citable sources (policy/citable-sources.yaml)",
+  "description": "The one exception of the naming rule (check 9; spec K14, D-K14-1). A name on the confidential deny-list is accepted in the `url` of a `sources` entry of a row that states `basis: derived`, in a file a source listed here names in `cited_in`, where the address starts with that source's `url_prefix` — and in the value of `url_prefix` here. Nowhere else, unless the source states `credit: true` (spec K19): then its address is accepted wherever a citation stands, its names in CREDITS.md and NOTICE, and a bundle carries the address. Inside an accepted address only the names the prefix spells (its path segments) are forgiven. Read by `kb validate`, `kb naming-check --citable` and `kb compile`, which writes a neutral reference in place of the address of every source that is not credited (D-K14-9); never shipped in a bundle. A change needs two reviewers, as every file under policy/ does.",
+  "type": "object",
+  "properties": {
+    "citable_version": { "type": "integer", "minimum": 1 },
+    "sources": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["citable_version", "sources", "reviewed"],
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "description": "One source whose address may be written where it is cited.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "How specs, notes and pull requests speak of the source. Never its name.",
+          "type": "string",
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "kind": {
+          "description": "One word for what the data is. It is what a compiled bundle carries in place of the address (`source_refs[].kind`, D-K14-9), and what Fire may put into words for a user. `open-community-data`: measurements that people shared in the open.",
+          "enum": ["open-community-data"]
+        },
+        "credit": {
+          "description": "`true`: content of the source is used here under its MIT, Apache-2.0 or CC BY 4.0 licence, with credit (K19, D-K19-1). Absent: the source may be cited by a derived row and nothing more.",
+          "const": true
+        },
+        "url_prefix": {
+          "description": "Every citation of the source starts with it: an https address with a host and at least one path segment, ending in `/`. Its path segments are the names an accepted address may hold. With `repositories` it is the address of their owner.",
+          "type": "string",
+          "pattern": "^https://[A-Za-z0-9.-]+(/[^\\s/?#]+)+/$",
+          "maxLength": 300
+        },
+        "repositories": {
+          "description": "A credited source only: the repositories of one owner this entry stands for, each under the entry's licence. A repository of the same owner that is not named here is not citable.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*$", "maxLength": 100 },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "names": {
+          "description": "A credited source only: the other names it is credited by, such as its copyright holder's. Accepted in CREDITS.md and NOTICE and nowhere else.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 3, "maxLength": 120 },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "licence": {
+          "description": "The licence the data is published under.",
+          "$ref": "common.schema.json#/$defs/spdx"
+        },
+        "what": {
+          "description": "What the data is, in this project's words. It does not name the source: this field is checked like any other text.",
+          "$ref": "common.schema.json#/$defs/short_text"
+        },
+        "cited_in": {
+          "description": "A source that is not credited: the files of this repository whose derived rows may cite it, as paths from its root.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*\\.yaml$",
+            "maxLength": 200
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "decided": {
+          "description": "The day the source was allowed.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "by": {
+          "description": "Who allowed it.",
+          "$ref": "common.schema.json#/$defs/short_text"
+        }
+      },
+      "required": ["id", "url_prefix", "licence", "what", "decided", "by"],
+      "additionalProperties": false,
+      "if": { "required": ["credit"] },
+      "then": {
+        "not": { "required": ["cited_in"] },
+        "properties": { "licence": { "enum": ["MIT", "Apache-2.0", "CC-BY-4.0"] } },
+        "if": { "not": { "required": ["repositories"] } },
+        "then": {
+          "properties": {
+            "url_prefix": {
+              "pattern": "^https://[^\\s/]+(/[^\\s/?#]+){2,}/$",
+              "not": { "pattern": "^https://[^\\s/]+/(datasets|spaces|orgs|users|collections|repos)/[^\\s/?#]+/$" }
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "url_prefix": { "not": { "pattern": "^https://[^\\s/]+/(datasets|spaces|orgs|users|collections|repos)/$" } }
+          }
+        }
+      },
+      "else": {
+        "required": ["kind", "cited_in"],
+        "not": { "anyOf": [{ "required": ["repositories"] }, { "required": ["names"] }] }
+      }
+    }
+  }
+}

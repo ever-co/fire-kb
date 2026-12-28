@@ -1,0 +1,20 @@
+# A llama.cpp server a person installed: `llama-server`, where Homebrew installs it (the engine's install
+# docs list Homebrew for macOS and Linux; Homebrew's prefix is `/opt/homebrew` on Apple silicon and
+# `/home/linuxbrew/.linuxbrew` on Linux). Read only. The server answers GET /health. Its default port is 9931
+# from release b11521 on ("server: use port 9931 by default", 2026-10-09; the pinned b12287 has it), and
+# 8080 up to b11518. A liveness states one port, so a server a person runs from b11518 or earlier, on its
+# default, is not found answering here; the container examples still publish 8080.
+id: scan.llama-cpp
+tool: llama.cpp
+kind: engine-install
+paths:
+  - { os: macos, path: "/opt/homebrew/bin/llama-server" }
+  - { os: linux, path: "/home/linuxbrew/.linuxbrew/bin/llama-server" }
+layout: plain-files
+liveness: { port: 9931, method: GET, path: /health }
+sources:
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/docs/install.md", read: 2026-11-26 }
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-26 }
+  - { url: "https://docs.brew.sh/Installation", read: 2026-11-26 }
+  - { url: "https://github.com/ggml-org/llama.cpp/commit/b42b7e6d3059503dd4bed6ca5dcf342bb6379f67", read: 2026-11-26 }
+reviewed: 2026-11-26

@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/article-model.schema.json",
+  "title": "Model entry frontmatter (models/<family>/<model>.md)",
+  "description": "One model: hub revision, licence, parameters, per-layer architecture and its artifacts (design §4.6). The fields the memory planner and the estimator need are mandatory for text models.",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/model_id" },
+    "type": { "const": "model" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "brief": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "applies_to": { "$ref": "predicate.schema.json" },
+    "slots": { "$ref": "common.schema.json#/$defs/slots" },
+    "status": { "$ref": "common.schema.json#/$defs/status" },
+    "superseded_by": { "anyOf": [{ "$ref": "common.schema.json#/$defs/model_id" }, { "type": "null" }] },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" },
+
+    "family": { "$ref": "common.schema.json#/$defs/family_id" },
+    "slot": { "$ref": "common.schema.json#/$defs/slot" },
+    "hub": {
+      "type": "object",
+      "properties": {
+        "repo": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+        "revision": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "created": { "$ref": "common.schema.json#/$defs/date" }
+      },
+      "required": ["repo", "revision"],
+      "additionalProperties": false
+    },
+    "licence": {
+      "allOf": [{ "$ref": "common.schema.json#/$defs/licence_block" }],
+      "required": ["commercial", "restricted"]
+    },
+    "gated": { "type": "boolean" },
+    "modalities": {
+      "type": "object",
+      "properties": {
+        "input": { "$ref": "#/$defs/modality_list" },
+        "output": { "$ref": "#/$defs/modality_list" }
+      },
+      "required": ["input", "output"],
+      "additionalProperties": false
+    },
+    "capabilities": { "$ref": "#/$defs/capabilities" },
+    "params": {
+      "type": "object",
+      "properties": {
+        "total_b": { "type": "number", "exclusiveMinimum": 0 },
+        "active_b": { "type": "number", "exclusiveMinimum": 0 },
+        "moe": { "type": "boolean" }
+      },
+      "required": ["total_b", "active_b", "moe"],
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "native": { "type": "integer", "minimum": 1 },
+        "extended": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["native"],
+      "additionalProperties": false
+    },
+    "architecture": {
+      "type": "object",
+      "properties": {
+        "layers": { "type": "integer", "minimum": 1 },
+        "vocab": { "type": "integer", "minimum": 1 },
+        "attention": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": { "enum": ["full", "linear", "sliding"] },
+              "layers": { "type": "integer", "minimum": 1 },
+              "kv_heads": { "type": "integer", "minimum": 1 },
+              "head_dim": { "type": "integer", "minimum": 1 },
+              "window": { "type": "integer", "minimum": 1 },
+              "state_bytes_per_seq": { "type": "integer", "minimum": 0 }
+            },
+            "required": ["type", "layers"],
+            "additionalProperties": false
+          }
+        },
+        "expert_layers": { "type": "integer", "minimum": 0 },
+        "kv_bytes_per_token_f16": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["layers", "attention"],
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "artifact": { "$ref": "common.schema.json#/$defs/artifact_id" },
+          "format": { "$ref": "common.schema.json#/$defs/model_format" },
+          "quant": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "maxLength": 32 },
+          "bpw": { "type": "number", "exclusiveMinimum": 0, "maximum": 32 },
+          "expert_bytes_per_layer": {
+            "description": "For a mixture-of-experts model (`params.moe`): the bytes of one layer's routed expert weights in this build's file, so that a plan can keep experts in system memory as a planned move, or count them against the model store's volume (Fire's F06 D-F06-96, D-F06-112; R-F06-6). Absent: not known, and no such plan is made.",
+            "type": "integer",
+            "minimum": 1
+          },
+          "trust": { "enum": ["vendor", "maintainer-mirror", "community"] },
+          "engines": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/engine_id" }, "minItems": 1, "uniqueItems": true },
+          "parts": {
+            "description": "The other files of this build, each given to the engine by its role (a text encoder, an image decoder, a speech codec, a `draft` model that drafts tokens for this one): fetched with the main file, counted in the weights and on disk, and read by a recipe as `ref: model_part` with `part: <role>` (K07, D-K07-14). A draft model is the plan's file, chosen and consented to with the model, never a tuning's (Fire's F06 D-F06-112, R-F06-7).",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": { "$ref": "common.schema.json#/$defs/slug" },
+                "artifact": { "$ref": "common.schema.json#/$defs/artifact_id" }
+              },
+              "required": ["role", "artifact"],
+              "additionalProperties": false
+            }
+          },
+          "folder": {
+            "description": "The build is a folder: every file of it, each under the path the engine finds it by and each a pin of kind `model-file`, the build's own `artifact` among them exactly once (KR-FREQ-8; K12 R-K12-7 and R-K12-13, K11 R-K11-3). Fire fetches each file, lays the folder out and hands it to an engine whole, through a recipe parameter of `ref: model_folder`. Paths are unique without regard to letter case, none is a folder of another, and none is deeper than eight components (`C05_MODEL_FOLDER`). Never with `parts`: a part is a file handed over by its role.",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 512,
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": { "$ref": "recipe.schema.json#/$defs/folder_path" },
+                "artifact": { "$ref": "common.schema.json#/$defs/artifact_id" }
+              },
+              "required": ["path", "artifact"],
+              "additionalProperties": false
+            }
+          },
+          "issues": {
+            "description": "Known problems of this build with one engine: the fix article that says why that engine's pinned build cannot read the file (KR-FREQ-14; K11 R-K11-11). Fire keeps the build off that engine on a machine the fix applies to, and nothing else: the build with another engine, and the model's other builds, are untouched. `engine` is one of the build's `engines` (`C05_MODEL_ISSUE`).",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "properties": {
+                "engine": { "$ref": "common.schema.json#/$defs/engine_id" },
+                "fix": { "$ref": "common.schema.json#/$defs/fix_id" }
+              },
+              "required": ["engine", "fix"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["artifact", "format", "trust", "engines"],
+        "not": { "required": ["folder", "parts"] },
+        "additionalProperties": false
+      }
+    },
+    "quality": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "task": { "$ref": "common.schema.json#/$defs/slug" },
+          "quant": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "maxLength": 32 },
+          "metric": { "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 48 },
+          "score": { "type": ["number", "null"] },
+          "value": { "type": ["number", "null"] },
+          "source": { "anyOf": [{ "const": "ours" }, { "$ref": "common.schema.json#/$defs/source_url" }, { "type": "null" }] },
+          "basis": {
+            "description": "Who measured the number: the model's `publisher` on its own card or paper, a `third_party` (another publisher's card, an independent index), or this project (`measured`). Required on a task row with a score (K05, D-K05-3).",
+            "enum": ["publisher", "third_party", "measured"]
+          }
+        },
+        "required": ["source"],
+        "additionalProperties": false,
+        "if": { "properties": { "score": { "type": "number" } }, "required": ["task", "score"] },
+        "then": { "required": ["basis"] }
+      }
+    },
+    "serving": {
+      "description": "What an entry of a slot other than `text` is planned, benchmarked and documented at (K07, D-K07-16): the longest input of an embedding or reranking model, the default size, steps and frames of an image or video model, the request members the model needs, and what it holds beyond its weights and its engine's buffers.",
+      "type": "object",
+      "properties": {
+        "max_input_tokens": { "type": "integer", "minimum": 1 },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "pixels": { "type": "integer", "minimum": 1 },
+        "sizes": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[1-9][0-9]{0,4}x[1-9][0-9]{0,4}$" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "steps": { "type": "integer", "minimum": 1 },
+        "frames": { "type": "integer", "minimum": 1 },
+        "request": {
+          "description": "Members of the route's request the model needs and a client may not know, sent as they are by the verify recipe and the benchmark after the profile's own.",
+          "type": "object",
+          "propertyNames": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 48 },
+          "additionalProperties": { "type": ["string", "number", "boolean"] }
+        },
+        "working_set": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/working_set_term" } }
+      },
+      "additionalProperties": false
+    },
+    "size_class": { "enum": ["tiny", "small", "medium", "large", "moe", "xl-moe"] },
+    "intents_hint": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/intent" }, "uniqueItems": true },
+    "known_issues": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/fix_id" }, "uniqueItems": true },
+    "verified": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "type", "title", "brief", "sources", "reviewed", "family", "slot", "hub", "licence", "gated", "modalities", "params", "artifacts", "size_class", "verified"],
+  "additionalProperties": false,
+  "if": { "properties": { "slot": { "const": "text" } }, "required": ["slot"] },
+  "then": { "required": ["context", "architecture"] },
+  "$defs": {
+    "working_set_term": {
+      "description": "One term of what a model holds beyond its weights and its engine's buffers (K07, D-K07-22), in one of two shapes: a fixed size (`gib`), or `bytes_per_pixel` times the serving block's `pixels` (and its `frames` for a video). `basis` as a buffer term's: `published` (the address in `sources`), `proposal` (`note` says what it rests on), `measured` (`rows` says how many recorded loads).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 48 },
+        "gib": { "type": "number", "minimum": 0 },
+        "bytes_per_pixel": { "type": "number", "exclusiveMinimum": 0 },
+        "basis": { "enum": ["published", "proposal", "measured"] },
+        "rows": { "type": "integer", "minimum": 1 },
+        "note": { "$ref": "common.schema.json#/$defs/short_text" }
+      },
+      "required": ["id", "basis"],
+      "oneOf": [
+        { "required": ["gib"], "not": { "required": ["bytes_per_pixel"] } },
+        { "required": ["bytes_per_pixel"], "not": { "required": ["gib"] } }
+      ],
+      "if": { "properties": { "basis": { "const": "proposal" } }, "required": ["basis"] },
+      "then": { "required": ["note"] },
+      "allOf": [
+        {
+          "if": { "properties": { "basis": { "const": "measured" } }, "required": ["basis"] },
+          "then": { "required": ["rows"] },
+          "else": { "not": { "required": ["rows"] } }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "modality_list": {
+      "type": "array",
+      "items": { "enum": ["text", "image", "audio", "video", "embedding", "score"] },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "tools": { "type": "boolean" },
+        "reasoning": { "enum": ["none", "always", "toggle"] },
+        "vision": { "type": "boolean" },
+        "audio": { "type": "boolean" },
+        "structured_output": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

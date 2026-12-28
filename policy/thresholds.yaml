@@ -1,0 +1,126 @@
+# Numeric thresholds Fire's code does not contain. Every value here is a FIRST PROPOSAL: it is meant
+# to be corrected by measured results, and the comment on each says what it rests on.
+
+# A download at or above this size needs the `large_download` consent flag.
+# Basis: the brain model files of brains/catalogue.yaml are 1.1-2.9 GB on disk (Hugging Face file
+# listings, read 2026-11-11), and an inference model file is routinely 5-150 GB. 2 GiB therefore sits
+# above a brain download and below a model download, which is where the question is worth asking.
+large_download_bytes: 2147483648
+
+# How long one tuning run may take for one model on one machine, and when it stops early.
+# budget_seconds: 300. A tuning step changes an engine flag, so each grid point costs a reload of
+# the model and a short benchmark, and a reload alone is the file size over the disk's read speed:
+# a 17 GB file from a 2 GB/s disk is about 8 seconds, from a 500 MB/s disk about 35. Five minutes
+# buys roughly ten to twenty grid points on the first and five to eight on the second, which is
+# enough to try the knobs of the first tuning guide in order. The budget belongs to the run,
+# not to the grid: a slower machine explores less, it does not run longer. Weakness: nothing here
+# has been timed, and a model streamed from a slow disk may spend the whole budget on two points.
+# On a machine that generates half a token a second the text profile's 64 generated tokens, four
+# times over, take more than eight minutes: there the box ends inside the first setting, and a
+# tuning measures what the plan started and nothing else.
+# stop_gain_below_percent: 3. A change that gains less than this over the best so far ends the run.
+# Basis: llama.cpp's own table of quantisation types reports a spread per cell that is under 1 per
+# cent for most cells and between 2 and 5 per cent for the noisiest (71.93 +/- 1.52 and
+# 58.67 +/- 3.13 tokens per second), so a gain under 3 per cent cannot be told from noise in one
+# run. Weakness: that table is one machine and one model.
+# basis and note travel with the figures into the compiled index, where a comment does not.
+tuning:
+  budget_seconds: 300
+  stop_gain_below_percent: 3
+  basis: proposal
+  note: >-
+    Nothing has been timed. The box is one run's, for one model on one machine: a slow machine
+    tries fewer settings, it does not run longer. Replaced by the first recorded tunings, which
+    show what one setting costs to load, prove and measure.
+
+# How shared and measured rows are pooled into priors, and the stats ingest's daily outlier rule
+# (K09, D-K09-3, D-K09-4; Fire's F18 D-F18-35).
+# outlier_mad: 3. A figure further than three median absolute deviations from its group's median,
+# above or below it, is left out: the usual cut of a robust outlier rule.
+# bucket_min_rows: 5. The rule moves nothing out of a group of fewer: with four or fewer figures
+# the median absolute deviation is one or two of them and says little about the rest.
+# min_rows_for_measured_prior: 8. The fewest hardware configurations (one vote per fingerprint)
+# whose median replaces a prior: Fire's F18 Q-F18-5 proposal. Fewer, and the table's row stands.
+# estimator_version: 1. Only coefficients made by version 1 of Fire's estimator are pooled; when
+# its arithmetic changes, this moves with it and older rows stop counting.
+# Weakness: no shared row exists yet to test any of the four against.
+stats:
+  bucket_min_rows: 5
+  outlier_mad: 3
+  min_rows_for_measured_prior: 8
+  estimator_version: 1
+  basis: proposal
+  note: >-
+    Nothing has been pooled yet. Replaced by the spread of the first hundred pooled groups: how
+    often a configuration is left out, and how far the median moves between eight votes and more.
+
+# At the checkpoint after the engine is installed and calibrated, the plan returns to review when
+# another candidate now ranks above the chosen one by more than this share of its score.
+# Basis: a calibrated estimate is expected to be within 10 to 15 per cent on a dense model that
+# fits in fast memory, so a lead smaller than that is inside the estimator's own error and is not a
+# reason to interrupt the user. Weakness: the 10 to 15 per cent is itself derived from two published
+# machines and has not been validated by this project; when it is, this number moves with it.
+re_estimate_margin_percent: 15
+
+# Memory left unused on a device after the planner has placed weights, KV cache and buffers. There
+# is one key for each place a model, or a part of one, can sit, named for the place, and each is
+# taken once. The rule for every value is the same: where a class rule of classes/rules.yaml has
+# already kept a margin out of the number the tier is read from, that is the margin, and the key
+# here is zero; where no class rule has kept anything, the margin is kept here.
+# vram_gib: a card's own memory. llama.cpp's own fitter keeps 1024 MiB per device by default
+# (`-fitt`), so a smaller margin would plan tighter than the engine itself does. It comes on top of
+# the 0.5 GiB the discrete rule of classes/rules.yaml keeps, and that rule says so: the two are a
+# designed stack, one for the display and one for the engine.
+# unified_gib: memory a card shares with the system, which is the pool the prior table calls
+# `unified`: an Apple GPU's working set, or the share of system memory that processor graphics may
+# address. Zero, because the rules for it in classes/rules.yaml have already kept the system's
+# share before the tier was read: `apple-unified` 4 GiB, `integrated-shared` the larger of 4 GiB
+# and 15 per cent, `gb10-shared` the larger of 8 GiB and 15 per cent. A 36 GiB Mac gets 32 GiB from
+# its rule; with a second 4 GiB here the planner had 28, and the class described one machine and
+# the plan another. A planner
+# that does not find this key falls back to `ram_gib` here, which is what every bundle before it
+# meant. Proposal, like its neighbours.
+# processor_gib: system memory, when the processor is the device the model runs on. Zero, because
+# the `cpu` rule of classes/rules.yaml has already kept the desktop's share out of available memory
+# (the larger of 4 GiB and 15 per cent) before the tier was read, and a second margin here would
+# keep that share twice: the class would then describe one machine and the plan another. With zero,
+# what the planner may fill is exactly `usable_model_memory`, the number the tier came from.
+# Proposal, like its neighbours: if an engine turns out to need a margin of its own in system
+# memory, this is where it goes.
+# ram_gib: system memory a model uses BESIDE a card, when part of it is kept off the card. There no
+# class rule has kept anything back, because the split reads available memory directly, so the
+# desktop's share is kept here: a session with a browser open holds several GiB, and 4 GiB is the
+# figure the `cpu` rule uses for the same purpose. It is also what a planner keeps on the processor
+# path or in shared memory when a bundle does not state that place's own key, which is what every
+# bundle before those keys meant; with all four stated it has the one meaning above.
+# None of the four has been measured by this project yet.
+headroom:
+  vram_gib: 1.0
+  unified_gib: 0
+  processor_gib: 0
+  ram_gib: 4
+
+# How full a plan is, as a word. A plan states two byte counts for each device: what it placed
+# there and what the device may hold. Their quotient is the share of usable memory the plan fills,
+# and its label is the first entry below that the share is under; the last entry states no `below`
+# and takes the rest. The thresholds are here and the words a person reads are Fire's.
+# room below 0.70, snug below 0.90, tight from there. Usable memory is already what is left after
+# the class rule's margin and the headroom above, so a plan may fill all of it: no label is a
+# warning, and a label changes no ranking. What the two lines are meant to say: under 0.70 a
+# context twice as long usually still fits, and above 0.90 a change nobody asked for (a longer
+# context, a second slot) no longer does. A PROPOSAL, and the list has no `basis` of its own to
+# say so in the compiled index: nothing was measured, and neither claim was checked on a plan.
+fill_labels:
+  - { id: room, below: 0.70 }
+  - { id: snug, below: 0.90 }
+  - { id: tight }
+
+sources:
+  - { url: "https://manpages.debian.org/unstable/llama.cpp-tools/llama-server.1.en.html", read: 2026-11-11 }
+  - { url: "https://huggingface.co/api/models/unsloth/Qwen3.5-4B-GGUF/tree/main", read: 2026-11-11 }
+  - { url: "https://huggingface.co/api/models/openbmb/MiniCPM5-2B-GGUF/tree/main", read: 2026-11-11 }
+  # The fitter's default margin and minimum context, and the options a tuning run changes.
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-13 }
+  # The run-to-run spread the stop threshold is read against.
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/quantize/README.md", read: 2026-11-13 }
+reviewed: 2026-11-13

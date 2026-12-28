@@ -1,0 +1,19 @@
+{
+  "name": "desktop-models-volume",
+  "base": "this-machine-full",
+  "why": "The recorded desktop with its second volume set aside for models. The recording marks no volume as the model store, so this is the fixture on which the disk check has a volume to judge.",
+  "changes": [
+    {
+      "fact": "/storage/1/holds",
+      "to": [
+        "model_store"
+      ],
+      "why": "The second volume is where the models are kept."
+    },
+    {
+      "fact": "/storage/1/free_bytes",
+      "to": 107374182400,
+      "why": "With room on it for more than one model."
+    }
+  ]
+}

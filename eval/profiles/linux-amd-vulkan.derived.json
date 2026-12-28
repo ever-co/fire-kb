@@ -1,0 +1,448 @@
+{
+  "name": "linux-amd-vulkan",
+  "base": "linux-nvidia-server",
+  "why": "The written server with two older AMD cards of 8 GB whose target the ROCm matrix does not list: the family amd-vulkan, which no fixture had. No such machine exists in the project.",
+  "changes": [
+    {
+      "fact": "/gpus/0/vendor",
+      "to": "amd",
+      "why": "An AMD card."
+    },
+    {
+      "fact": "/gpus/0/pci/vendor_id",
+      "to": "1002",
+      "why": "AMD's PCI vendor id."
+    },
+    {
+      "fact": "/gpus/0/pci/device_id",
+      "to": "731f",
+      "why": "An older consumer card (target gfx1010)."
+    },
+    {
+      "fact": "/gpus/0/vram_total_bytes",
+      "to": 8589934592,
+      "why": "8 GB of card memory."
+    },
+    {
+      "fact": "/gpus/0/vram_free_bytes",
+      "to": 8053063680,
+      "why": "Nearly all of it free."
+    },
+    {
+      "fact": "/gpus/0/driver/version",
+      "to": null,
+      "why": "The in-tree amdgpu module states no version of its own here."
+    },
+    {
+      "fact": "/gpus/0/driver/max_cuda",
+      "to": null,
+      "why": "No CUDA on an AMD card."
+    },
+    {
+      "fact": "/gpus/0/driver/kernel_module",
+      "to": "amdgpu",
+      "why": "AMD's kernel module."
+    },
+    {
+      "fact": "/gpus/0/compute/cuda_cc",
+      "to": null,
+      "why": "No compute capability on an AMD card."
+    },
+    {
+      "fact": "/gpus/0/compute/amd_gfx",
+      "to": "gfx1010",
+      "why": "A target the current ROCm matrix does not list, so the family is amd-vulkan."
+    },
+    {
+      "fact": "/gpus/0/backends/cuda",
+      "to": "not_applicable",
+      "why": "No CUDA on an AMD card."
+    },
+    {
+      "fact": "/gpus/0/backends/rocm",
+      "to": "missing",
+      "why": "ROCm does not support the target."
+    },
+    {
+      "fact": "/gpus/0/backends/vulkan",
+      "to": "ok",
+      "why": "The Vulkan loader and AMD's driver are present."
+    },
+    {
+      "fact": "/gpus/0/driver/vulkan_api",
+      "to": "1.4.303",
+      "why": "The Vulkan version the card's driver offers: a profile that states Vulkan `ok` states it (Fire's D-F02-78, R-K15-5). A current driver of the card offers Vulkan 1.4; 1.4.303 is the version Fire's own fixtures state."
+    },
+    {
+      "fact": "/gpus/1/vendor",
+      "to": "amd",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/pci/vendor_id",
+      "to": "1002",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/pci/device_id",
+      "to": "731f",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/vram_total_bytes",
+      "to": 8589934592,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/vram_free_bytes",
+      "to": 8053063680,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/driver/version",
+      "to": null,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/driver/max_cuda",
+      "to": null,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/driver/kernel_module",
+      "to": "amdgpu",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/compute/cuda_cc",
+      "to": null,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/compute/amd_gfx",
+      "to": "gfx1010",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/backends/cuda",
+      "to": "not_applicable",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/backends/rocm",
+      "to": "missing",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/backends/vulkan",
+      "to": "ok",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/driver/vulkan_api",
+      "to": "1.4.303",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/unknown",
+      "to": [
+        {
+          "fact": "os.build",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.hypervisor_vendor",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.cloud_provider",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.wsl.available",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.container.runtime",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "cpu.isa.neon",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.dotprod",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.i8mm",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.bf16",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.fp16",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.sve",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.sve2",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.sme",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "memory.kind",
+          "reason": "needs_admin"
+        },
+        {
+          "fact": "memory.configured_mts",
+          "reason": "needs_admin"
+        },
+        {
+          "fact": "memory.rated_mts",
+          "reason": "needs_admin"
+        },
+        {
+          "fact": "memory.bus_width_bits",
+          "reason": "needs_admin"
+        },
+        {
+          "fact": "memory.modules",
+          "reason": "needs_admin"
+        },
+        {
+          "fact": "memory.cgroup_limit_bytes",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "memory.unified",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "memory.gpu_wired_limit_bytes",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "memory.theoretical_bandwidth_gbps",
+          "reason": "needs_admin"
+        },
+        {
+          "fact": "memory.measured_bandwidth_gbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "power.battery_percent",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "power.battery_saver",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "network.download_mbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "gpus[0].shared_memory_bytes",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].driver.raw_version",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].driver.date",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].driver.model",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].compute.metal_family",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[1].shared_memory_bytes",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[1].driver.raw_version",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[1].driver.date",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[1].driver.model",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[1].compute.metal_family",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "storage[0].seq_read_mbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "storage[0].rand_read_4k_iops",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "storage[0].rand_read_64k_mbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "storage[1].seq_read_mbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "storage[1].rand_read_4k_iops",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "storage[1].rand_read_64k_mbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "gpus[0].memory_heaps",
+          "reason": "library_absent",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].compute.core_count",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].compute.apple_generation",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].recommended_working_set_bytes",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].links",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[1].memory_heaps",
+          "reason": "library_absent",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[1].compute.core_count",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[1].compute.apple_generation",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[1].recommended_working_set_bytes",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[1].links",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "memory.pressure",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "memory.commit_limit_bytes",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "memory.commit_used_bytes",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].processes",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].compute_mode",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].mig_enabled",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].mig_pending",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].luid",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].vulkan_uuid",
+          "reason": "library_absent",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[1].processes",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[1].compute_mode",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[1].mig_enabled",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[1].mig_pending",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[1].luid",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[1].vulkan_uuid",
+          "reason": "library_absent",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].driver.version",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[1].driver.version",
+          "reason": "not_implemented_on_platform"
+        }
+      ],
+      "why": "The target is stated now; the driver version is not."
+    }
+  ]
+}

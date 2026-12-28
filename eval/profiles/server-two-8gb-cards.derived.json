@@ -1,0 +1,37 @@
+{
+  "name": "server-two-8gb-cards",
+  "base": "linux-nvidia-server",
+  "why": "The written server reduced to the commonest gaming desktop: eight gibibytes on the card and thirty-two in the machine.",
+  "changes": [
+    {
+      "fact": "/gpus/0/vram_total_bytes",
+      "to": 8589934592,
+      "why": "An entry-level card."
+    },
+    {
+      "fact": "/gpus/0/vram_free_bytes",
+      "to": 8053063680,
+      "why": "Nearly all of it free."
+    },
+    {
+      "fact": "/gpus/1/vram_total_bytes",
+      "to": 8589934592,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/vram_free_bytes",
+      "to": 8053063680,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/memory/total_bytes",
+      "to": 34359738368,
+      "why": "A desktop's memory."
+    },
+    {
+      "fact": "/memory/available_bytes",
+      "to": 28991029248,
+      "why": "Most of it free."
+    }
+  ]
+}

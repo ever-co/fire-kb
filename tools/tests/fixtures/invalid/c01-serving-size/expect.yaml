@@ -1,0 +1,2 @@
+# Synthetic test fixture: an image entry whose pixels are not its width times its height. Overlay on valid/base; not KB content.
+codes: [C01_SERVING_SIZE]

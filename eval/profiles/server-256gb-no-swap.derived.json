@@ -1,0 +1,22 @@
+{
+  "name": "server-256gb-no-swap",
+  "base": "linux-nvidia-server",
+  "why": "The written server with two thirds of its memory and no swap, to move the main-memory budget without touching the cards.",
+  "changes": [
+    {
+      "fact": "/memory/total_bytes",
+      "to": 274877906944,
+      "why": "Fewer modules."
+    },
+    {
+      "fact": "/memory/available_bytes",
+      "to": 253403070464,
+      "why": "Most of it free."
+    },
+    {
+      "fact": "/memory/swap_total_bytes",
+      "to": 0,
+      "why": "No swap configured."
+    }
+  ]
+}

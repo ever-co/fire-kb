@@ -1,0 +1,12 @@
+# Synthetic test fixture (not KB content): a disk image pin on the reserved example.org domain.
+- id: example.driver.image
+  kind: driver-installer
+  urls: ["https://example.org/releases/download/d1/example-driver.dmg"]
+  bytes: 2048
+  sha256: "5555555555555555555555555555555555555555555555555555555555555555"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: dmg

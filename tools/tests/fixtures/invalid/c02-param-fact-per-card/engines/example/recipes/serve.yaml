@@ -1,0 +1,49 @@
+# Synthetic test fixture (not KB content): a serve recipe whose verify makes a real request.
+schema: ever-fire/recipe@1
+id: engine.example/serve
+subject: engine.example
+verb: serve
+summary: Start the example server for the chosen model and prove it answers.
+params:
+  engine_dir: { type: ref, ref: fire_path, default: "engines/example/{pin.build}", from: plan }
+  model_path: { type: ref, ref: model, from: plan }
+  model_name: { type: ref, ref: model_id, from: plan }
+  context: { type: int, range: { min: 2048, max: 131072 }, from: profile, fact: "gpus[any].vram_total_bytes" }
+  sequences: { type: int, range: { min: 1, max: 64 }, from: plan, fact: plan.sequences }
+  port: { type: ref, ref: port, from: plan }
+  model:
+    type: enum
+    values: [example-model-1b.gguf.q4-k-m]
+    default: example-model-1b.gguf.q4-k-m
+    from: brain
+    describe: Model file to fetch.
+variants:
+  - id: any
+    when: { fact: installed.engines, has: engine.example }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from: [{ url: "https://example.org/engine/server", read: 2026-11-01 }]
+    steps:
+      - { id: get-model, kind: fetch, artifact: "{model}" }
+      - { id: register, kind: service, op: register, service: example-server }
+      - { id: start, kind: service, op: start, service: example-server }
+    verify:
+      - { id: healthy, kind: http_check, service: example-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: example-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-token.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", non_empty: true } }
+      # Reads back a value it applied: the served context is the plan's.
+      - id: context-applied
+        kind: http_check
+        service: example-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "n_ctx", eq: "{context}" } }
+      - { id: speed, kind: benchmark, service: example-server, profile: bench.text-example }
+    on_failure:
+      start:
+        - { alt: smaller-context, do: retry, with: { context: half }, when: { fact: plan.context, gt: 8192 } }
+        - { alt: stop, do: abort }
+    rollback: auto

@@ -1,0 +1,4 @@
+{
+  "query": "What is the capital of France?",
+  "documents": ["A violin normally has four strings.", "Paris is the capital of France."]
+}

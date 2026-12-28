@@ -1,0 +1,22 @@
+{
+  "name": "laptop-4gb",
+  "base": "cpu-only-8gb-laptop",
+  "why": "The written small laptop with half its memory: small enough that little or nothing of the catalog fits, so the plan has to say what does not fit rather than choose the least bad.",
+  "changes": [
+    {
+      "fact": "/memory/total_bytes",
+      "to": 4294967296,
+      "why": "Half the memory."
+    },
+    {
+      "fact": "/memory/available_bytes",
+      "to": 1073741824,
+      "why": "A quarter of it free."
+    },
+    {
+      "fact": "/gpus/0/shared_memory_bytes",
+      "to": 2147483648,
+      "why": "The integrated device may share half of it."
+    }
+  ]
+}

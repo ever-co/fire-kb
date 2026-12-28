@@ -1,0 +1,6 @@
+# The server uses the same paths and request shapes as Fire. Fire lists models itself.
+# Each slot has a separate process and answers its own routes. Every service definition
+# repeats this full list in its api (D-K07-8).
+adapter:
+  kind: passthrough
+  routes: [chat, completions, embeddings, rerank, audio_speech]

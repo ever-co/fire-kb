@@ -1,0 +1,376 @@
+# The folder builds TensorFold loads (DECISIONS.md K-70): every file its pinned build reads from each folder, and
+# the licence file where the folder has one. A folder's other files are not pinned because the engine does not read
+# them: the card, pictures, the image and video settings, and the vocabulary that the tokenizer file already holds.
+#
+# Read on 2026-12-13 at the revisions named. The size and digest of a large file are the hub's large-file records.
+# The hub publishes no SHA-256 for a file it keeps in git: each of those was read once, checked against the hub's git
+# object id and hashed, and not kept. No weight file was downloaded.
+#
+# All four repositories are tagged Apache-2.0 and none is gated. Only the 27B's carries a licence file.
+#
+# NOT PINNED: `mtp-4bit.safetensors` of the 35B (475 MB), a drafting head. The weights index does not list it, and the
+# engine opens it only when it is told to, which the one service definition does for no model.
+
+- id: qwen3-5-2b.mlx-4bit.chat-template
+  kind: model-file
+  urls: ["https://huggingface.co/mlx-community/Qwen3.5-2B-MLX-4bit/resolve/93760be4f1f69842a46bc13dbdc0f19e291392a3/chat_template.jinja"]
+  bytes: 7755
+  sha256: "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: txt
+  note: chat_template.jinja of mlx-community/Qwen3.5-2B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-5-2b.mlx-4bit.config
+  kind: model-file
+  urls: ["https://huggingface.co/mlx-community/Qwen3.5-2B-MLX-4bit/resolve/93760be4f1f69842a46bc13dbdc0f19e291392a3/config.json"]
+  bytes: 3113
+  sha256: "beb7fc5a6e0405fe332821cf1a8ef7b69bb390a8c8933171647de5579debf949"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: config.json of mlx-community/Qwen3.5-2B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-5-2b.mlx-4bit.weights
+  kind: model-file
+  urls: ["https://huggingface.co/mlx-community/Qwen3.5-2B-MLX-4bit/resolve/93760be4f1f69842a46bc13dbdc0f19e291392a3/model.safetensors"]
+  bytes: 1722271785
+  sha256: "713fe7e5d3c3965f7106b0d0ee17615f7869c23c8d327996df8c1196fbcf07d5"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model.safetensors of mlx-community/Qwen3.5-2B-MLX-4bit; its digest is the hub's large-file record.
+
+- id: qwen3-5-2b.mlx-4bit.weights-index
+  kind: model-file
+  urls: ["https://huggingface.co/mlx-community/Qwen3.5-2B-MLX-4bit/resolve/93760be4f1f69842a46bc13dbdc0f19e291392a3/model.safetensors.index.json"]
+  bytes: 81722
+  sha256: "8294c05cca7d53a6c33e3db2b379539bd296d054e0b689711b16b6ac93c7e49d"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: model.safetensors.index.json of mlx-community/Qwen3.5-2B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-5-2b.mlx-4bit.tokenizer
+  kind: model-file
+  urls: ["https://huggingface.co/mlx-community/Qwen3.5-2B-MLX-4bit/resolve/93760be4f1f69842a46bc13dbdc0f19e291392a3/tokenizer.json"]
+  bytes: 19989343
+  sha256: "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer.json of mlx-community/Qwen3.5-2B-MLX-4bit; its digest is the hub's large-file record.
+
+- id: qwen3-5-2b.mlx-4bit.tokenizer-config
+  kind: model-file
+  urls: ["https://huggingface.co/mlx-community/Qwen3.5-2B-MLX-4bit/resolve/93760be4f1f69842a46bc13dbdc0f19e291392a3/tokenizer_config.json"]
+  bytes: 1139
+  sha256: "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer_config.json of mlx-community/Qwen3.5-2B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-8-27b.mlx-4bit.licence
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/LICENSE"]
+  bytes: 11544
+  sha256: "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: txt
+  note: LICENSE of TensorFold/Qwen3.8-27B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-8-27b.mlx-4bit.chat-template
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/chat_template.jinja"]
+  bytes: 8952
+  sha256: "c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: txt
+  note: chat_template.jinja of TensorFold/Qwen3.8-27B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-8-27b.mlx-4bit.config
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/config.json"]
+  bytes: 4932
+  sha256: "14b65a0ee06517060a6bbd979bb1a8ff54e7b304b1a1f01d54344b88b8285e85"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: config.json of TensorFold/Qwen3.8-27B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-8-27b.mlx-4bit.generation-config
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/generation_config.json"]
+  bytes: 202
+  sha256: "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: generation_config.json of TensorFold/Qwen3.8-27B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-8-27b.mlx-4bit.weights-1
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/model-00001-of-00003.safetensors"]
+  bytes: 5343268662
+  sha256: "6cc1508e96fb5d0865dfd5753a79f4ec60651bf3e2a82844a7e8ae9c60528c0d"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model-00001-of-00003.safetensors of TensorFold/Qwen3.8-27B-MLX-4bit; its digest is the hub's large-file record.
+
+- id: qwen3-8-27b.mlx-4bit.weights-2
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/model-00002-of-00003.safetensors"]
+  bytes: 5354185130
+  sha256: "83f2a20ca8058f486a3634a27faf99587f4cd3c156a83dee34fb99e6ac178670"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model-00002-of-00003.safetensors of TensorFold/Qwen3.8-27B-MLX-4bit; its digest is the hub's large-file record.
+
+- id: qwen3-8-27b.mlx-4bit.weights-3
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/model-00003-of-00003.safetensors"]
+  bytes: 5357087557
+  sha256: "31b8c91ef899f79efaaa69e3d2c096f6e2ebeb2ff20e29222abbd9ebc79e560a"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model-00003-of-00003.safetensors of TensorFold/Qwen3.8-27B-MLX-4bit; its digest is the hub's large-file record.
+
+- id: qwen3-8-27b.mlx-4bit.weights-index
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/model.safetensors.index.json"]
+  bytes: 218281
+  sha256: "13b840162b4cb35c66fef7df072f7dbb4717908204364f5e5d9f9655a2758fa8"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: model.safetensors.index.json of TensorFold/Qwen3.8-27B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-8-27b.mlx-4bit.tokenizer
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/tokenizer.json"]
+  bytes: 19989325
+  sha256: "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer.json of TensorFold/Qwen3.8-27B-MLX-4bit; its digest is the hub's large-file record.
+
+- id: qwen3-8-27b.mlx-4bit.tokenizer-config
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.8-27B-MLX-4bit/resolve/22d8d538154e0e5b6f8dcb1fcc74a60a0798104c/tokenizer_config.json"]
+  bytes: 1165
+  sha256: "792fa3f0cb88b111e54ef3134c873531008c4df471d108da17903426e308aa7b"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer_config.json of TensorFold/Qwen3.8-27B-MLX-4bit; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-8-27b.dflash2.config
+  kind: model-file
+  urls: ["https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2/resolve/50307d4c4cde6860d4eee73e2547cd786fe8e8a4/config.json"]
+  bytes: 1239
+  sha256: "873e3556509b0da06e29654ba00d4944888d4b5e8a33afde25f7eb27d321e980"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: config.json of z-lab/Qwen3.8-27B-DFlash2; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-8-27b.dflash2.weights
+  kind: model-file
+  urls: ["https://huggingface.co/z-lab/Qwen3.8-27B-DFlash2/resolve/50307d4c4cde6860d4eee73e2547cd786fe8e8a4/model.safetensors"]
+  bytes: 3848817896
+  sha256: "67fc76d68dc5a9415511a4f394ef744d67510cd20e93b37cc2cc7d28e4bab65c"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model.safetensors of z-lab/Qwen3.8-27B-DFlash2; its digest is the hub's large-file record.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.chat-template
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/chat_template.jinja"]
+  bytes: 7764
+  sha256: "e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: txt
+  note: chat_template.jinja of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.config
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/config.json"]
+  bytes: 23591
+  sha256: "a822a9e48b0aafbe3144ec37d4fb067e178ed96615ce6e4420b3149893cc5767"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: config.json of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.generation-config
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/generation_config.json"]
+  bytes: 202
+  sha256: "e70c136c1b78ddc1fb0905bac8e733a4dc448d4f852a5dd75143fffc70be550e"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: generation_config.json of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.weights-1
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/model-00001-of-00004.safetensors"]
+  bytes: 5288196018
+  sha256: "09f3e6ecb0b7af6e6a38bc8169a134c821b0924c2679b2bb8f4426ad38d032b8"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model-00001-of-00004.safetensors of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest is the hub's large-file record.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.weights-2
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/model-00002-of-00004.safetensors"]
+  bytes: 5368472749
+  sha256: "31dcdb1c49eebdb1505bd14e3cb33f9cf900bd2546b638f2464694ae763a033f"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model-00002-of-00004.safetensors of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest is the hub's large-file record.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.weights-3
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/model-00003-of-00004.safetensors"]
+  bytes: 5368324139
+  sha256: "3e66de06a1f03dade16a612a368cfce4a4c9caa4efd7d28185454384082cec03"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model-00003-of-00004.safetensors of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest is the hub's large-file record.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.weights-4
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/model-00004-of-00004.safetensors"]
+  bytes: 4377211365
+  sha256: "a5d0cf03519c26f8b506df6b0ba60526e5c08c8cea22d0c21ce92950e58a5422"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: model-00004-of-00004.safetensors of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest is the hub's large-file record.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.weights-index
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/model.safetensors.index.json"]
+  bytes: 215755
+  sha256: "0b28df60e33753a14e816d3b31577ae2c93884c58430a4a6de6ae9ea483842ea"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: model.safetensors.index.json of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest was read once at the revision; its git object id matched the hub's.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.tokenizer
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/tokenizer.json"]
+  bytes: 19989343
+  sha256: "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer.json of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest is the hub's large-file record.
+
+- id: qwen3-6-35b-a3b.mlx-4bit.tokenizer-config
+  kind: model-file
+  urls: ["https://huggingface.co/TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP/resolve/81169a9bc511a27c1b4eedb77a2cd98ced431847/tokenizer_config.json"]
+  bytes: 1139
+  sha256: "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: json
+  note: tokenizer_config.json of TensorFold/Qwen3.6-35B-A3B-MLX-4bit-MTP; its digest was read once at the revision; its git object id matched the hub's.

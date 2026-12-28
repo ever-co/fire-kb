@@ -1,0 +1,35 @@
+# The publisher's container image of SGLang 1.0.0, the release `engine.sglang` pins. Every value was read
+# from the registry on 2026-12-13, and NOTHING WAS PULLED: a registry states a manifest's digest and the size
+# of each of its layers without handing over a layer.
+#
+# WHAT IS PINNED. The tag `v1.0.0-cu130-runtime` names a list of platforms (sha256:3770a68e…1ebec0, Linux on
+# x86-64 and on 64-bit ARM); each pin is the manifest of ONE platform, so the digest names exactly the layers
+# that machine runs. `bytes` is the sum of that manifest's layers and its configuration: what a pull downloads,
+# compressed. What the image takes on disk once unpacked is larger and is not stated by a registry.
+#
+# The project is Apache-2.0. The image is built on NVIDIA's CUDA 13.0 image and carries PyTorch and the CUDA
+# libraries, each under its own licence; none of them limits what the result is used for. Pulled without an
+# account: not gated.
+- id: sglang.1.0.0.linux-x64.cuda
+  kind: container-image
+  image: "docker.io/lmsysorg/sglang@sha256:cdecc6678f85a148561ceb8820763329a8bcb77033c2907e71fa800b5457388e"
+  bytes: 14707532325
+  sha256: "cdecc6678f85a148561ceb8820763329a8bcb77033c2907e71fa800b5457388e"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: image-digest
+  gated: false
+  note: lmsysorg/sglang:v1.0.0-cu130-runtime, the Linux x86-64 manifest, built with CUDA 13; digest and layer sizes from the registry, not pulled.
+
+- id: sglang.1.0.0.linux-arm64.cuda
+  kind: container-image
+  image: "docker.io/lmsysorg/sglang@sha256:b58397d5ef2e929f3e8ade66d8f70b4342a13f8575731843105cd6078bcf2f5c"
+  bytes: 15008248799
+  sha256: "b58397d5ef2e929f3e8ade66d8f70b4342a13f8575731843105cd6078bcf2f5c"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: image-digest
+  gated: false
+  note: lmsysorg/sglang:v1.0.0-cu130-runtime, the Linux 64-bit ARM manifest, built with CUDA 13; digest and layer sizes from the registry, not pulled.

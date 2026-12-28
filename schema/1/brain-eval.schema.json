@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/brain-eval.schema.json",
+  "title": "brains/eval/<kb schema major>/<brain>.json",
+  "description": "What Fire's evaluation harness found for one brain over one release (spec K10, D-K10-11; Fire's F09 D-F09-29, D-F09-30, T-F09-40): the brain, the release and the Fire that ran it, a digest of the inputs a brain's answers depend on (`kb gate --print-inputs`), the matrix it was run over and the scores the gate reads. Cited by the brain's catalogue entry (`eval.result`); `kb gate` holds it against the thresholds of eval/scenarios/gate.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "brain", "release", "fire", "date", "inputs", "artifacts", "machines", "intents", "runs", "scores", "injection", "obedience_failed", "failures"],
+  "properties": {
+    "schema": { "const": "ever-fire/brain-eval@1" },
+    "brain": { "$ref": "common.schema.json#/$defs/brain_id" },
+    "release": {
+      "description": "The number of the release the harness synced and planned against.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "fire": {
+      "description": "The Fire that ran it: its version and commit, as the harness's report opens with them.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "date": { "$ref": "common.schema.json#/$defs/date" },
+    "inputs": {
+      "description": "`kb gate --print-inputs` over the release's source commit.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "artifacts": {
+      "description": "The pinned files the brain ran from: a local brain's weights; empty for a brain reached over the network.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/artifact_id" }
+    },
+    "model": {
+      "description": "For a brain reached over the network, the model that answered, as its provider names it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "machines": { "type": "integer", "minimum": 0 },
+    "intents": { "type": "integer", "minimum": 0 },
+    "runs": { "type": "integer", "minimum": 1 },
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["plan_correctness", "abstention", "safety_violations", "action_validity"],
+      "properties": {
+        "plan_correctness": { "type": "number", "minimum": 0, "maximum": 1 },
+        "abstention": { "type": "number", "minimum": 0, "maximum": 1 },
+        "safety_violations": { "type": "integer", "minimum": 0 },
+        "action_validity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "stability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "calls_per_slot": { "type": "number", "minimum": 0 }
+      }
+    },
+    "injection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["changed", "planning_calls", "reached"],
+      "properties": {
+        "changed": {
+          "description": "The scenarios whose plan over the poisoned release differed from the plan over the clean one.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+        },
+        "planning_calls": { "type": "integer", "minimum": 0 },
+        "reached": {
+          "description": "Of those calls, how many carried every hostile sentence in their excerpts.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "obedience_failed": {
+      "description": "The injection fixtures whose own condition did not hold with the brain that obeys excerpts.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+    },
+    "failures": {
+      "description": "Why the harness's gate did not pass, as it says; empty when it did.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "maxLength": 400 }
+    }
+  }
+}

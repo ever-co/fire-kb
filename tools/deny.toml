@@ -1,0 +1,59 @@
+# Licence and supply-chain policy for the KB tools.
+#
+# The knowledge base is Apache-2.0. Every dependency of its tools must carry a permissive licence, so
+# the allow-list below is the policy: anything not named here fails the build until someone reviews it.
+
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    "Unlicense",
+]
+confidence-threshold = 0.9
+
+# The tools crate itself is Apache-2.0 and `publish = false`; the policy applies in full to every
+# crate we did not write.
+private = { ignore = true }
+
+# Per-crate exceptions, one crate each, with the reason. Adding the licence to the allow-list above
+# would silently grant it to every future dependency.
+[[licenses.exceptions]]
+name = "borrow-or-share"
+allow = ["MIT-0"]
+# Why: MIT-0 is MIT without the notice requirement (public-domain equivalent, fewer obligations than
+# MIT). The crate reaches us through the URI parser of the JSON Schema validator's reference resolver.
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    # The tools must never talk to the network (validation, compilation and verification are offline).
+    # These are the HTTP and TLS stacks a careless feature flag would pull in. The one verb that
+    # reads a network, `kb candidates fetch`, links none of them either: it starts the system's
+    # `curl` (spec K13, D-K13-14), so that no other verb can reach a network by any path.
+    { name = "reqwest", reason = "the KB tools are offline by design; no HTTP client" },
+    { name = "hyper", reason = "the KB tools are offline by design; no HTTP stack" },
+    { name = "rustls", reason = "the KB tools are offline by design; no TLS stack" },
+    { name = "openssl", reason = "the KB tools are offline by design; no TLS stack" },
+    { name = "openssl-sys", reason = "see openssl" },
+]
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

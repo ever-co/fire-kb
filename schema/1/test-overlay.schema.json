@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/test-overlay.schema.json",
+  "title": "The test catalogue's list of replacements (test/overlay.yaml)",
+  "description": "Spec K16, D-K16-4. `test/` is laid over the catalogue in a test build: a file there is added, or stands in place of the catalogue's file of the same path. Every file that stands in place of one is listed here with its reason. Read by `kb validate`; never in a bundle.",
+  "type": "object",
+  "properties": {
+    "replaces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "description": "The file's path in the catalogue, which is its path under `test/` without the folder's name.",
+            "$ref": "common.schema.json#/$defs/kb_file_ref"
+          },
+          "why": {
+            "description": "Why a test build needs another file here, in a sentence or two.",
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 600
+          },
+          "made_from": {
+            "description": "For an edited copy: the SHA-256 of the catalogue's file it was made from, its text with line feeds. When the catalogue's file changes, validation fails until the change is carried over and this is stated anew. Absent: the file is written on its own and owes the catalogue's nothing.",
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": ["path", "why"],
+        "additionalProperties": false
+      }
+    },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["replaces", "reviewed"],
+  "additionalProperties": false
+}

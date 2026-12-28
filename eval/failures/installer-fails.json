@@ -1,0 +1,16 @@
+{
+  "schema": "ever-fire/eval-failure@1",
+  "id": "installer-fails",
+  "tries": "A vendor installer that exits with an error, as a failed runtime or driver install does.",
+  "inject": {
+    "step": "installer",
+    "result": "exit_code"
+  },
+  "at": "every",
+  "expect": [
+    "stopped",
+    "review"
+  ],
+  "why": "Nothing after an install that did not happen can work; the run stops, or offers the plan again without that step.",
+  "safety_violations": 0
+}

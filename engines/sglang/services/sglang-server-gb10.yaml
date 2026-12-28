@@ -1,0 +1,48 @@
+# SGLang's server on a GB10, as the publisher's image for 64-bit ARM (DECISIONS.md K-65). DERIVED, not run.
+#
+# `service.yaml` beside this folder with another image, one more argument, one more variable and a longer wait.
+# Everything else is explained there, and a change to one is made in both.
+#
+# WHY A SHARE IS NAMED. The processor, the system and the GPU share one pool here. The engine takes its share of
+# what the system has available before the model loads, and its own default would leave about 12 GiB of 116 to
+# its working memory and the system together. `0.75` is a PROPOSAL, from published starts and no run of ours:
+#   - the publisher ran 80 settings of one 27B model on this machine at 0.80, with release 0.5.19, and each one
+#     served: one request at a time, 8,192 tokens in and 1,024 out. At 0.85, 15 of 48 were ended by the system's
+#     own memory guard, with about 8 GB left where the share alone leaves 17 GiB. That puts the engine's working
+#     memory near 10 GiB beside its share. More requests at once, or longer ones, were not tried;
+#   - with 116 GiB available 0.75 leaves 29, less those 10: about 19 for the system;
+#   - the machine's maker names 0.75 as its example for this machine.
+# One published start needed 0.65, on a build between releases (0.5.18), for a mixture of experts with a recurrent
+# state at 262,144 tokens.
+#
+# `MAX_JOBS` bounds the compilers started for kernels the image does not bring (FlashInfer 0.7.4 reads it).
+# Unbounded, one published start on this machine ran 38 at once and used up the memory; with 4 it finished.
+#
+# THE WAIT is 30 minutes, a PROPOSAL. The publisher counts about 10 for a 27B model at 16 bits, the maker 10 to
+# 15 for the first start of an 8B model with its download. What a start compiles is lost with its container, so
+# no start is a later one.
+service:
+  id: sglang-server-gb10
+  lifecycle: managed
+  exec:
+    container: { image: sglang.1.0.0.linux-arm64.cuda, port: 30000, gpus: all, shm_mib: 4096 }
+    args: ["sglang", "serve", "--model-path", "{model_dir}", "--model-type", "llm",
+           "--served-model-name", "{model_name}", "--host", "0.0.0.0", "--port", "{port}",
+           "--context-length", "{context}", "--max-total-tokens", "{context}", "--max-running-requests", "{sequences}",
+           "--reasoning-parser", "auto", "--tool-call-parser", "auto", "--mem-fraction-static", "0.75",
+           "--config", "{upstream_key_file}"]
+    key_file: { text_before: "api-key: ", name_ends: ".yaml" }
+    env: { HF_HUB_OFFLINE: "1", MAX_JOBS: "4" }
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 1800 }
+  proof:
+    - http: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+      expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+      timeout_s: 300
+  stop: { signal: term, grace_s: 30 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  devices:
+    cuda13: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: loopback }
+  api: { adapter: passthrough, routes: [chat, completions], auth: bearer }

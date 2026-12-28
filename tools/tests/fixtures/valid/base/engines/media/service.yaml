@@ -1,0 +1,21 @@
+# Synthetic test fixture (not KB content): speech to text; its proof sends a form.
+service:
+  id: media-stt
+  lifecycle: managed
+  exec:
+    bin: "{engine_dir}/media-server"
+    args: ["--port", "{port}", "-m", "{model_path}", "--threads", "{threads}"]
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200, body: { content_type: "text/plain", min_bytes: 1 } }, timeout_s: 60 }
+  proof:
+    - http:
+        method: POST
+        path: /v1/audio/transcriptions
+        multipart: { file: { artifact: bench-input.speech }, response_format: json, prompt: { text_ref: proof/prompt.txt } }
+      expect: { status: 200, json: { path: text, non_empty: true } }
+      timeout_s: 120
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [embeddings, audio_transcriptions, images_generations, images_edits, videos], auth: none }

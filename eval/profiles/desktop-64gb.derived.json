@@ -1,0 +1,17 @@
+{
+  "name": "desktop-64gb",
+  "base": "this-machine-full",
+  "why": "The recorded desktop with twice its memory: a processor-only machine on which the larger candidates fit and the ranking has a real choice between speed and capability.",
+  "changes": [
+    {
+      "fact": "/memory/total_bytes",
+      "to": 68719476736,
+      "why": "Four modules of twice the size."
+    },
+    {
+      "fact": "/memory/available_bytes",
+      "to": 51539607552,
+      "why": "Three quarters of it free."
+    }
+  ]
+}

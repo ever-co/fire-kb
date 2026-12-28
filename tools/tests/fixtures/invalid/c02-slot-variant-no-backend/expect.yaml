@@ -1,0 +1,2 @@
+# Synthetic test fixture: an engine's serve variant with no backend that is no slot variant. Overlay on valid/base; not KB content.
+codes: [C02_SLOT_VARIANT]

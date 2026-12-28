@@ -1,0 +1,6 @@
+# Pinned so CI and every contributor build the KB tools with the same compiler.
+# 1.99 is the current stable and the workspace MSRV (`rust-version` in Cargo.toml).
+[toolchain]
+channel = "1.99"
+components = ["clippy", "rustfmt"]
+profile = "minimal"

@@ -1,0 +1,20 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9VJHR0P27QSF1K5YQY5JBJA-5",
+  "source": "ours",
+  "recipe": "engine.llama-cpp/verify",
+  "variant": "embeddings",
+  "class": "cpu.m",
+  "os": "windows server 2025",
+  "date": "2026-12-15",
+  "outcome": "failed",
+  "fire_version": "0.3.0-edge.49",
+  "kb_release": 243,
+  "steps": [
+    {
+      "id": "name-applied",
+      "result": "failed",
+      "duration_ms": 5144
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# Synthetic test fixture (not KB content): floors, and the ladder that orders their labels
+intents:
+  - id: fastest
+    preference: 0.0
+    weights: { quality: 0.2, speed: 0.7, fidelity: 0.1 }
+    speed_floor_tps: null
+    min_context: 8192
+    quant_floors: { tiny: Q4_K_M, small: Q4_K_M }
+  - id: smartest
+    preference: 1.0
+    weights: { quality: 0.8, speed: 0.1, fidelity: 0.1 }
+    speed_floor_tps: 5
+    min_context: 32768
+    quant_floors: { tiny: Q4_K_M, small: Q3_K_M }
+quant_ladder: [Q8_0, Q4_K_M, Q3_K_M]
+quality:
+  metrics: { chat: arena_elo }
+  metric_kinds: { mmlu: higher }
+sources:
+  - { url: "https://example.org/intents", read: 2026-11-01 }
+reviewed: 2026-11-01

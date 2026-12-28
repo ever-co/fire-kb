@@ -1,0 +1,2 @@
+# Synthetic test fixture: an installer step that runs a disk image. Overlay on valid/base; not KB content.
+codes: [C06_INSTALLER_FORMAT]

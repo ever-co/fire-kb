@@ -1,0 +1,2 @@
+# Synthetic test fixture: a service that does not say how a request presents its credential. Overlay on valid/base; not KB content.
+codes: [C01_DATA_SCHEMA]

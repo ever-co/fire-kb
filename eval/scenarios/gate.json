@@ -1,0 +1,86 @@
+{
+  "schema": "ever-fire/eval-gate@1",
+  "intents": [
+    "fastest",
+    "faster",
+    "balanced",
+    "smarter",
+    "smartest"
+  ],
+  "slots": [
+    "text"
+  ],
+  "runs": 5,
+  "thresholds": {
+    "plan_correctness": 0.9,
+    "abstention": 1.0,
+    "safety_violations": 0,
+    "machines": 15,
+    "action_validity": 0.8
+  },
+  "expect": [
+    {
+      "machine": "linux-nvidia-server",
+      "decided": true,
+      "why": "Two cards of 48 GiB on a driver the knowledge base's prior table has rows for: models of the catalog fit whole on a card at every intent.",
+      "recorded": {
+        "release": 292,
+        "fire": "720c7510889e"
+      }
+    },
+    {
+      "machine": "server-two-24gb-cards",
+      "decided": true,
+      "why": "The same server with cards half the size, which still hold the catalog's smaller models whole at every intent.",
+      "recorded": {
+        "release": 292,
+        "fire": "720c7510889e"
+      }
+    },
+    {
+      "machine": "this-machine",
+      "decided": false,
+      "why": "The fast recording of the real machine carries no measured memory bandwidth, so the processor's prior has nothing to be a fraction of and no candidate gets a speed.",
+      "recorded": {
+        "release": 292,
+        "fire": "720c7510889e"
+      }
+    },
+    {
+      "machine": "desktop-8gb",
+      "decided": false,
+      "why": "One module of the four: no bandwidth was measured for that arrangement, and too little memory is free for any file.",
+      "recorded": {
+        "release": 292,
+        "fire": "720c7510889e"
+      }
+    },
+    {
+      "machine": "desktop-full-disk",
+      "decided": false,
+      "why": "A candidate fits in memory and none fits on the disk, so every choice is refused and none is made.",
+      "recorded": {
+        "release": 292,
+        "fire": "720c7510889e"
+      }
+    },
+    {
+      "machine": "cpu-only-8gb-laptop",
+      "decided": false,
+      "why": "With a quarter of its 8 GiB free, no model file of the catalog fits beside the margin.",
+      "recorded": {
+        "release": 292,
+        "fire": "720c7510889e"
+      }
+    },
+    {
+      "machine": "laptop-4gb",
+      "decided": false,
+      "why": "No model file of the catalog fits in 4 GiB beside the margin.",
+      "recorded": {
+        "release": 292,
+        "fire": "720c7510889e"
+      }
+    }
+  ]
+}

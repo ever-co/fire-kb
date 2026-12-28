@@ -1,0 +1,361 @@
+{
+  "name": "windows-arm64-laptop",
+  "base": "cpu-only-8gb-laptop",
+  "why": "The written Windows laptop on an ARM64 processor: Windows on ARM, the tag arm64-windows of the test matrix's cell 10, where no CUDA or ROCm exists and only native ARM64 builds run. No such machine exists in the project.",
+  "changes": [
+    {
+      "fact": "/os/arch",
+      "to": "arm64",
+      "why": "An ARM64 machine."
+    },
+    {
+      "fact": "/cpu/vendor",
+      "to": "qualcomm",
+      "why": "A Qualcomm processor."
+    },
+    {
+      "fact": "/cpu/cores/performance",
+      "to": 12,
+      "why": "Twelve cores of one kind."
+    },
+    {
+      "fact": "/cpu/cores/efficiency",
+      "to": 0,
+      "why": "No efficiency cores."
+    },
+    {
+      "fact": "/cpu/cores/physical",
+      "to": 12,
+      "why": "Twelve cores."
+    },
+    {
+      "fact": "/cpu/cores/smt",
+      "to": false,
+      "why": "One thread per core."
+    },
+    {
+      "fact": "/cpu/isa/avx2",
+      "to": false,
+      "why": "No x86 vector extensions on ARM."
+    },
+    {
+      "fact": "/cpu/isa/fma",
+      "to": false,
+      "why": "The same."
+    },
+    {
+      "fact": "/cpu/isa/f16c",
+      "to": false,
+      "why": "The same."
+    },
+    {
+      "fact": "/cpu/isa/avx_vnni",
+      "to": false,
+      "why": "The same."
+    },
+    {
+      "fact": "/cpu/isa/neon",
+      "to": true,
+      "why": "ARM's vector extension."
+    },
+    {
+      "fact": "/cpu/isa/dotprod",
+      "to": true,
+      "why": "The dot-product instructions."
+    },
+    {
+      "fact": "/cpu/isa/i8mm",
+      "to": true,
+      "why": "The 8-bit matrix instructions the engine's ARM64 Windows build needs."
+    },
+    {
+      "fact": "/gpus/0/vendor",
+      "to": "qualcomm",
+      "why": "Qualcomm processor graphics."
+    },
+    {
+      "fact": "/gpus/0/pci/vendor_id",
+      "to": "17cb",
+      "why": "Qualcomm's identifier in the PCI vendor registry."
+    },
+    {
+      "fact": "/gpus/0/driver/version",
+      "to": null,
+      "why": "A Qualcomm driver's version is not stated here."
+    },
+    {
+      "fact": "/gpus/0/driver/raw_version",
+      "to": null,
+      "why": "The same."
+    },
+    {
+      "fact": "/gpus/0/driver/date",
+      "to": null,
+      "why": "The same."
+    },
+    {
+      "fact": "/unknown",
+      "to": [
+        {
+          "fact": "os.kernel",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.distro",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.distro_version",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.hypervisor_vendor",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.cloud_provider",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.user_in_render_group",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.container.runtime",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "cpu.sockets",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.bf16",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.fp16",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.sve",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.sve2",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.isa.sme",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "cpu.numa_nodes",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "memory.cgroup_limit_bytes",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "memory.unified",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "memory.gpu_wired_limit_bytes",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "memory.measured_bandwidth_gbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "power.plan",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "power.thermal_state",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "network.online",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "network.metered",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "network.download_mbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "gpus[0].pci.address",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].vram_total_bytes",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].vram_free_bytes",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].uuid",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].driver.max_cuda",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].driver.model",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].compute.cuda_cc",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].compute.amd_gfx",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].compute.metal_family",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].pcie.gen_current",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].pcie.gen_max",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].pcie.width_current",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].pcie.width_max",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].power_limit_watts",
+          "reason": "api_failed"
+        },
+        {
+          "fact": "gpus[0].drives_display",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].removable",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "gpus[0].partitioned",
+          "reason": "not_implemented_on_platform"
+        },
+        {
+          "fact": "storage[0].seq_read_mbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "storage[0].rand_read_4k_iops",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "storage[0].rand_read_64k_mbps",
+          "reason": "not_measured"
+        },
+        {
+          "fact": "os.libc",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "os.libc_version",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].driver.vulkan_api",
+          "reason": "library_absent",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].memory_heaps",
+          "reason": "library_absent",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].driver.kernel_module",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].compute.core_count",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].compute.apple_generation",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].recommended_working_set_bytes",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].links",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "memory.pressure",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "memory.commit_limit_bytes",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "memory.commit_used_bytes",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].processes",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].compute_mode",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].mig_enabled",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].mig_pending",
+          "reason": "not_applicable"
+        },
+        {
+          "fact": "gpus[0].luid",
+          "reason": "not_implemented_on_platform",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].vulkan_uuid",
+          "reason": "library_absent",
+          "detail": "written profile: the reader that fills this was added after it was written"
+        },
+        {
+          "fact": "gpus[0].driver.version",
+          "reason": "not_implemented_on_platform"
+        }
+      ],
+      "why": "The ARM instruction sets are stated now; the driver version is not."
+    }
+  ]
+}

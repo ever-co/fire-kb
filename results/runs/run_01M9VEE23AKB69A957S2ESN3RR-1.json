@@ -1,0 +1,30 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9VEE23AKB69A957S2ESN3RR-1",
+  "source": "ours",
+  "recipe": "engine.stable-diffusion-cpp/install",
+  "variant": "windows-x64-cpu",
+  "class": "cpu.s",
+  "os": "windows server 2025",
+  "date": "2026-12-14",
+  "outcome": "ok",
+  "fire_version": "0.3.0-edge.49",
+  "kb_release": 243,
+  "steps": [
+    {
+      "id": "get-engine",
+      "result": "ok",
+      "duration_ms": 4348
+    },
+    {
+      "id": "unpack-engine",
+      "result": "ok",
+      "duration_ms": 260615
+    },
+    {
+      "id": "starts",
+      "result": "ok",
+      "duration_ms": 89023
+    }
+  ]
+}

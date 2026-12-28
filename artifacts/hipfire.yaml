@@ -1,0 +1,53 @@
+# The prebuilt Linux archives of hipfire 0.4.7, the release `engine.hipfire` pins: one per card
+# family the publisher builds for. Tag `v0.4.7` is an annotated tag on commit
+# e04c8bc8727ad6b844da3911292728a3195dd369, published 2026-11-15; every value below was read on
+# 2026-11-19.
+#
+# Size and digest of each archive: the release API's `size` and `digest`. The publisher's own
+# checksum file beside each archive (`<archive>.sha256`) states the same digest. The archives were
+# NOT downloaded, so `entries` and `unpacked_bytes` are not stated, and what
+# each holds is read from the publisher's build script at the tag (`scripts/build-binary-archive.sh`):
+# `bin/hipfire`, `bin/daemon`, `bin/kernels/compiled/<family>/`, `LICENSE` and `NOTICE`, at the
+# archive's root with no folder of its own. The HIP runtime is not inside.
+#
+# Apache-2.0 for the work as a whole, with some files MIT under their own header. Fetched without an
+# account: none is gated, none restricts what its result is used for, and none needs a licence
+# accepted first.
+- id: hipfire.0.4.7.linux-x64.rocm-gfx1100
+  kind: engine-archive
+  urls: ["https://github.com/warpfront/hipfire/releases/download/v0.4.7/hipfire-v0.4.7-linux-rocm-gfx1100-x64.tar.gz"]
+  bytes: 65764757
+  sha256: "82f528accb4d1bcef5494747fb29af977c1f7a7a6b0b147e3cf1480a4a9f1cd1"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  note: Release asset hipfire-v0.4.7-linux-rocm-gfx1100-x64.tar.gz; size and digest from the release API, matching the publisher's checksum file; not downloaded.
+
+- id: hipfire.0.4.7.linux-x64.rocm-gfx1151
+  kind: engine-archive
+  urls: ["https://github.com/warpfront/hipfire/releases/download/v0.4.7/hipfire-v0.4.7-linux-rocm-gfx1151-x64.tar.gz"]
+  bytes: 66928167
+  sha256: "9b6322b92108253cf906d2c3569d8b3eb05369e8d6013fa2c158e8a0b719e8e5"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  note: Release asset hipfire-v0.4.7-linux-rocm-gfx1151-x64.tar.gz; size and digest from the release API, matching the publisher's checksum file; not downloaded.
+
+- id: hipfire.0.4.7.linux-x64.rocm-gfx1201
+  kind: engine-archive
+  urls: ["https://github.com/warpfront/hipfire/releases/download/v0.4.7/hipfire-v0.4.7-linux-rocm-gfx1201-x64.tar.gz"]
+  bytes: 67476786
+  sha256: "b563bae5c287a5d4bb566490fb55785e99ccdb29e085a5d7c5dca64995c51f20"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  note: Release asset hipfire-v0.4.7-linux-rocm-gfx1201-x64.tar.gz; size and digest from the release API, matching the publisher's checksum file; not downloaded.

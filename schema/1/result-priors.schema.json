@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/result-priors.schema.json",
+  "title": "Estimator priors (results/priors.yaml)",
+  "description": "The pooled coefficients the speed estimator reads at the `prior` level, before anything is installed (design §6.2, architecture §11.2). The list compiles into `index/results.json` `priors` unchanged and in the same order. For one coefficient the rows are tried in that order; a row applies when the candidate's backend is among its `backends` (or it names none), its `pool` is the pool asked about (or it names none) and its `when` holds (or it has none). The first row that applies is the prior and its `id` is what the estimate names as its evidence; when none applies there is no prior for that coefficient on this machine.",
+  "type": "object",
+  "properties": {
+    "priors_version": { "type": "integer", "minimum": 1 },
+    "priors": { "type": "array", "items": { "$ref": "#/$defs/prior" } },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["priors_version", "priors", "sources", "reviewed"],
+  "additionalProperties": false,
+  "$defs": {
+    "prior": {
+      "description": "One pooled coefficient for one group of machines, with the evidence it rests on.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^prior\\.[a-z0-9]+([.-][a-z0-9]+)*$",
+          "maxLength": 96
+        },
+        "coefficient": {
+          "description": "achieved_gbps: bytes read per second during generation, in GB/s. bandwidth_fraction: the same as a fraction of the numeric fact named by `of`. moe_factor: multiplier on achieved bandwidth for a mixture-of-experts model whose bytes per token are taken as file bytes times active over total parameters. pp_reference_tps: prompt-processing tokens per second, at no depth, of a dense model of `reference_params_b` billion parameters. pp_depth_slope: fractional increase in prompt-processing time per token, per token of depth. moe_pp_factor: multiplier on prompt-processing speed scaled from the dense reference by active parameters, for a mixture-of-experts model. asr_rtf_reference: seconds of work per second of audio transcribed, for a model of `reference_params_b` active parameters, scaled in proportion to active parameters. tts_rtf_reference: seconds of work per second of audio produced, scaled the same way. tts_ttfa_reference_ms: milliseconds to the first audio of an answer, scaled the same way. img_s_reference: seconds per image at `reference_pixels` and `reference_steps`, scaled in proportion to active parameters, pixels and steps. vid_s_reference: seconds per clip at `reference_pixels`, `reference_steps` and `reference_frames`, scaled in proportion to active parameters, pixels, steps and frames. Each proportion is a first approximation (K07, D-K07-23). token_overhead_ms: the fixed cost of a token in milliseconds, as a correction around the file size the bandwidth rows were derived at (K14, D-K14-15): for a model held whole in one pool, time per token is A / B + c x (1 - A / A_ref), with A the bytes one token reads, B the achieved bandwidth, A_ref the row's `reference_gb` and c the smaller of the row's value and `max_share` x A_ref / B. At the reference size the estimate is what it is without the row. A Fire that does not know the word cannot read the table, so a row of it follows the Fire that reads it (C01_PRIOR_OVERHEAD).",
+          "enum": ["achieved_gbps", "bandwidth_fraction", "moe_factor", "pp_reference_tps", "pp_depth_slope", "moe_pp_factor", "asr_rtf_reference", "tts_rtf_reference", "tts_ttfa_reference_ms", "img_s_reference", "vid_s_reference", "token_overhead_ms"]
+        },
+        "pool": {
+          "description": "The memory pool a bandwidth coefficient describes: a card's own memory, memory shared by processor and GPU, or system memory read by the processor.",
+          "enum": ["vram", "unified", "ram"]
+        },
+        "backends": {
+          "type": "array",
+          "items": { "$ref": "common.schema.json#/$defs/backend" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "when": { "$ref": "predicate.schema.json" },
+        "of": {
+          "description": "For bandwidth_fraction: the numeric fact, in GB/s, the fraction is taken of.",
+          "$ref": "predicate.schema.json#/$defs/fact_path"
+        },
+        "value": { "type": "number", "exclusiveMinimum": 0 },
+        "low": { "type": "number", "exclusiveMinimum": 0 },
+        "high": { "type": "number", "exclusiveMinimum": 0 },
+        "spread": {
+          "description": "What `low` and `high` are: the tenth and ninetieth percentile of the rows, or their smallest and largest value where the rows are too few for percentiles.",
+          "enum": ["p10-p90", "range"]
+        },
+        "rows": {
+          "description": "How many measured rows the value was pooled from; 0 for a proposal with none.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "basis": {
+          "description": "derived: this project's arithmetic over rows published by others. proposal: no measurement behind it. measured: the median of rows measured by this project or shared by people, one vote per hardware configuration (K09, D-K09-4); written only by `kb compile` from results/measured.json, never in results/priors.yaml by hand.",
+          "enum": ["derived", "proposal", "measured"]
+        },
+        "reference_params_b": {
+          "description": "For pp_reference_tps and the five coefficients of the other slots: the active parameter count, in billions, of the model the figure was measured on.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "reference_pixels": {
+          "description": "For img_s_reference and vid_s_reference: the pixels of one frame (width times height) the figure was measured at.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "reference_steps": {
+          "description": "For img_s_reference and vid_s_reference: the sampling steps the figure was measured at.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "reference_frames": {
+          "description": "For vid_s_reference: the frames of the clip the figure was measured at.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "reference_gb": {
+          "description": "For token_overhead_ms: the bytes one token reads, in GB (a thousand million bytes), at which the bandwidth rows were derived and the correction is nought.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_share": {
+          "description": "For token_overhead_ms: the largest share of the reference file's own token time the fixed cost may be, above nought and below one. It keeps a pooled figure laid on a fast device from exceeding the whole time that device needs.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "sources": { "$ref": "common.schema.json#/$defs/sources" },
+        "source_refs": {
+          "description": "Written only by `kb compile`, never in results/priors.yaml by hand (K14, D-K14-9): one entry for each source of the row that policy/citable-sources.yaml lists, in place of that source's address, which no bundle carries. `kind` is the listed source's kind; `ref` is this row's id, where the full citation stands in the knowledge base's repository; `read` is the day the source was read.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": { "enum": ["open-community-data"] },
+              "ref": { "type": "string", "pattern": "^prior\\.[a-z0-9]+([.-][a-z0-9]+)*$", "maxLength": 96 },
+              "read": { "$ref": "common.schema.json#/$defs/date" }
+            },
+            "required": ["kind", "ref", "read"],
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "derived": { "$ref": "common.schema.json#/$defs/date" },
+        "note": { "$ref": "common.schema.json#/$defs/short_text" }
+      },
+      "required": ["id", "coefficient", "value", "rows", "basis"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "coefficient": { "enum": ["achieved_gbps", "bandwidth_fraction"] } }, "required": ["coefficient"] },
+          "then": { "required": ["pool"] }
+        },
+        {
+          "if": { "properties": { "coefficient": { "const": "bandwidth_fraction" } }, "required": ["coefficient"] },
+          "then": { "required": ["of"] },
+          "else": { "not": { "required": ["of"] } }
+        },
+        {
+          "if": { "properties": { "coefficient": { "enum": ["pp_reference_tps", "asr_rtf_reference", "tts_rtf_reference", "tts_ttfa_reference_ms", "img_s_reference", "vid_s_reference"] } }, "required": ["coefficient"] },
+          "then": { "required": ["reference_params_b"] },
+          "else": { "not": { "required": ["reference_params_b"] } }
+        },
+        {
+          "if": { "properties": { "coefficient": { "enum": ["img_s_reference", "vid_s_reference"] } }, "required": ["coefficient"] },
+          "then": { "required": ["reference_pixels", "reference_steps"] },
+          "else": { "not": { "anyOf": [{ "required": ["reference_pixels"] }, { "required": ["reference_steps"] }] } }
+        },
+        {
+          "if": { "properties": { "coefficient": { "const": "vid_s_reference" } }, "required": ["coefficient"] },
+          "then": { "required": ["reference_frames"] },
+          "else": { "not": { "required": ["reference_frames"] } }
+        },
+        {
+          "if": { "properties": { "coefficient": { "const": "token_overhead_ms" } }, "required": ["coefficient"] },
+          "then": { "required": ["reference_gb", "max_share"] },
+          "else": { "not": { "anyOf": [{ "required": ["reference_gb"] }, { "required": ["max_share"] }] } }
+        },
+        {
+          "if": { "properties": { "basis": { "const": "derived" } }, "required": ["basis"] },
+          "then": {
+            "required": ["low", "high", "spread", "derived"],
+            "anyOf": [{ "required": ["sources"] }, { "required": ["source_refs"] }],
+            "properties": { "rows": { "minimum": 1 } }
+          }
+        },
+        {
+          "if": { "properties": { "basis": { "const": "measured" } }, "required": ["basis"] },
+          "then": {
+            "required": ["low", "high", "spread", "derived"],
+            "not": { "required": ["sources"] },
+            "properties": { "rows": { "minimum": 1 } }
+          }
+        },
+        {
+          "if": { "properties": { "basis": { "const": "proposal" } }, "required": ["basis"] },
+          "then": {
+            "required": ["note"],
+            "properties": { "rows": { "const": 0 } }
+          }
+        }
+      ]
+    }
+  }
+}

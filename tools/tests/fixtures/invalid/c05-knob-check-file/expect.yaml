@@ -1,0 +1,2 @@
+# Synthetic test fixture: a knob's check sends a file the engine's folder does not hold. Overlay on valid/base; not KB content.
+codes: [C05_UNRESOLVED_REF]

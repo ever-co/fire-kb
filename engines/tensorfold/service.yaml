@@ -1,0 +1,57 @@
+# TensorFold's server on an x86-64 Linux machine (DECISIONS.md K-64, K-70). DERIVED, not run. A definition holds one
+# program per system and one list of arguments, so 64-bit ARM Linux has `services/tensorfold-server-arm64.yaml`, with
+# another program, and a Mac `services/tensorfold-server-macos.yaml`, with one option more.
+#
+# Read at tag v1.4.2 (docs/run-guide.md, docs/api.md, docs/environment.md, and the server's sources where a
+# default decides what stands on the disk). The model is the folder Fire lays out, named by its path, so nothing
+# is looked up elsewhere on the machine and nothing is fetched.
+#
+# WHAT IS STATED, AND WHY.
+#   --context, --parallel 1   the context is one request's, and every stream reserves the whole of it at the
+#                             start. A plan counts the context once, so one request is served at a time and the next
+#                             waits in the engine's queue. A context that does not fit is refused when it is asked
+#                             for by this option, not cut down.
+#   --prompt-cache-gib 4      earlier turns are kept in memory, so a long conversation is not read again from its
+#                             start. The default takes half the room left after the model, which no plan counts; this
+#                             is one size, and the article's buffer `prompt_cache` counts the same 4 GiB. A CHANGE TO
+#                             ONE IS MADE IN THE OTHER, and in the two definitions beside this one.
+#   --spill-gib 0             nothing is written to the disk. With a cache on, the server by default also writes
+#                             prompt states there for many families, and they hold a conversation's tokens. It does
+#                             so only when this option is not named (zig/src/server/engines.zig:113-127).
+#   HF_HUB_CACHE              the planned folder. The 27B model looks in this place for the one model that drafts
+#                             for it, and its build carries that model's two files there (K-70). For every other
+#                             model the engine looks for none, so no drafter that a plan does not count is found.
+#
+# The memory the engine leaves free is its own default (a tenth of the memory and at least 4 GiB where it is
+# shared; a 32nd of the card and at least 1 GiB on a card of its own). Its documentation warns that a machine with
+# shared memory can stop answering when the pool is used up, so it is not lowered here.
+service:
+  id: tensorfold-server
+  lifecycle: managed
+  exec:
+    bin:
+      linux: "{engine_dir}/tensorfold-{pin.version}-linux-x86_64/bin/tensorfold-native"
+    args: ["serve", "{model_dir}", "--host", "127.0.0.1", "--port", "{port}", "--name", "{model_name}",
+           "--context", "{context}", "--parallel", "1",
+           "--prompt-cache-gib", "4", "--spill-gib", "0"]
+    # The server reads its key from this variable. It is never an argument.
+    env: { TENSORFOLD_API_KEY: "{upstream_key}", HF_HUB_CACHE: "{model_dir}" }
+  # Answers without a key, and 503 when the engine reports itself unhealthy. Whether it answers while the model is
+  # still loading is not written down: a connection that is refused until then is asked again. The time is a PROPOSAL.
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 1200 }
+  proof:
+    - http: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+      expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+      timeout_s: 300
+  # PROPOSALS, both. The grace is for a reply that is being written; nothing else is left to save.
+  stop: { signal: term, grace_s: 30 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  # WHICH CARD (K03, D-K03-1). The server takes the first card its runtime shows it. CUDA's runtime takes a
+  # device's UUID in place of an index in its variable (NVIDIA, CUDA environment variables), so it is shown the
+  # plan's card alone. Not run on two cards.
+  devices:
+    cuda13: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [chat, completions], auth: bearer }

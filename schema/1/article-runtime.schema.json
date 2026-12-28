@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/article-runtime.schema.json",
+  "title": "Runtime article frontmatter (runtimes/<runtime>/article.md)",
+  "description": "A shared prerequisite installed once and used by several engines (design §4.2).",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/runtime_id" },
+    "type": { "const": "runtime" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "brief": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "applies_to": { "$ref": "predicate.schema.json" },
+    "slots": { "$ref": "common.schema.json#/$defs/slots" },
+    "status": { "$ref": "common.schema.json#/$defs/status" },
+    "superseded_by": { "anyOf": [{ "$ref": "common.schema.json#/$defs/runtime_id" }, { "type": "null" }] },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" },
+
+    "provides": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/slug" }, "minItems": 1, "uniqueItems": true },
+    "required_by": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/engine_id" }, "uniqueItems": true },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "os": { "$ref": "common.schema.json#/$defs/os_family" },
+          "arch": { "$ref": "common.schema.json#/$defs/arch" }
+        },
+        "required": ["os", "arch"],
+        "additionalProperties": false
+      }
+    },
+    "pin": {
+      "type": "object",
+      "properties": {
+        "tool": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "version": { "$ref": "common.schema.json#/$defs/version" },
+        "build": { "$ref": "common.schema.json#/$defs/version" },
+        "python": { "$ref": "common.schema.json#/$defs/version" },
+        "pinned": { "$ref": "common.schema.json#/$defs/date" }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "py_env": {
+      "description": "For a runtime that is a tool building Python environments: how the tool is started to build one from a hash-locked list. `args` is an argument array, handed to the system as an array with no shell. Each element is a literal with no brace in it, or exactly one of the five placeholders Fire fills in: `{python}` the interpreter's version the step asks for, `{dest}` the folder to build, `{lock}` the path of the lock, `{cache}` the tool's cache folder under Fire's `envs/`, and `{interpreter}` the path of the interpreter of a step that states one (recipe.schema.json, `step_py_env.interpreter`; KR-FREQ-6, K12 R-K12-6). `{dest}` and `{lock}` are each used (`C01_PY_ENV_INTERFACE`). `program` names the tool's program where its archive holds more than one (KR-FREQ-6; K12 R-K12-5).",
+      "type": "object",
+      "properties": {
+        "args": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": {
+            "anyOf": [
+              { "type": "string", "maxLength": 256, "pattern": "^[^{}]*$" },
+              { "enum": ["{python}", "{dest}", "{lock}", "{cache}", "{interpreter}"] }
+            ]
+          }
+        },
+        "program": {
+          "description": "The tool's program, relative to the folder its archive is unpacked into. Absent: the archive holds exactly one program, and that is it.",
+          "$ref": "recipe.schema.json#/$defs/folder_path"
+        }
+      },
+      "required": ["args"],
+      "additionalProperties": false
+    },
+    "licence": { "$ref": "common.schema.json#/$defs/licence_block" },
+    "supply_chain": { "$ref": "common.schema.json#/$defs/supply_chain" },
+    "recipes": { "$ref": "common.schema.json#/$defs/verbs" },
+    "safety": { "$ref": "common.schema.json#/$defs/safety_class" },
+    "config_paths": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/config_path" } }
+  },
+  "required": ["id", "type", "title", "brief", "sources", "reviewed", "provides", "platforms", "pin", "recipes", "safety"],
+  "additionalProperties": false
+}

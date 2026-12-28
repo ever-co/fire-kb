@@ -1,0 +1,85 @@
+# Synthetic test fixture (not KB content): one row of every shape, in an order that is not the order of their ids
+priors_version: 1
+priors:
+  - id: prior.example-card.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 1.0
+    backends: [vulkan]
+    when: { fact: "gpus[best].vendor", eq: other }
+    value: 500
+    low: 200
+    high: 900
+    spread: p10-p90
+    rows: 6
+    basis: derived
+    derived: 2026-11-01
+    sources: [{ url: "https://example.org/benchmarks", read: 2026-11-01 }]
+  - id: prior.example-card.achieved
+    coefficient: achieved_gbps
+    pool: vram
+    backends: [vulkan]
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: other }
+        - { fact: "gpus[best].vram_total_bytes", lt: 8589934592 }
+    value: 100
+    low: 60
+    high: 140
+    spread: p10-p90
+    rows: 6
+    basis: derived
+    derived: 2026-11-01
+    sources: [{ url: "https://example.org/benchmarks", read: 2026-11-01 }]
+    note: Six invented rows.
+  - id: prior.example-unified.fraction
+    coefficient: bandwidth_fraction
+    pool: unified
+    of: memory.theoretical_bandwidth_gbps
+    when: { fact: memory.unified, eq: true }
+    value: 0.7
+    low: 0.5
+    high: 0.8
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-01
+    sources: [{ url: "https://example.org/benchmarks", read: 2026-11-01 }]
+  - id: prior.example-ram.fraction
+    coefficient: bandwidth_fraction
+    pool: ram
+    of: memory.measured_bandwidth_gbps
+    value: 0.5
+    rows: 0
+    basis: proposal
+    note: Nothing measured; an invented fallback.
+  - id: prior.example-moe.factor
+    coefficient: moe_factor
+    when: { fact: plan.size_class, in: [moe, xl-moe] }
+    value: 0.8
+    low: 0.7
+    high: 0.9
+    spread: range
+    rows: 2
+    basis: derived
+    derived: 2026-11-01
+    sources: [{ url: "https://example.org/benchmarks", read: 2026-11-01 }]
+  - id: prior.example-card.rated.fraction
+    coefficient: bandwidth_fraction
+    pool: vram
+    of: summary.best_device_rated_bandwidth_gbps
+    when:
+      all:
+        - { fact: "gpus[best].vendor", eq: other }
+        - { fact: summary.best_device_rated_bandwidth_gbps, exists: true }
+        - { fact: power.form_factor, ne: laptop }
+    value: 0.7
+    low: 0.6
+    high: 0.8
+    spread: p10-p90
+    rows: 12
+    basis: derived
+    derived: 2026-11-01
+    sources: [{ url: "https://example.org/benchmarks", read: 2026-11-01 }]
+sources:
+  - { url: "https://example.org/benchmarks", read: 2026-11-01 }
+reviewed: 2026-11-01

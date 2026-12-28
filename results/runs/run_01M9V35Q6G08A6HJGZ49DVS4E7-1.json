@@ -1,0 +1,35 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9V35Q6G08A6HJGZ49DVS4E7-1",
+  "source": "ours",
+  "recipe": "engine.llama-cpp/install",
+  "variant": "windows-x64-cpu",
+  "class": "cpu.m",
+  "os": "windows server 2025",
+  "date": "2026-12-14",
+  "outcome": "ok",
+  "fire_version": "0.3.0-edge.49",
+  "kb_release": 243,
+  "steps": [
+    {
+      "id": "get-engine",
+      "result": "ok",
+      "duration_ms": 30397
+    },
+    {
+      "id": "unpack-engine",
+      "result": "ok",
+      "duration_ms": 294351
+    },
+    {
+      "id": "version",
+      "result": "ok",
+      "duration_ms": 39173
+    },
+    {
+      "id": "loads",
+      "result": "ok",
+      "duration_ms": 70039
+    }
+  ]
+}

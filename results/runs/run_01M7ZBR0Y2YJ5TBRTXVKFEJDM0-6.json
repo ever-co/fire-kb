@@ -1,0 +1,25 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M7ZBR0Y2YJ5TBRTXVKFEJDM0-6",
+  "source": "ours",
+  "recipe": "engine.llama-cpp/verify",
+  "variant": "embeddings",
+  "class": "cpu.xl",
+  "os": "linux ubuntu 24.04",
+  "date": "2026-11-21",
+  "outcome": "ok",
+  "fire_version": "0.2.0-dev",
+  "kb_release": 402,
+  "steps": [
+    {
+      "id": "name-applied",
+      "result": "ok",
+      "duration_ms": 1
+    },
+    {
+      "id": "embeds",
+      "result": "ok",
+      "duration_ms": 114
+    }
+  ]
+}

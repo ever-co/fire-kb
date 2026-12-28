@@ -1,0 +1,12 @@
+{
+  "name": "server-small-models-volume",
+  "base": "linux-nvidia-server",
+  "why": "The written server with ten gibibytes left on the volume that holds the models: memory allows the largest candidates and the disk does not.",
+  "changes": [
+    {
+      "fact": "/storage/1/free_bytes",
+      "to": 10737418240,
+      "why": "The models' volume is nearly full."
+    }
+  ]
+}

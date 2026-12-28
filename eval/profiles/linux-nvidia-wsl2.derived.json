@@ -1,0 +1,22 @@
+{
+  "name": "linux-nvidia-wsl2",
+  "base": "linux-nvidia-server",
+  "why": "The written server's cards seen from inside WSL2: the tag wsl2, where a Linux driver must never be installed because the host's is mapped in. No such machine exists in the project.",
+  "changes": [
+    {
+      "fact": "/os/wsl/inside",
+      "to": true,
+      "why": "Fire runs inside WSL2."
+    },
+    {
+      "fact": "/os/kernel",
+      "to": "6.6.87.2-microsoft-standard-WSL2",
+      "why": "WSL2's own kernel."
+    },
+    {
+      "fact": "/os/hypervisor_present",
+      "to": true,
+      "why": "WSL2 runs under the host's hypervisor."
+    }
+  ]
+}

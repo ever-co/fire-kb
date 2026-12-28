@@ -1,0 +1,107 @@
+[
+ {
+  "_id": "000000000000000000000101",
+  "id": "example/text-GGUF",
+  "sha": "1111111111111111111111111111111111111111",
+  "gated": false,
+  "private": false,
+  "disabled": false,
+  "downloads": 90000,
+  "pipeline_tag": "text-generation",
+  "tags": [
+   "gguf",
+   "text-generation",
+   "license:mit",
+   "region:us"
+  ]
+ },
+ {
+  "_id": "000000000000000000000102",
+  "id": "example/vision-GGUF",
+  "sha": "2222222222222222222222222222222222222222",
+  "gated": false,
+  "private": false,
+  "disabled": false,
+  "downloads": 80000,
+  "pipeline_tag": "image-text-to-text",
+  "tags": [
+   "gguf",
+   "image-text-to-text",
+   "base_model:example/vision",
+   "license:apache-2.0",
+   "region:us"
+  ]
+ },
+ {
+  "_id": "000000000000000000000103",
+  "id": "example/speech-GGUF",
+  "sha": "3333333333333333333333333333333333333333",
+  "gated": false,
+  "private": false,
+  "disabled": false,
+  "downloads": 70000,
+  "pipeline_tag": "text-to-speech",
+  "tags": [
+   "gguf",
+   "text-to-speech",
+   "license:mit",
+   "region:us"
+  ]
+ },
+ {
+  "_id": "000000000000000000000104",
+  "id": "example/untagged-llama-GGUF",
+  "sha": "4444444444444444444444444444444444444444",
+  "gated": false,
+  "private": false,
+  "disabled": false,
+  "downloads": 60000,
+  "tags": [
+   "gguf",
+   "base_model:quantized:example/untagged-llama",
+   "license:mit",
+   "region:us"
+  ]
+ },
+ {
+  "_id": "000000000000000000000105",
+  "id": "example/untagged-picture-GGUF",
+  "sha": "5555555555555555555555555555555555555555",
+  "gated": false,
+  "private": false,
+  "disabled": false,
+  "downloads": 50000,
+  "tags": [
+   "gguf",
+   "license:mit",
+   "region:us"
+  ]
+ },
+ {
+  "_id": "000000000000000000000106",
+  "id": "example/untagged-silent-GGUF",
+  "sha": "6666666666666666666666666666666666666666",
+  "gated": false,
+  "private": false,
+  "disabled": false,
+  "downloads": 40000,
+  "tags": [
+   "gguf",
+   "license:mit",
+   "region:us"
+  ]
+ },
+ {
+  "_id": "000000000000000000000107",
+  "id": "example/untagged-no-licence-GGUF",
+  "sha": "7777777777777777777777777777777777777777",
+  "gated": false,
+  "private": false,
+  "disabled": false,
+  "downloads": 30000,
+  "tags": [
+   "gguf",
+   "region:us"
+  ]
+ }
+]

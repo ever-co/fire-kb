@@ -1,0 +1,119 @@
+schema: ever-fire/recipe@1
+id: engine.vllm/serve
+subject: engine.vllm
+verb: serve
+summary: Start the publisher's pinned vLLM image for the planned model folder on the plan's NVIDIA card, and prove that it answers.
+
+# Spec K18, D-K18-1 … D-K18-3. DERIVED: nothing of it has run. The folder is laid out by Fire from the build's
+# pins and handed over through `ref: model_folder`; the container's shared memory is the
+# definition's. On an AMD card the image needs the card's device nodes, which a container
+# service cannot be given yet (R-K18-1): no variant.
+#
+# On a GB10 the recipe is offered only where 98 GiB are available: the engine's share of the machine, 61, what
+# starts of it were seen to take beyond a share, 29 without what the system already held, and 8. Fire reads that
+# when it offers the recipe. It does not read it again at a later start. `services/vllm-server-gb10.yaml` says
+# where the figures come from.
+params:
+  model_dir:
+    type: ref
+    ref: model_folder
+    from: plan
+    describe: The planned build's folder, laid out by Fire and mounted read-only in the container.
+  model_name:
+    type: ref
+    ref: model_id
+    from: plan
+    describe: The name the engine serves the model under.
+  context:
+    type: int
+    range: { min: 256, max: 2097152 }
+    from: plan
+    fact: plan.context
+    describe: The context the plan's memory was computed for, in tokens.
+  sequences:
+    type: int
+    range: { min: 1, max: 256 }
+    from: plan
+    fact: plan.sequences
+    describe: Sequences served at once.
+
+variants:
+  - id: linux-x64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.0" }
+        - { fact: plan.slot, eq: text }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docker/Dockerfile", read: 2026-11-21 }
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/envs.py", read: 2026-11-21 }
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docs/deployment/docker.md", read: 2026-11-21 }
+    steps:
+      - { id: register, kind: service, op: register, service: vllm-server }
+      - { id: start, kind: service, op: start, service: vllm-server }
+    verify:
+      - { id: healthy, kind: http_check, service: vllm-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: vllm-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", eq: "12.1" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.0" }
+        - { fact: memory.available_bytes, gte: 105226698752 }
+        - { fact: plan.slot, eq: text }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docker/Dockerfile", read: 2026-12-13 }
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/envs.py", read: 2026-12-13 }
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docs/deployment/docker.md", read: 2026-12-13 }
+        # The share of memory on a machine whose processor and GPU have one pool.
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docs/configuration/optimization.md", read: 2026-12-13 }
+        - { url: "https://github.com/vllm-project/recipes/blob/1bea2252c77e7e8effaad2f3d7242f8495391586/models/Qwen/Qwen3.6-35B-A3B.yaml", read: 2026-12-13 }
+        - { url: "https://github.com/vllm-project/vllm/issues/56824", read: 2026-12-13 }
+        # What the flag for the profiling of images skips.
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/vllm/config/multimodal.py", read: 2026-12-13 }
+        - { url: "https://github.com/NVIDIA/dgx-spark-playbooks/blob/8874c78db44843d7a94fd237f0e9e630294b845b/nvidia/vllm/README.md", read: 2026-12-13 }
+    steps:
+      - { id: register, kind: service, op: register, service: vllm-server-gb10 }
+      - { id: start, kind: service, op: start, service: vllm-server-gb10 }
+    verify:
+      - { id: healthy, kind: http_check, service: vllm-server-gb10, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: vllm-server-gb10
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto

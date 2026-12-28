@@ -1,0 +1,2 @@
+# Synthetic test fixture: a boot parameter with no restart after it. Overlay on valid/base; not KB content.
+codes: [C02_BOOT_PARAM_NO_REBOOT]

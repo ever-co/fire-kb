@@ -1,0 +1,2 @@
+# Synthetic test fixture: a tuning knob value the parameter cannot take. Overlay on valid/base; not KB content.
+codes: [C05_KNOB_VALUES]

@@ -1,0 +1,30 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9XXW7N6KMPAYKM3GPZDJSMC-1",
+  "source": "ours",
+  "recipe": "engine.llama-cpp/install",
+  "variant": "windows-x64-vulkan",
+  "class": "amd-rocm.l",
+  "os": "windows 11",
+  "date": "2026-12-15",
+  "outcome": "failed",
+  "fire_version": "0.3.0-edge.72",
+  "kb_release": 254,
+  "steps": [
+    {
+      "id": "get-engine",
+      "result": "ok",
+      "duration_ms": 596
+    },
+    {
+      "id": "unpack-engine",
+      "result": "ok",
+      "duration_ms": 1856
+    },
+    {
+      "id": "version",
+      "result": "failed",
+      "duration_ms": 9
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+# Synthetic test fixture: a fraction taken of a fact that is not a number. Overlay on valid/base; not KB content.
+codes: [C04_OPERATOR_TYPE]

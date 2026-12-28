@@ -1,0 +1,32 @@
+{
+  "name": "apple-64gb-on-mains",
+  "base": "apple-silicon-laptop",
+  "why": "The written Apple-silicon laptop at a large size and plugged in: the unified-memory machine on which the larger candidates fit, without the battery warning the base carries.",
+  "changes": [
+    {
+      "fact": "/memory/total_bytes",
+      "to": 68719476736,
+      "why": "A large configuration."
+    },
+    {
+      "fact": "/memory/gpu_wired_limit_bytes",
+      "to": 51539607552,
+      "why": "Three quarters of it."
+    },
+    {
+      "fact": "/gpus/0/shared_memory_bytes",
+      "to": 68719476736,
+      "why": "The graphics device shares all of it."
+    },
+    {
+      "fact": "/power/ac_online",
+      "to": true,
+      "why": "Plugged in."
+    },
+    {
+      "fact": "/warnings",
+      "to": [],
+      "why": "No battery warning when it is on mains power."
+    }
+  ]
+}

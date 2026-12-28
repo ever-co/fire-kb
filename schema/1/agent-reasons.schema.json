@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/agent-reasons.schema.json",
+  "title": "Agent reasons (agent/reasons.yaml)",
+  "description": "The fixed reason set used by `none_fits`, the `reboot` step, a step's `why_elevated` and declined plans.",
+  "type": "object",
+  "properties": {
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/reason_id" },
+          "text": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "required": ["id", "text"],
+        "additionalProperties": false
+      }
+    },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["reasons", "reviewed"],
+  "additionalProperties": false
+}

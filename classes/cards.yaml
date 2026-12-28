@@ -1,0 +1,1174 @@
+# The rated memory bandwidth of graphics cards: what a card's maker says its memory can move, keyed
+# by what the probe already reports about a card. Fire's code holds none of these figures. The list
+# below compiles into `index/classes.json` `cards`, unchanged and in this order (spec
+# specs/K14-rated-bandwidth-priors, §3).
+#
+# WHY IT IS HERE. Generation is bound by how fast memory is read. A profile carries a card's memory
+# size and not its bandwidth, so the prior table could only group cards by size, and a group holds
+# cards whose speeds differ up to tenfold. With this figure the prior for a card is a fraction of a
+# physical limit (results/priors.yaml, `prior.card.rated.fraction`).
+#
+# --- How a row answers ---------------------------------------------------------------------------
+# After the class rules have chosen the best device, the row that answers for it is the one
+#   whose `pci.vendor_id` is the device's,
+#   whose `pci.device_ids` hold the device's id,
+#   whose `vram_gib`, if it states one, holds the device's total memory in GiB (at least `min`,
+#     below `max`),
+#   and whose `form` fits the machine: a `laptop` row answers only on a machine whose
+#     `power.form_factor` is `laptop`, and no other row answers there.
+# Its `rated_bandwidth_gbps` becomes the fact `summary.best_device_rated_bandwidth_gbps`. No row: no
+# fact, and an estimate rests on the size groups as before. `kb validate` refuses two rows that
+# could answer for one device (C05_CARD_OVERLAP).
+#
+# --- What a figure is ----------------------------------------------------------------------------
+# GB per second: the width of the memory bus in bits, times the data rate of one line in Gbps, over
+# eight. `basis` says who states it:
+#   published  the maker of the graphics processor prints the bandwidth of the part.
+#   computed   that maker prints the width and the data rate, and the figure is their product.
+#   reported   that maker prints the width and no data rate. The data rate is a board maker's, read
+#              from its specification of a card of that name; the `note` says whose.
+# AMD prints each figure as "up to": it is the speed the memory is rated for, which is what this
+# table holds. Where a row states the width and the rate, `kb validate` holds the figure to their
+# product (C01_CARD_BANDWIDTH).
+#
+# ONE ID, SEVERAL PARTS. The probe reports a card's vendor id and device id and nothing finer.
+# Where parts of different memory sizes share an id, each has a row with its `vram_gib`: the band
+# from halfway to the next size below to halfway to the next size above, because a card reports a
+# little less than its nominal size. Where parts of ONE size share an id and their figures differ
+# by no more than a fifth, one row names them all and states the LOWEST figure, so that no
+# estimate is fast because of this table; its `note` gives each part's own figure. Where they
+# differ by more there is no row. A finer id, most likely the PCI revision, may tell such parts
+# apart; the probe reports none, and no source that maps one to a part was read.
+#
+# LAPTOP PARTS. A laptop part shares a name with a desktop card and not its memory, and several
+# AMD laptop parts share a DEVICE ID with a desktop card as well. So a laptop part is a row of its
+# own (`form: laptop`) where its maker publishes its memory, and has no row otherwise.
+#
+# --- What is covered, and what is owed -----------------------------------------------------------
+# Covered, each read on the day its row states:
+#   NVIDIA  GeForce RTX 50, 40, 30 and 20 series and GTX 16 series, desktop cards; RTX PRO
+#           Blackwell desktop workstation cards; GeForce RTX 50 series laptop parts; the
+#           professional laptop parts of the RTX PRO Blackwell and RTX Ada generations
+#   AMD     Radeon RX 9000, 7000 and 6000 series, desktop cards; Radeon PRO W7600
+#   Intel   Arc A-series and B-series desktop cards; Arc A-series laptop parts
+# Owed:
+#   - NVIDIA GeForce RTX 40 and RTX 30 laptop parts: the maker prints their memory size, type and
+#     bus width and no bandwidth or data rate, and no memory maker's catalogue can stand in: the
+#     laptop's builder chooses the memory, and the maker's own line card says the peak varies by
+#     system. RTX 20 and GTX 16 laptop parts: figures on one regional page of the maker's only.
+#     The older professional laptop parts (RTX A, Quadro RTX, T series): see their section.
+#   - AMD laptop parts (the M and S names): the maker has a page for most, and none could be
+#     read by an automated reader on 2026-11-20; what a search index holds of them is no reading.
+#     Most share a device id with a desktop card, which `form` already tells apart.
+#   - The GeForce GTX 1650; the second device id of the Radeon RX 6900 XT, whose memory may be a
+#     faster one; the Radeon RX 9060, whose device id the PCI ID repository does not name.
+#   - Workstation cards other than those named; cards older than these series; cards sold in one
+#     market only; any part that the pages read here do not list.
+#
+# --- Sources and their terms ---------------------------------------------------------------------
+# Each row cites the pages its memory was read on. Nothing is copied from them: a row holds
+# figures, which are facts, in this file's own shape and words. The device ids are read from the
+# PCI ID repository (`sources` at the end of the file), used under the 3-clause BSD licence, one of
+# the two it offers: a compilation of factual data, whose copyright covers the compilation and its
+# formatting. What is taken from it is single ids. NOTICE names its holders and has the licence.
+cards_version: 1
+
+cards:
+  # --- NVIDIA GeForce RTX 50 series, desktop -------------------------------------------------------
+  # The maker's comparison page prints type, bus width and bandwidth for each. It prints no data
+  # rate, so a row states none.
+  - pci: { vendor_id: "10de", device_ids: ["2b85"] }
+    name: GeForce RTX 5090
+    form: desktop
+    memory: { type: gddr7, bus_bits: 512 }
+    rated_bandwidth_gbps: 1792
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2c02"] }
+    name: GeForce RTX 5080
+    form: desktop
+    memory: { type: gddr7, bus_bits: 256 }
+    rated_bandwidth_gbps: 960
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2c05"] }
+    name: GeForce RTX 5070 Ti
+    form: desktop
+    memory: { type: gddr7, bus_bits: 256 }
+    rated_bandwidth_gbps: 896
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2f04", "2c09"] }
+    name: GeForce RTX 5070
+    form: desktop
+    memory: { type: gddr7, bus_bits: 192 }
+    rated_bandwidth_gbps: 672
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2d04"] }
+    name: GeForce RTX 5060 Ti
+    form: desktop
+    memory: { type: gddr7, bus_bits: 128 }
+    rated_bandwidth_gbps: 448
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+    note: >-
+      Sold with 16 GB and with 8 GB on one bus width: one figure.
+  - pci: { vendor_id: "10de", device_ids: ["2d05", "2f06"] }
+    name: GeForce RTX 5060
+    form: desktop
+    memory: { type: gddr7, bus_bits: 128 }
+    rated_bandwidth_gbps: 448
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2d83"] }
+    name: GeForce RTX 5050
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128 }
+    rated_bandwidth_gbps: 320
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+
+  # --- NVIDIA GeForce RTX 40 series, desktop -------------------------------------------------------
+  # The maker's comparison page prints type and bus width and no bandwidth. The data rate is read
+  # from a board maker's specification of a card of each name.
+  - pci: { vendor_id: "10de", device_ids: ["2684"] }
+    name: GeForce RTX 4090
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 384, gbps_per_pin: 21 }
+    rated_bandwidth_gbps: 1008
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4090-GAMING-X-TRIO-24G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2702", "2703"] }
+    name: GeForce RTX 4080 SUPER
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 256, gbps_per_pin: 23 }
+    rated_bandwidth_gbps: 736
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4080-SUPER-16G-GAMING-X-TRIO/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2704", "2687"] }
+    name: GeForce RTX 4080
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 256, gbps_per_pin: 22.4 }
+    rated_bandwidth_gbps: 716.8
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4080-16GB-GAMING-X-TRIO/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2705", "2689"] }
+    name: GeForce RTX 4070 Ti SUPER
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 256, gbps_per_pin: 21 }
+    rated_bandwidth_gbps: 672
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4070-Ti-SUPER-16G-VENTUS-3X-OC/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2782"] }
+    name: GeForce RTX 4070 Ti
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 192, gbps_per_pin: 21 }
+    rated_bandwidth_gbps: 504
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4070-Ti-GAMING-X-TRIO-12G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2783"] }
+    name: GeForce RTX 4070 SUPER
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 192, gbps_per_pin: 21 }
+    rated_bandwidth_gbps: 504
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4070-SUPER-12G-GAMING-X-SLIM/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2786", "2709"] }
+    name: GeForce RTX 4070
+    form: desktop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 20 }
+    rated_bandwidth_gbps: 480
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4070-VENTUS-2X-E1-12G/Specification", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4070-GAMING-X-TRIO-12G/Specification", read: 2026-11-20 }
+    note: >-
+      One name, one size, two memories: GDDR6X at 21 Gbps (504 GB/s) and, later, GDDR6 at 20 Gbps
+      (480 GB/s). The lower is stated. NVIDIA states both types and the bus width; the data rates
+      are MSI's, for a card of each.
+  - pci: { vendor_id: "10de", device_ids: ["2803", "2805", "2788"] }
+    name: GeForce RTX 4060 Ti
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 18 }
+    rated_bandwidth_gbps: 288
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4060-Ti-GAMING-X-8G/Specification", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4060-Ti-GAMING-X-16G/Specification", read: 2026-11-20 }
+    note: >-
+      Sold with 8 GB and with 16 GB on one bus width and at one data rate: one figure. NVIDIA states
+      the memory type and the bus width; the data rate is MSI's, for its card of this name.
+  - pci: { vendor_id: "10de", device_ids: ["2882", "2808"] }
+    name: GeForce RTX 4060
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 17 }
+    rated_bandwidth_gbps: 272
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-4060-GAMING-X-8G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+
+  # --- NVIDIA GeForce RTX 30 series, desktop -------------------------------------------------------
+  # As the RTX 40 series: type and bus width from the maker's comparison page, the data rate from a
+  # board maker. Three names were sold with memories of two bus widths; where an id's name in the
+  # PCI ID repository does not say which, the card's memory size decides (`vram_gib`).
+  - pci: { vendor_id: "10de", device_ids: ["2203"] }
+    name: GeForce RTX 3090 Ti
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 384, gbps_per_pin: 21 }
+    rated_bandwidth_gbps: 1008
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3090-Ti-SUPRIM-X-24G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2204"] }
+    name: GeForce RTX 3090
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 384, gbps_per_pin: 19.5 }
+    rated_bandwidth_gbps: 936
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3090-GAMING-X-TRIO-24G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2208"] }
+    name: GeForce RTX 3080 Ti
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 384, gbps_per_pin: 19 }
+    rated_bandwidth_gbps: 912
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3080-Ti-GAMING-X-TRIO-12G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["220a", "2206", "2216"] }
+    vram_gib: { min: 11, max: 14 }
+    name: GeForce RTX 3080 (12 GB)
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 384, gbps_per_pin: 19 }
+    rated_bandwidth_gbps: 912
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3080-GAMING-Z-TRIO-12G-LHR/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name. The PCI ID repository names some of these ids for neither memory, so a card's size
+      decides.
+  - pci: { vendor_id: "10de", device_ids: ["2206", "2216"] }
+    vram_gib: { min: 9, max: 11 }
+    name: GeForce RTX 3080 (10 GB)
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 320, gbps_per_pin: 19 }
+    rated_bandwidth_gbps: 760
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3080-GAMING-X-TRIO-10G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name. The PCI ID repository names some of these ids for neither memory, so a card's size
+      decides.
+  - pci: { vendor_id: "10de", device_ids: ["2482", "248c", "2207"] }
+    name: GeForce RTX 3070 Ti
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 256, gbps_per_pin: 19 }
+    rated_bandwidth_gbps: 608
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3070-Ti-GAMING-X-TRIO-8G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2484", "2488", "248d"] }
+    name: GeForce RTX 3070
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 448
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3070-GAMING-X-TRIO/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2486", "2489", "2414", "248e"] }
+    name: GeForce RTX 3060 Ti
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 448
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3060-Ti-GAMING-X-TRIO/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["24c9"] }
+    name: GeForce RTX 3060 Ti GDDR6X
+    form: desktop
+    memory: { type: gddr6x, bus_bits: 256, gbps_per_pin: 19 }
+    rated_bandwidth_gbps: 608
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3060-Ti-GAMING-X-TRIO-8GD6X/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name.
+  - pci: { vendor_id: "10de", device_ids: ["2509", "2501", "2503", "2504", "2544", "2487"] }
+    vram_gib: { min: 11, max: 14 }
+    name: GeForce RTX 3060 (12 GB)
+    form: desktop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 15 }
+    rated_bandwidth_gbps: 360
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3060-GAMING-X-12G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name. The PCI ID repository names some of these ids for neither memory, so a card's size
+      decides.
+  - pci: { vendor_id: "10de", device_ids: ["24c7", "2501", "2503", "2504", "2544", "2487"] }
+    vram_gib: { min: 7, max: 9 }
+    name: GeForce RTX 3060 (8 GB)
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 15 }
+    rated_bandwidth_gbps: 240
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3060-VENTUS-2X-8G-OC/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name. The PCI ID repository names some of these ids for neither memory, so a card's size
+      decides.
+  - pci: { vendor_id: "10de", device_ids: ["2582", "2507", "2508"] }
+    vram_gib: { min: 7, max: 9 }
+    name: GeForce RTX 3050 (8 GB)
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 224
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3050-GAMING-X-8G/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name. The PCI ID repository names some of these ids for neither memory, so a card's size
+      decides.
+  - pci: { vendor_id: "10de", device_ids: ["2584", "2507", "2508"] }
+    vram_gib: { min: 5, max: 7 }
+    name: GeForce RTX 3050 (6 GB)
+    form: desktop
+    memory: { type: gddr6, bus_bits: 96, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 168
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.msi.com/Graphics-Card/GeForce-RTX-3050-VENTUS-2X-6G-OC/Specification", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is MSI's, for its card of this
+      name. The PCI ID repository names some of these ids for neither memory, so a card's size
+      decides.
+
+  # --- NVIDIA GeForce RTX 20 series and GTX 16 series, desktop --------------------------------------
+  # Type and bus width from the maker's comparison page; the data rate from a board maker whose
+  # page also prints the bandwidth, which is the product stated here. No row for the GTX 1650: it
+  # was sold with GDDR5 at 8 Gbps (128 GB/s) and with GDDR6 at 12 Gbps (192 GB/s) under one name,
+  # and nothing the probe reports tells the two apart.
+  - pci: { vendor_id: "10de", device_ids: ["1e04", "1e07"] }
+    name: GeForce RTX 2080 Ti
+    form: desktop
+    memory: { type: gddr6, bus_bits: 352, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 616
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/geforce-rtx-2080-ti-11gb-blower", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["1e81"] }
+    name: GeForce RTX 2080 SUPER
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 15.5 }
+    rated_bandwidth_gbps: 496
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/geforce-rtx-2080-super-8gb-blower", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["1e82", "1e87"] }
+    name: GeForce RTX 2080
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 448
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/previous-generation-geforce/id-159/pny_geforce_rtx%E2%84%A2_2080_8gb_blower", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["1e84", "1ec2", "1ec7"] }
+    name: GeForce RTX 2070 SUPER
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 448
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/geforce-rtx-2070-super-8gb-blower", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["1f02", "1f07"] }
+    name: GeForce RTX 2070
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 448
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/previous-generation-geforce/id-148/pny_geforce_rtx%E2%84%A2_2070_8gb_blower", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["1f06", "1f42", "1f47"] }
+    name: GeForce RTX 2060 SUPER
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 448
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/geforce-rtx-2060-super-8gb-blower", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["1e89", "1f08", "1f03"] }
+    name: GeForce RTX 2060
+    form: desktop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 336
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/pny-geforce-rtx-2060-6gb-blower", read: 2026-11-20 }
+      - { url: "https://www.pny.com/geforce-rtx-2060-12gb-dual-fan", read: 2026-11-20 }
+    note: >-
+      Sold with 6 GB and with 12 GB on one bus width and at one data rate: one figure. NVIDIA states
+      the memory type and the bus width; the data rate is PNY's, for its card of this name, and PNY
+      prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["2182"] }
+    name: GeForce GTX 1660 Ti
+    form: desktop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 12 }
+    rated_bandwidth_gbps: 288
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/geforce-gtx-1660-ti-6gb-dual-fan", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["21c4", "1f09"] }
+    name: GeForce GTX 1660 SUPER
+    form: desktop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 336
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/pny-geforce-gtx-1660-super-6gb-single-fan", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["2184"] }
+    name: GeForce GTX 1660
+    form: desktop
+    memory: { type: gddr5, bus_bits: 192, gbps_per_pin: 8 }
+    rated_bandwidth_gbps: 192
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/geforce-gtx-1660-6gb-blower", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["2187"] }
+    name: GeForce GTX 1650 SUPER
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 12 }
+    rated_bandwidth_gbps: 192
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/pny-geforce-gtx-1650-super-single-fan", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+  - pci: { vendor_id: "10de", device_ids: ["1f83"] }
+    name: GeForce GTX 1630
+    form: desktop
+    memory: { type: gddr6, bus_bits: 64, gbps_per_pin: 12 }
+    rated_bandwidth_gbps: 96
+    basis: reported
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/", read: 2026-11-20 }
+      - { url: "https://www.pny.com/pny-geforce-gtx-1630-4gb-single-fan", read: 2026-11-20 }
+    note: >-
+      NVIDIA states the memory type and the bus width; the data rate is PNY's, for its card of this
+      name, and PNY prints this bandwidth.
+
+  # --- NVIDIA RTX PRO Blackwell, desktop workstation cards -----------------------------------------
+  # The maker's page of each card prints the memory type and the bandwidth, and neither the bus
+  # width nor the data rate.
+  - pci: { vendor_id: "10de", device_ids: ["2bb1"] }
+    name: RTX PRO 6000 Blackwell Workstation Edition
+    form: workstation
+    memory: { type: gddr7 }
+    rated_bandwidth_gbps: 1792
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2bb4"] }
+    name: RTX PRO 6000 Blackwell Max-Q Workstation Edition
+    form: workstation
+    memory: { type: gddr7 }
+    rated_bandwidth_gbps: 1792
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-6000-max-q/", read: 2026-11-20 }
+  # A card for servers. The closed list of `form` has no word for one; every form but `laptop` answers
+  # the same way, so the row takes its desktop siblings' word. Its memory is slower than theirs.
+  - pci: { vendor_id: "10de", device_ids: ["2bb5"] }
+    name: RTX PRO 6000 Blackwell Server Edition
+    form: workstation
+    memory: { type: gddr7, bus_bits: 512 }
+    rated_bandwidth_gbps: 1597
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/", read: 2026-12-13 }
+  - pci: { vendor_id: "10de", device_ids: ["2bb3"] }
+    name: RTX PRO 5000 Blackwell
+    form: workstation
+    memory: { type: gddr7 }
+    rated_bandwidth_gbps: 1344
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-5000/", read: 2026-11-20 }
+    note: >-
+      Sold with 48 GB and with 72 GB; the page prints one bandwidth for both.
+  - pci: { vendor_id: "10de", device_ids: ["2c31"] }
+    name: RTX PRO 4500 Blackwell
+    form: workstation
+    memory: { type: gddr7 }
+    rated_bandwidth_gbps: 896
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4500/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2c34"] }
+    name: RTX PRO 4000 Blackwell
+    form: workstation
+    memory: { type: gddr7 }
+    rated_bandwidth_gbps: 672
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4000/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2c33"] }
+    name: RTX PRO 4000 Blackwell SFF Edition
+    form: workstation
+    memory: { type: gddr7 }
+    rated_bandwidth_gbps: 432
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4000-sff/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2d30"] }
+    name: RTX PRO 2000 Blackwell
+    form: workstation
+    memory: { type: gddr7 }
+    rated_bandwidth_gbps: 288
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-2000/", read: 2026-11-20 }
+
+  # --- NVIDIA GB10, the chip of the DGX Spark and the partner boxes ----------------------------------
+  # One pool of memory that the processor and the GPU share, so the figure is the system memory's. The
+  # maker prints one bandwidth for the 64 GB and the 128 GB machine. The memory is LPDDR5X, which
+  # `memory.type` has no word for, so the row states the bus width alone.
+  - pci: { vendor_id: "10de", device_ids: ["2e12"] }
+    name: GB10
+    form: desktop
+    memory: { bus_bits: 256 }
+    rated_bandwidth_gbps: 273
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/dgx-spark/", read: 2026-12-13 }
+      - { url: "https://docs.nvidia.com/dgx/dgx-spark/hardware.html", read: 2026-12-13 }
+    note: >-
+      Memory shared with the processor. What a model reaches of it is in results/priors.yaml,
+      `prior.nvidia-shared.achieved`.
+
+  # --- NVIDIA GeForce RTX 50 series, laptop parts --------------------------------------------------
+  # The maker's page of the series prints the memory bandwidth of each part, and its comparison
+  # page the memory type and the bus width. Neither prints a data rate, so a row states none. A
+  # part has two device ids, and neither names a desktop card. The RTX 40 and RTX 30 laptop parts
+  # have no row: the maker prints their size, type and width and no bandwidth or data rate, and the
+  # laptop's builder chooses the memory (specs/K15-driver-recipes-proofs §6).
+  - pci: { vendor_id: "10de", device_ids: ["2c18", "2c58"] }
+    name: GeForce RTX 5090 Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 256 }
+    rated_bandwidth_gbps: 896
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/50-series/", read: 2026-11-20 }
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2c19", "2c59"] }
+    name: GeForce RTX 5080 Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 256 }
+    rated_bandwidth_gbps: 896
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/50-series/", read: 2026-11-20 }
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2f18", "2f58"] }
+    name: GeForce RTX 5070 Ti Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 192 }
+    rated_bandwidth_gbps: 672
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/50-series/", read: 2026-11-20 }
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2d18", "2d58"] }
+    name: GeForce RTX 5070 Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 128 }
+    rated_bandwidth_gbps: 384
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/50-series/", read: 2026-11-20 }
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/compare/", read: 2026-11-20 }
+    note: >-
+      Sold with 8 GB and with 12 GB under the same two ids; the page prints one bandwidth for both.
+  - pci: { vendor_id: "10de", device_ids: ["2d19", "2d59"] }
+    name: GeForce RTX 5060 Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 128 }
+    rated_bandwidth_gbps: 384
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/50-series/", read: 2026-11-20 }
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2d98", "2dd8"] }
+    name: GeForce RTX 5050 Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 128 }
+    rated_bandwidth_gbps: 384
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/50-series/", read: 2026-11-20 }
+      - { url: "https://www.nvidia.com/en-us/geforce/laptops/compare/", read: 2026-11-20 }
+
+  # --- NVIDIA professional laptop parts: RTX PRO Blackwell and RTX Ada ------------------------------
+  # The maker's comparison page of its professional laptop parts prints the memory type, the
+  # interface width and a peak memory bandwidth for each. It prints no data rate. For the Blackwell
+  # parts the bandwidth cell is a bare number; the Ada parts' cells of the same row carry the unit.
+  # Each part has an id of its own. The older professional parts (RTX A, Quadro RTX, T series) have
+  # no row yet: their figures are in two line cards, and the PCI ID repository's names do not say
+  # which memory size three of their ids are.
+  - pci: { vendor_id: "10de", device_ids: ["2c38"] }
+    name: RTX PRO 5000 Blackwell Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 256 }
+    rated_bandwidth_gbps: 896
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2c39"] }
+    name: RTX PRO 4000 Blackwell Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 256 }
+    rated_bandwidth_gbps: 896
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2f38"] }
+    name: RTX PRO 3000 Blackwell Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 192 }
+    rated_bandwidth_gbps: 672
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2d39"] }
+    name: RTX PRO 2000 Blackwell Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 128 }
+    rated_bandwidth_gbps: 384
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2db8"] }
+    name: RTX PRO 1000 Blackwell Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 128 }
+    rated_bandwidth_gbps: 384
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2db9"] }
+    name: RTX PRO 500 Blackwell Laptop GPU
+    form: laptop
+    memory: { type: gddr7, bus_bits: 96 }
+    rated_bandwidth_gbps: 288
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2730"] }
+    name: RTX 5000 Ada Generation Laptop GPU
+    form: laptop
+    memory: { type: gddr6, bus_bits: 256 }
+    rated_bandwidth_gbps: 576
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["27ba"] }
+    name: RTX 4000 Ada Generation Laptop GPU
+    form: laptop
+    memory: { type: gddr6, bus_bits: 192 }
+    rated_bandwidth_gbps: 432
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["27bb"] }
+    name: RTX 3500 Ada Generation Laptop GPU
+    form: laptop
+    memory: { type: gddr6, bus_bits: 192 }
+    rated_bandwidth_gbps: 432
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["2838"] }
+    name: RTX 3000 Ada Generation Laptop GPU
+    form: laptop
+    memory: { type: gddr6, bus_bits: 128 }
+    rated_bandwidth_gbps: 256
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["28b8"] }
+    name: RTX 2000 Ada Generation Laptop GPU
+    form: laptop
+    memory: { type: gddr6, bus_bits: 128 }
+    rated_bandwidth_gbps: 256
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["28b9"] }
+    name: RTX 1000 Ada Generation Laptop GPU
+    form: laptop
+    memory: { type: gddr6, bus_bits: 96 }
+    rated_bandwidth_gbps: 192
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+  - pci: { vendor_id: "10de", device_ids: ["28ba", "28bb"] }
+    name: RTX 500 Ada Generation Laptop GPU
+    form: laptop
+    memory: { type: gddr6, bus_bits: 64 }
+    rated_bandwidth_gbps: 128
+    basis: published
+    sources:
+      - { url: "https://www.nvidia.com/en-us/products/workstations/professional-laptops/compare/", read: 2026-11-20 }
+
+  # --- AMD Radeon RX 9000, 7000 and 6000 series, desktop --------------------------------------------
+  # The maker's page of each part prints type, bus width, data rate and bandwidth, each as "up to".
+  # AMD gives one device id to several parts: where their memory sizes differ, the size decides;
+  # where one size holds two parts, the row names both and states the lower figure. Several of these
+  # ids are also a laptop part's; no row here answers on a laptop.
+  - pci: { vendor_id: "1002", device_ids: ["7550"] }
+    vram_gib: { min: 14, max: 18 }
+    name: Radeon RX 9070 XT / RX 9070
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 20 }
+    rated_bandwidth_gbps: 640
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070xt.html", read: 2026-11-20 }
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070.html", read: 2026-11-20 }
+    note: >-
+      Two parts of one figure.
+  - pci: { vendor_id: "1002", device_ids: ["7550"] }
+    vram_gib: { min: 11, max: 14 }
+    name: Radeon RX 9070 GRE
+    form: desktop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 18 }
+    rated_bandwidth_gbps: 432
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070-gre.html", read: 2026-11-20 }
+  - pci: { vendor_id: "1002", device_ids: ["7590"] }
+    vram_gib: { min: 14, max: 18 }
+    name: Radeon RX 9060 XT 16GB
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 20 }
+    rated_bandwidth_gbps: 320
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt.html", read: 2026-11-20 }
+  - pci: { vendor_id: "1002", device_ids: ["7590"] }
+    vram_gib: { min: 7, max: 9 }
+    name: Radeon RX 9060 XT 8GB / RX 9050
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 18 }
+    rated_bandwidth_gbps: 288
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9050.html", read: 2026-11-20 }
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt-8gb.html", read: 2026-11-20 }
+    note: >-
+      Two parts under one id and one size: RX 9060 XT 8GB at 320 GB/s and RX 9050 at 288. The lower
+      is stated. The RX 9060, whose id the PCI ID repository does not name, is rated 288 as well.
+  - pci: { vendor_id: "1002", device_ids: ["744c"] }
+    vram_gib: { min: 22, max: 26 }
+    name: Radeon RX 7900 XTX
+    form: desktop
+    memory: { type: gddr6, gbps_per_pin: 20 }
+    rated_bandwidth_gbps: 960
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7900xtx.html", read: 2026-11-20 }
+    note: >-
+      The page prints no bus width.
+  - pci: { vendor_id: "1002", device_ids: ["744c"] }
+    vram_gib: { min: 18, max: 22 }
+    name: Radeon RX 7900 XT
+    form: desktop
+    memory: { type: gddr6, gbps_per_pin: 20 }
+    rated_bandwidth_gbps: 800
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7900xt.html", read: 2026-11-20 }
+    note: >-
+      The page prints no bus width.
+  - pci: { vendor_id: "1002", device_ids: ["744c"] }
+    vram_gib: { min: 14, max: 18 }
+    name: Radeon RX 7900 GRE
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 18 }
+    rated_bandwidth_gbps: 576
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7900-gre.html", read: 2026-11-20 }
+    note: >-
+      The laptop part Radeon RX 7900M shares this id and this size.
+  - pci: { vendor_id: "1002", device_ids: ["747e"] }
+    vram_gib: { min: 14, max: 18 }
+    name: Radeon RX 7800 XT
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 19.5 }
+    rated_bandwidth_gbps: 624
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7800-xt.html", read: 2026-11-20 }
+  - pci: { vendor_id: "1002", device_ids: ["747e"] }
+    vram_gib: { min: 11, max: 14 }
+    name: Radeon RX 7700 XT
+    form: desktop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 18 }
+    rated_bandwidth_gbps: 432
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7700-xt.html", read: 2026-11-20 }
+  - pci: { vendor_id: "1002", device_ids: ["7480"] }
+    name: Radeon RX 7600 / RX 7600 XT / Radeon PRO W7600
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 18 }
+    rated_bandwidth_gbps: 288
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600.html", read: 2026-11-20 }
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/7000-series/amd-radeon-rx-7600-xt.html", read: 2026-11-20 }
+      - { url: "https://www.amd.com/en/products/graphics/workstations/radeon-pro/w7600.html", read: 2026-11-20 }
+    note: >-
+      Three parts of one figure, with 8 GB and with 16 GB. The laptop parts Radeon RX 7600M XT,
+      7600S and 7700S share this id.
+  - pci: { vendor_id: "1002", device_ids: ["73a5"] }
+    name: Radeon RX 6950 XT
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 18 }
+    rated_bandwidth_gbps: 576
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6950-xt.html", read: 2026-11-20 }
+  - pci: { vendor_id: "1002", device_ids: ["73bf"] }
+    name: Radeon RX 6900 XT / RX 6800 XT / RX 6800
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 16 }
+    rated_bandwidth_gbps: 512
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6900-xt.html", read: 2026-11-20 }
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6800-xt.html", read: 2026-11-20 }
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6800.html", read: 2026-11-20 }
+    note: >-
+      Three parts of one figure.
+  - pci: { vendor_id: "1002", device_ids: ["73df"] }
+    vram_gib: { min: 11, max: 14 }
+    name: Radeon RX 6750 XT / RX 6700 XT
+    form: desktop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 16 }
+    rated_bandwidth_gbps: 384
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700-xt.html", read: 2026-11-20 }
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6750-xt.html", read: 2026-11-20 }
+    note: >-
+      Two parts under one id and one size: RX 6750 XT at 432 GB/s and RX 6700 XT at 384. The lower
+      is stated. The laptop parts Radeon RX 6800M and 6850M XT share this id and this size.
+  - pci: { vendor_id: "1002", device_ids: ["73df"] }
+    vram_gib: { min: 9, max: 11 }
+    name: Radeon RX 6700
+    form: desktop
+    memory: { type: gddr6, bus_bits: 160, gbps_per_pin: 16 }
+    rated_bandwidth_gbps: 320
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6700.html", read: 2026-11-20 }
+  - pci: { vendor_id: "1002", device_ids: ["73ef"] }
+    name: Radeon RX 6650 XT
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 17.5 }
+    rated_bandwidth_gbps: 280
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6650-xt.html", read: 2026-11-20 }
+    note: >-
+      The laptop parts Radeon RX 6700S and 6800S share this id.
+  - pci: { vendor_id: "1002", device_ids: ["73ff"] }
+    name: Radeon RX 6600 XT / RX 6600
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 224
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6600.html", read: 2026-11-20 }
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6600-xt.html", read: 2026-11-20 }
+    note: >-
+      Two parts under one id and one size: RX 6600 XT at 256 GB/s and RX 6600 at 224. The lower is
+      stated. The laptop part Radeon RX 6600M shares this id.
+  - pci: { vendor_id: "1002", device_ids: ["743f"] }
+    vram_gib: { min: 7, max: 9 }
+    name: Radeon RX 6500 XT 8GB
+    form: desktop
+    memory: { type: gddr6, bus_bits: 64, gbps_per_pin: 18 }
+    rated_bandwidth_gbps: 144
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6500-xt.html", read: 2026-11-20 }
+  - pci: { vendor_id: "1002", device_ids: ["743f"] }
+    vram_gib: { min: 3, max: 5 }
+    name: Radeon RX 6500 XT / RX 6400
+    form: desktop
+    memory: { type: gddr6, bus_bits: 64, gbps_per_pin: 16 }
+    rated_bandwidth_gbps: 128
+    basis: published
+    sources:
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6400.html", read: 2026-11-20 }
+      - { url: "https://www.amd.com/en/products/graphics/desktops/radeon/6000-series/amd-radeon-rx-6500-xt.html", read: 2026-11-20 }
+    note: >-
+      Two parts under one id and one size: RX 6500 XT at 144 GB/s and RX 6400 at 128. The lower is
+      stated. The laptop part Radeon RX 6500M shares this id.
+
+  # --- Intel Arc A-series and B-series -------------------------------------------------------------
+  # The maker's specification page of each part prints type, bus width, data rate and bandwidth
+  # (two laptop parts: no data rate). No prior reads these rows yet: `prior.card.rated.fraction`
+  # was derived on NVIDIA and AMD cards only.
+  - pci: { vendor_id: "8086", device_ids: ["56a0"] }
+    vram_gib: { min: 14, max: 18 }
+    name: Arc A770 16GB
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 17.5 }
+    rated_bandwidth_gbps: 560
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/229151/intel-arc-a770-graphics-16gb/specifications.html", read: 2026-11-20 }
+    note: >-
+      One id for two memories: the 16 GB card at 17.5 Gbps, the 8 GB card at 16.
+  - pci: { vendor_id: "8086", device_ids: ["56a0"] }
+    vram_gib: { min: 7, max: 9 }
+    name: Arc A770 8GB
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 16 }
+    rated_bandwidth_gbps: 512
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/227955/intel-arc-a770-graphics-8gb/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["56a1"] }
+    name: Arc A750
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 16 }
+    rated_bandwidth_gbps: 512
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/227954/intel-arc-a750-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["56a2"] }
+    name: Arc A580
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 16 }
+    rated_bandwidth_gbps: 512
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/227961/intel-arc-a580-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["56a5"] }
+    name: Arc A380
+    form: desktop
+    memory: { type: gddr6, bus_bits: 96, gbps_per_pin: 15.5 }
+    rated_bandwidth_gbps: 186
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/227959/intel-arc-a380-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["56a6"] }
+    name: Arc A310
+    form: desktop
+    memory: { type: gddr6, bus_bits: 64, gbps_per_pin: 15.5 }
+    rated_bandwidth_gbps: 124
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/227958/intel-arc-a310-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["e20b"] }
+    name: Arc B580
+    form: desktop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 19 }
+    rated_bandwidth_gbps: 456
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/241598/intel-arc-b580-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["e20c"] }
+    name: Arc B570
+    form: desktop
+    memory: { type: gddr6, bus_bits: 160, gbps_per_pin: 19 }
+    rated_bandwidth_gbps: 380
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/241676/intel-arc-b570-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["5690"] }
+    name: Arc A770M
+    form: laptop
+    memory: { type: gddr6, bus_bits: 256, gbps_per_pin: 16 }
+    rated_bandwidth_gbps: 512
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/228341/intel-arc-a770m-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["5691"] }
+    name: Arc A730M
+    form: laptop
+    memory: { type: gddr6, bus_bits: 192, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 336
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/228340/intel-arc-a730m-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["5696"] }
+    name: Arc A570M
+    form: laptop
+    memory: { type: gddr6, bus_bits: 128 }
+    rated_bandwidth_gbps: 256
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/232777/intel-arc-a570m-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["5692"] }
+    name: Arc A550M
+    form: laptop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 224
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/228343/intel-arc-a550m-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["5697"] }
+    name: Arc A530M
+    form: laptop
+    memory: { type: gddr6, bus_bits: 128 }
+    rated_bandwidth_gbps: 224
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/232776/intel-arc-a530m-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["5693"] }
+    name: Arc A370M
+    form: laptop
+    memory: { type: gddr6, bus_bits: 64, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 112
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/228342/intel-arc-a370m-graphics/specifications.html", read: 2026-11-20 }
+  - pci: { vendor_id: "8086", device_ids: ["5694"] }
+    name: Arc A350M
+    form: laptop
+    memory: { type: gddr6, bus_bits: 64, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 112
+    basis: published
+    sources:
+      - { url: "https://www.intel.com/content/www/us/en/products/sku/228338/intel-arc-a350m-graphics/specifications.html", read: 2026-11-20 }
+
+sources:
+  # The device ids: the PCI ID repository's list, read at one commit.
+  - { url: "https://github.com/pciutils/pciids/blob/f56421679d662b6a6178adcf297f1a69b27db455/pci.ids", read: 2026-11-20 }
+reviewed: 2026-11-20

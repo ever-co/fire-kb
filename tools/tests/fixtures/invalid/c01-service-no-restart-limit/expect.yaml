@@ -1,0 +1,2 @@
+# Synthetic test fixture: a restart policy with no limit. Overlay on valid/base; not KB content.
+codes: [C01_DATA_SCHEMA]

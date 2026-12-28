@@ -1,0 +1,2 @@
+# Synthetic test fixture: a shared row that was taken while its profile's conditions did not hold. Overlay on valid/base; not KB content.
+codes: [C01_ROW_REJECTED]

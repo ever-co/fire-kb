@@ -1,0 +1,57 @@
+[
+  {
+    "_id": "000000000000000000000006",
+    "id": "example/gone-GGUF",
+    "sha": "f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6",
+    "gated": false,
+    "private": false,
+    "disabled": false,
+    "downloads": 1500,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation", "license:mit"]
+  },
+  {
+    "_id": "000000000000000000000007",
+    "id": "example/only-f16-GGUF",
+    "sha": "0707070707070707070707070707070707070707",
+    "gated": false,
+    "private": false,
+    "disabled": false,
+    "downloads": 900,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation", "license:apache-2.0"]
+  },
+  {
+    "_id": "000000000000000000000008",
+    "id": "example/model-1b-curated-GGUF",
+    "sha": "0808080808080808080808080808080808080808",
+    "gated": false,
+    "private": false,
+    "disabled": false,
+    "downloads": 800,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation", "base_model:example/model-1b", "license:mit"]
+  },
+  {
+    "_id": "000000000000000000000009",
+    "id": "example/nc-GGUF",
+    "sha": "0909090909090909090909090909090909090909",
+    "gated": "manual",
+    "private": false,
+    "disabled": false,
+    "downloads": 12,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation", "base_model:example/one", "base_model:example/two", "license:cc-by-nc-4.0"]
+  },
+  {
+    "_id": "000000000000000000000010",
+    "id": "example/tenth-GGUF",
+    "sha": "1010101010101010101010101010101010101010",
+    "gated": false,
+    "private": false,
+    "disabled": false,
+    "downloads": 5,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation", "license:mit"]
+  }
+]

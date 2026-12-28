@@ -1,0 +1,35 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9Y3R3NM8J8XQ3ASE06BDM1Q-1",
+  "source": "ours",
+  "recipe": "engine.llama-cpp/install",
+  "variant": "linux-x64-cpu",
+  "class": "cpu.xs",
+  "os": "linux ubuntu 24.04",
+  "date": "2026-12-16",
+  "outcome": "ok",
+  "fire_version": "0.3.0-dev",
+  "kb_release": 263,
+  "steps": [
+    {
+      "id": "get-engine",
+      "result": "ok",
+      "duration_ms": 3800
+    },
+    {
+      "id": "unpack-engine",
+      "result": "ok",
+      "duration_ms": 2630
+    },
+    {
+      "id": "version",
+      "result": "ok",
+      "duration_ms": 275
+    },
+    {
+      "id": "loads",
+      "result": "ok",
+      "duration_ms": 242
+    }
+  ]
+}

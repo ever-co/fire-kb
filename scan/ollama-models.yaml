@@ -1,0 +1,37 @@
+# Ollama's model store, and how to read it without changing it. Every statement is the
+# publisher's at release v0.40.16, read on 2026-11-19.
+#
+# WHERE. The folder `models` under `.ollama` in the home of the account the server runs as, unless
+# `OLLAMA_MODELS` names another (envconfig/config.go, docs/faq.mdx). On Windows and macOS that
+# account is the signed-in user. On Linux the publisher's installer runs the server as an account
+# of its own whose home is `/usr/share/ollama`, so the store is there, readable by that account
+# and its group; a server a person starts by hand keeps it in their own home.
+#
+# WHAT IS IN IT (manifest/paths.go). Two folders of manifests, `manifests` and the newer
+# `manifests-v2`, each a tree of host, namespace, model and tag; and `blobs`, where every file is
+# named `sha256-` and the SHA-256 of its bytes. A manifest lists a model's files by digest, each
+# with a media type that says what it is; the weights of a GGUF model are one such file, a GGUF file
+# under a digest name. So a model here is found by reading a manifest, and its weights can be
+# identified by their own header and digest without asking the server.
+#
+# WHAT A READER MUST NOT DO. Move, rename or delete anything: the server prunes files no manifest
+# names when it starts, and a file linked from elsewhere is still the store's to remove.
+id: scan.ollama-models
+tool: Ollama
+kind: model-store
+paths:
+  - { os: windows, path: "~/.ollama/models" }
+  - { os: macos, path: "~/.ollama/models" }
+  - { os: linux, path: "/usr/share/ollama/.ollama/models" }
+  - { os: linux, path: "~/.ollama/models" }
+env_overrides: [OLLAMA_MODELS]
+layout: content-addressed-manifests
+formats: [gguf, safetensors]
+sources:
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/faq.mdx", read: 2026-11-19 }
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/linux.mdx", read: 2026-11-19 }
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/import.mdx", read: 2026-11-19 }
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/envconfig/config.go", read: 2026-11-19 }
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/manifest/paths.go", read: 2026-11-19 }
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/manifest/manifest.go", read: 2026-11-19 }
+reviewed: 2026-11-19

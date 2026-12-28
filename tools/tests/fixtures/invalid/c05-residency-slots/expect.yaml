@@ -1,0 +1,2 @@
+# Synthetic test fixture: a residency rule that leaves a slot out. Overlay on valid/base; not KB content.
+codes: [C05_RESIDENCY_SLOTS]

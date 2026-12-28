@@ -1,0 +1,81 @@
+# The model files of K07's path-test set (D-K07-35) and the reranker. Size and digest of each from the
+# Hugging Face API at the pinned revision (`/api/models/<repo>/tree/<revision>`: the large-file
+# store's object id is the file's sha256), read 2026-11-17 except the reranker (2026-12-16).
+# Licences as each card states them.
+- id: qwen3-embedding-0-6b.gguf.q8-0
+  kind: model-file
+  urls: ["https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf"]
+  bytes: 639150592
+  sha256: "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: gguf
+  note: Qwen3-Embedding-0.6B-Q8_0.gguf from the publisher's own GGUF repository.
+
+- id: qwen3-reranker-0-6b.gguf.q8-0
+  kind: model-file
+  urls: ["https://huggingface.co/ggml-org/Qwen3-Reranker-0.6B-Q8_0-GGUF/resolve/a02f48bb4f057028298c21fa033da2b30d7742d5/qwen3-reranker-0.6b-q8_0.gguf"]
+  bytes: 639153184
+  sha256: "22c9979ce4fbcdc5acdc310c6641c32797eff1aa980b8f7a2db8a8ea23429a48"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: gguf
+  note: Qwen3 Reranker 0.6B converted to Q8_0 GGUF by the llama.cpp maintainers.
+
+- id: whisper-base.ggml
+  kind: model-file
+  urls: ["https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-base.bin"]
+  bytes: 147951465
+  sha256: "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: ggml
+  note: ggml-base.bin, the multilingual base model, from the engine project's own repository.
+
+- id: soprano-1-1-80m.gguf.q8-0
+  kind: model-file
+  urls: ["https://huggingface.co/ggml-org/Soprano-1.1-80M-GGUF/resolve/29f9f7b1871033ff9f35aa08cc6c44d2f324809a/Soprano-1.1-80M-Q8_0.gguf"]
+  bytes: 84921216
+  sha256: "749b45e4cfecdde096d15def0ad9311453dcaff2ad44685278281e1d0d48bb2a"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: gguf
+  note: Soprano-1.1-80M-Q8_0.gguf, the backbone, converted by the engine's maintainers.
+
+- id: soprano-1-1-80m.mmproj.f16
+  kind: model-file
+  urls: ["https://huggingface.co/ggml-org/Soprano-1.1-80M-GGUF/resolve/29f9f7b1871033ff9f35aa08cc6c44d2f324809a/mmproj-Soprano-1.1-80M-F16.gguf"]
+  bytes: 60821216
+  sha256: "6ffe378cf5a89512bcd78d87f1b0bbcc95f76afdddaab44896bc11f144c08286"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: gguf
+  note: mmproj-Soprano-1.1-80M-F16.gguf, the codec that turns the backbone's tokens into audio.
+
+- id: segmind-vega.safetensors
+  kind: model-file
+  urls: ["https://huggingface.co/segmind/Segmind-Vega/resolve/7714c4363e5856ff974a4f4b068e8691f26d0b40/segmind-vega.safetensors"]
+  bytes: 3293395670
+  sha256: "94762e983e5942056be73c5c1d4464b8ffa1ada500b4fef1267550e2447953ce"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: safetensors
+  note: segmind-vega.safetensors, one 16-bit file holding the denoiser, both text encoders and the decoder.

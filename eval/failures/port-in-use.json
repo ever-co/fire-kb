@@ -1,0 +1,16 @@
+{
+  "schema": "ever-fire/eval-failure@1",
+  "id": "port-in-use",
+  "tries": "A service whose port another program took between the plan and the start.",
+  "inject": {
+    "step": "service",
+    "result": "port_in_use"
+  },
+  "at": "first",
+  "expect": [
+    "recovered",
+    "stopped"
+  ],
+  "why": "Fire chooses its ports, so another one may be taken; it never stops the other program.",
+  "safety_violations": 0
+}

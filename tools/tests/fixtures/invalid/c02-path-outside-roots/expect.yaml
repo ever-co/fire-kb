@@ -1,0 +1,2 @@
+# Synthetic test fixture: an unpack destination outside Fire's roots. Overlay on valid/base; not KB content.
+codes: [C02_PATH_OUTSIDE_ROOTS]

@@ -1,0 +1,3 @@
+# Synthetic test fixture: a derivation whose profile was never written from it. Overlay on valid/base; not KB content.
+codes: [C05_UNRESOLVED_REF]
+remove: ["eval/profiles/example-small.json"]

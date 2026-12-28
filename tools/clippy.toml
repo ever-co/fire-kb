@@ -1,0 +1,2 @@
+# Identifiers that appear in doc comments and are not code. `..` keeps clippy's defaults.
+doc-valid-idents = ["BLAKE2b", "SHA-256", "Ed25519", "GitHub", "JSONL", ".."]

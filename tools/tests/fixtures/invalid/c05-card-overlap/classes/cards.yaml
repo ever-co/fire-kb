@@ -1,0 +1,20 @@
+# Synthetic test fixture: two rows answer for one device id, and their memory sizes meet. Overlay on valid/base; not KB content.
+cards_version: 1
+cards:
+  - pci: { vendor_id: "ffff", device_ids: ["0003", "0004"] }
+    vram_gib: { min: 7, max: 11 }
+    name: Example Card 8
+    form: desktop
+    rated_bandwidth_gbps: 224
+    basis: published
+    sources: [{ url: "https://example.org/cards/8", read: 2026-11-01 }]
+  - pci: { vendor_id: "ffff", device_ids: ["0003"] }
+    vram_gib: { min: 9, max: 14 }
+    name: Example Card 12
+    form: workstation
+    rated_bandwidth_gbps: 468
+    basis: published
+    sources: [{ url: "https://example.org/cards/12", read: 2026-11-01 }]
+sources:
+  - { url: "https://example.org/pci-ids", read: 2026-11-01 }
+reviewed: 2026-11-01

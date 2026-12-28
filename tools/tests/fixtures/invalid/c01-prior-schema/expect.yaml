@@ -1,0 +1,2 @@
+# Synthetic test fixture: a fraction that does not name the fact it is a fraction of, and a coefficient that does not exist. Overlay on valid/base; not KB content.
+codes: [C01_DATA_SCHEMA]

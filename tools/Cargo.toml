@@ -1,0 +1,51 @@
+[workspace]
+resolver = "3"
+members = ["."]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+publish = false
+
+[package]
+name = "fire-kb-tools"
+version = "0.1.0"
+description = "Validator, compiler and signer of the Ever Fire knowledge base"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "kb"
+path = "src/main.rs"
+
+[lib]
+name = "kb"
+path = "src/lib.rs"
+
+[dependencies]
+base64 = "0.23.1"
+blake2 = "0.11.0"
+clap = { version = "4.6.7", features = ["derive"] }
+ed25519-dalek = "3.0.0"
+getrandom = "0.4.3"
+jsonschema = { version = "0.63.2", default-features = false }
+regex = "1.13.1"
+ruzstd = "0.9.1"
+saphyr-parser = "0.3.4"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.11.1"
+tar = "0.4.46"
+thiserror = "2.0.21"
+
+[dev-dependencies]
+minisign-verify = "0.3.0"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+debug = "line-tables-only"

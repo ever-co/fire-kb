@@ -1,0 +1,2 @@
+# Synthetic test fixture: an engine whose buffer term is a fixed size and a size per vocabulary entry at once. Overlay on valid/base; not KB content.
+codes: [C01_FRONTMATTER_SCHEMA]

@@ -1,0 +1,32 @@
+# Where an Ollama install a person made is found, and how to tell that its server is running.
+# Read only: nothing here is written, moved or started. Every path is the publisher's own
+# statement at release v0.40.16, read on 2026-11-19.
+#
+# Windows: the installer needs no administrator and puts the programs in the user's own programs
+# folder (docs/windows.mdx). Linux: the program is `ollama` in one of three system folders, with its
+# libraries beside it under `lib/ollama` (docs/linux.mdx). macOS: the application, whose program is
+# linked from the system's local programs folder (docs/macos.mdx).
+#
+# `liveness`: the server answers its version on the loopback address, port 11434 unless
+# `OLLAMA_HOST` names another address (envconfig/config.go). An install found with no answer is an
+# install whose server is not running, not a broken one.
+id: scan.ollama
+tool: Ollama
+kind: engine-install
+paths:
+  - { os: windows, path: "{env:LOCALAPPDATA}/Programs/Ollama" }
+  - { os: linux, path: "/usr/local/bin/ollama" }
+  - { os: linux, path: "/usr/bin/ollama" }
+  - { os: linux, path: "/bin/ollama" }
+  - { os: macos, path: "/Applications/Ollama.app" }
+  - { os: macos, path: "/usr/local/bin/ollama" }
+env_overrides: [OLLAMA_HOST]
+layout: plain-files
+liveness: { port: 11434, method: GET, path: /api/version }
+sources:
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/windows.mdx", read: 2026-11-19 }
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/linux.mdx", read: 2026-11-19 }
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/macos.mdx", read: 2026-11-19 }
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/api.md", read: 2026-11-19 }
+  - { url: "https://github.com/ollama/ollama/blob/v0.40.16/envconfig/config.go", read: 2026-11-19 }
+reviewed: 2026-11-19

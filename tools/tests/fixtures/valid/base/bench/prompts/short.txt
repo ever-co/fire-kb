@@ -1,0 +1,1 @@
+Synthetic benchmark prompt for the KB tools' tests. Count from one to ten.

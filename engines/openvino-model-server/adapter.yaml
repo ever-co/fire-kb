@@ -1,0 +1,14 @@
+# The one statement of this engine's routes that Fire reads (DECISIONS.md K-15, KR-16). Read from
+# the pinned release's documentation on 2026-11-19 (docs/model_server_rest_api_chat.md and its
+# siblings at tag v2026.4.1): the server answers chat, completion and embedding requests in the
+# common shape, and the bodies need no rewriting. The paths differ in one thing: this release
+# serves its generation routes under `/v3`, where Fire serves them under `/v1`. `path_prefix`
+# states that.
+#
+# Nothing routes to this engine yet: no model entry names a build it loads, because a build it
+# loads is a folder (specs/K12-mainstream-engines `R-K12-7`). The routes are stated now because
+# they are a fact of the pinned release and not of any model.
+adapter:
+  kind: passthrough
+  routes: [chat, completions, embeddings]
+  path_prefix: /v3

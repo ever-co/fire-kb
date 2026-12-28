@@ -1,0 +1,16 @@
+# Build output of the KB tools.
+/tools/target/
+
+# Local outputs of `kb compile` / `kb keygen` when run inside the checkout by mistake.
+/out/
+*.key
+
+# The code-knowledge graph, built from this checkout and refreshed locally. Never committed.
+/graphify-out/
+
+# Editors and OS noise.
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db

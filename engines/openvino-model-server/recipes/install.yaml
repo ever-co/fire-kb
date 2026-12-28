@@ -1,0 +1,118 @@
+schema: ever-fire/recipe@1
+id: engine.openvino-model-server/install
+subject: engine.openvino-model-server
+verb: install
+summary: Download and unpack the pinned release of the server for this system into Fire's own folder, then prove the program starts. Nothing outside that folder changes.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/openvino-model-server/{pin.version}"
+    from: plan
+    describe: Folder for this engine release.
+
+# THREE VARIANTS, ONE PER PINNED ARCHIVE (specs/K12-mainstream-engines D-K12-3, D-K12-4). The
+# publisher builds one archive per system: Windows, Ubuntu 22.04, Ubuntu 24.04, RHEL 9. Each is
+# built against that system's libraries, so a Linux variant asks for its distribution and release
+# by name, and another distribution has no variant. RHEL 9 is not written: its condition is a
+# range of point releases, and the archive needs a system package first.
+#
+# THE ARCHIVE WITHOUT PYTHON. The one with Python is started through environment names Fire
+# reserves (`R-K12-8`); this one starts with none. On Linux its program carries a run path to the
+# `lib` folder beside it (the packaging script sets it), so no search path is needed either.
+#
+# WHAT A VARIANT DOES NOT ASK. The device: the same archive serves the processor, Intel graphics
+# and the Intel neural processor, and which one is an option of the start. What it cannot ask:
+# Intel's graphics and neural-processor drivers, and on Linux the system's XML library and the
+# membership of the group that may use the graphics device. The profile reports none of the first
+# three; a machine without the library fails the verification step below, before any model.
+#
+# WINDOWS NEEDS THE VISUAL C++ RUNTIME, and the variant is offered only where the probe says it is
+# present. Where it is missing, the twin that installs Microsoft's redistributable first, as an
+# administrator, is the other engine's pattern (DECISIONS.md K-28) and is owed here: it is an S3
+# variant.
+#
+# WHAT VERIFICATION PROVES. That the program loads on this system with its libraries. `--version`
+# is documented (docs/parameters.md); what it prints is not, so only its exit is compared. Nothing
+# is proved about a device or a driver: those are first used when a model is loaded.
+variants:
+  - id: windows-x64
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.runtimes.vc_runtime.status, eq: present }
+    priority: 50
+    backend: openvino
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/openvinotoolkit/model_server/releases/tags/v2026.4.1", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/releases/download/v2026.4.1/ovms_windows_2026.4.1_python_off.zip.sha256", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/blob/v2026.4.1/docs/deploying_server_baremetal.md", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/blob/v2026.4.1/docs/parameters.md", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/blob/v2026.4.1/windows_create_package.bat", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: openvino-model-server.2026.4.1.win-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: openvino-model-server.2026.4.1.win-x64, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/ovms/ovms.exe", args: ["--version"], expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-ubuntu22-x64
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "22.04" }
+    priority: 50
+    backend: openvino
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/openvinotoolkit/model_server/releases/tags/v2026.4.1", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/releases/download/v2026.4.1/ovms_ubuntu22_2026.4.1_python_off.tar.gz.sha256", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/blob/v2026.4.1/docs/deploying_server_baremetal.md", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/blob/v2026.4.1/docs/parameters.md", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/blob/v2026.4.1/create_package.sh", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: openvino-model-server.2026.4.1.ubuntu22-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: openvino-model-server.2026.4.1.ubuntu22-x64, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/ovms/bin/ovms", args: ["--version"], expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-ubuntu24-x64
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "24.04" }
+    priority: 50
+    backend: openvino
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/openvinotoolkit/model_server/releases/tags/v2026.4.1", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/releases/download/v2026.4.1/ovms_ubuntu24_2026.4.1_python_off.tar.gz.sha256", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/blob/v2026.4.1/docs/deploying_server_baremetal.md", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/blob/v2026.4.1/docs/parameters.md", read: 2026-11-19 }
+        - { url: "https://github.com/openvinotoolkit/model_server/blob/v2026.4.1/create_package.sh", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: openvino-model-server.2026.4.1.ubuntu24-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: openvino-model-server.2026.4.1.ubuntu24-x64, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/ovms/bin/ovms", args: ["--version"], expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto

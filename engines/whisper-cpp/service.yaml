@@ -1,0 +1,30 @@
+# whisper.cpp's server for the `stt` slot (K07, D-K07-4, D-K07-8, D-K07-13).
+#
+# One model per process; the inference path is the OpenAI-style route, so the adapter passes requests
+# through. Threads: the cores of the fastest kind, as llama.cpp's. The server opens no connection.
+# It answers `GET /health` with 503 while the model loads and 200 once it is ready (server.cpp at the
+# pin). The proof sends the first three seconds of the fixture recording as a form and asks for text.
+service:
+  id: whisper-server
+  lifecycle: managed
+  exec:
+    bin:
+      windows: "{engine_dir}/Release/whisper-server.exe"
+      linux: "{engine_dir}/whisper-bin-ubuntu-x64/whisper-server"
+    args: ["--host", "127.0.0.1", "--port", "{port}",
+           "--model", "{model_path}", "--threads", "{threads}",
+           "--inference-path", "/v1/audio/transcriptions"]
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 300 }
+  proof:
+    - http:
+        method: POST
+        path: /v1/audio/transcriptions
+        multipart: { file: { artifact: bench-input.speech-en-3s }, response_format: json }
+      expect: { status: 200, json: { path: text, non_empty: true } }
+      timeout_s: 600
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [audio_transcriptions], auth: none }

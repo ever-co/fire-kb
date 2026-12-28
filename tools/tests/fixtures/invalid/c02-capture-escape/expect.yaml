@@ -1,0 +1,3 @@
+# Synthetic test fixture: a capture's pattern uses `\s` and `\d`, which the matcher that searches has not.
+# Overlay on valid/base; not KB content.
+codes: [C02_CAPTURE]

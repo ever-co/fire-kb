@@ -1,0 +1,2 @@
+# Synthetic test fixture: a conditional argument that mixes text and a parameter. Overlay on valid/base; not KB content.
+codes: [C02_ARGV_CONCAT]

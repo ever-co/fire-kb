@@ -1,0 +1,12 @@
+{
+  "name": "laptop-8gb-nothing-open",
+  "base": "cpu-only-8gb-laptop",
+  "why": "The written small laptop with its applications closed: the same machine with three times the free memory, which is the difference a user can make before planning.",
+  "changes": [
+    {
+      "fact": "/memory/available_bytes",
+      "to": 6442450944,
+      "why": "Six of the eight gibibytes are free."
+    }
+  ]
+}

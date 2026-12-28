@@ -1,0 +1,2 @@
+# Synthetic test fixture: a proof that sends a body file and a form at once. Overlay on valid/base; not KB content.
+codes: [C01_DATA_SCHEMA]

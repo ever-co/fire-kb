@@ -1,0 +1,22 @@
+{
+  "name": "desktop-16gb",
+  "base": "this-machine-full",
+  "why": "The recorded desktop with half its memory: the commonest size of an older office machine, and the first size at which the smallest candidates stop being the only ones. The measured memory bandwidth is the base's: two modules still fill both memory channels.",
+  "changes": [
+    {
+      "fact": "/memory/total_bytes",
+      "to": 17179869184,
+      "why": "Two of the four modules instead of four."
+    },
+    {
+      "fact": "/memory/available_bytes",
+      "to": 9663676416,
+      "why": "What such a machine has free with a browser open: a little over half."
+    },
+    {
+      "fact": "/memory/modules",
+      "to": 2,
+      "why": "Two modules."
+    }
+  ]
+}

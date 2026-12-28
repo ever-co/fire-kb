@@ -1,0 +1,2 @@
+# Synthetic test fixture: the class rule for the processor keeps a margin, and the thresholds policy states a margin beside a card but none for the processor path, so a planner would keep the first one twice. Overlay on valid/base; not KB content.
+codes: [C05_PROCESSOR_MARGIN_TWICE]

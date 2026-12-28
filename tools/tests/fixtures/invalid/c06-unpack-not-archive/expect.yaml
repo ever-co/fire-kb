@@ -1,0 +1,2 @@
+# Synthetic test fixture: an unpack of a pin whose format is not an archive. Overlay on valid/base; not KB content.
+codes: [C06_UNPACK_FORMAT]

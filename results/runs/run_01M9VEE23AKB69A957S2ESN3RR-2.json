@@ -1,0 +1,30 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9VEE23AKB69A957S2ESN3RR-2",
+  "source": "ours",
+  "recipe": "engine.stable-diffusion-cpp/serve",
+  "variant": "image-windows",
+  "class": "cpu.s",
+  "os": "windows server 2025",
+  "date": "2026-12-14",
+  "outcome": "failed",
+  "fire_version": "0.3.0-edge.49",
+  "kb_release": 243,
+  "steps": [
+    {
+      "id": "register",
+      "result": "ok",
+      "duration_ms": 128
+    },
+    {
+      "id": "start",
+      "result": "ok",
+      "duration_ms": 1508600
+    },
+    {
+      "id": "draws",
+      "result": "failed",
+      "duration_ms": 600050
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/policy-hosts.schema.json",
+  "title": "Download host allowlist (policy/hosts.yaml)",
+  "description": "The only hosts an artifact pin may name, and the URL path forms each accepts as an immutable revision. It becomes the manifest's `hosts` list; a download redirected anywhere else is refused. A new host needs two reviewers (design §8).",
+  "type": "object",
+  "properties": {
+    "hosts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$",
+            "maxLength": 253
+          },
+          "role": {
+            "description": "`download`: a pin URL may name it. `redirect`: only reached through a redirect from a download host. `registry`: container images by digest.",
+            "enum": ["download", "redirect", "registry"]
+          },
+          "immutable_paths": {
+            "description": "Anchored regular expressions over the URL path; a download URL must match one.",
+            "type": "array",
+            "items": { "type": "string", "pattern": "^\\^", "maxLength": 300 },
+            "uniqueItems": true
+          },
+          "note": { "type": "string", "maxLength": 200 }
+        },
+        "required": ["host", "role"],
+        "additionalProperties": false,
+        "if": { "properties": { "role": { "const": "download" } } },
+        "then": { "required": ["immutable_paths"], "properties": { "immutable_paths": { "minItems": 1 } } }
+      }
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["hosts", "reviewed"],
+  "additionalProperties": false
+}

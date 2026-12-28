@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/class-cards.schema.json",
+  "title": "Rated memory bandwidth per graphics card (classes/cards.yaml)",
+  "description": "What a card's maker says its memory can move, keyed by what the probe already reports about a card: its PCI ids and, where one id is sold with different memories, its total memory (K14, D-K14-11). The list compiles into `index/classes.json` `cards` unchanged and in the same order. Fire lays the figure of the row that answers for the best device over the probe's facts as `summary.best_device_rated_bandwidth_gbps`. A row answers for a device when its `pci.vendor_id` is the device's, its `pci.device_ids` hold the device's id, its `vram_gib`, if stated, holds the device's total memory, and its `form` fits the machine: a `laptop` row answers only on a machine whose `power.form_factor` is `laptop`, and a row of another form never answers there. No two rows answer for one device (C05_CARD_OVERLAP).",
+  "type": "object",
+  "properties": {
+    "cards_version": { "type": "integer", "minimum": 1 },
+    "cards": { "type": "array", "items": { "$ref": "#/$defs/card" } },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["cards_version", "cards", "sources", "reviewed"],
+  "additionalProperties": false,
+  "$defs": {
+    "pci_id": {
+      "description": "Four hexadecimal digits, lower case, as the probe writes them (`gpus[].pci.vendor_id`, `gpus[].pci.device_id`).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{4}$"
+    },
+    "card": {
+      "description": "One part, or the parts that one id and one memory size cannot tell apart, with the rated figure and what it rests on.",
+      "type": "object",
+      "properties": {
+        "pci": {
+          "type": "object",
+          "properties": {
+            "vendor_id": { "$ref": "#/$defs/pci_id" },
+            "device_ids": {
+              "description": "Every device id the part is sold under, as the PCI ID repository names them.",
+              "type": "array",
+              "items": { "$ref": "#/$defs/pci_id" },
+              "minItems": 1,
+              "uniqueItems": true
+            }
+          },
+          "required": ["vendor_id", "device_ids"],
+          "additionalProperties": false
+        },
+        "vram_gib": {
+          "description": "Only where one device id answers for memories of different rated bandwidth: the row answers for a device whose total memory, in GiB, is at least `min` and below `max`.",
+          "type": "object",
+          "properties": {
+            "min": { "type": "number", "minimum": 0 },
+            "max": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "required": ["min", "max"],
+          "additionalProperties": false
+        },
+        "name": {
+          "description": "The maker's name of the part, or of each part the row answers for.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "form": {
+          "description": "What the part is built for. A laptop part shares a name with a desktop card and not its memory, so it is a row of its own or no row (D-K14-12).",
+          "enum": ["desktop", "laptop", "workstation"]
+        },
+        "memory": {
+          "description": "The card's memory, each member where a source of the row states it. `gbps_per_pin` is the data rate of one line of the memory's bus.",
+          "type": "object",
+          "properties": {
+            "type": { "enum": ["gddr5", "gddr5x", "gddr6", "gddr6x", "gddr7"] },
+            "bus_bits": { "type": "integer", "minimum": 1 },
+            "gbps_per_pin": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "minProperties": 1,
+          "additionalProperties": false
+        },
+        "rated_bandwidth_gbps": {
+          "description": "GB per second the memory is rated to move: bus width times data rate over eight. Where the row answers for several parts, the lowest of their figures.",
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "basis": {
+          "description": "published: the maker of the graphics processor prints the bandwidth of the part. computed: bus width times data rate over eight, both that maker's. reported: the bus width is that maker's and the data rate is a board maker's, read from its specification of a card of that name; the row's `note` says whose.",
+          "enum": ["published", "computed", "reported"]
+        },
+        "sources": { "$ref": "common.schema.json#/$defs/sources" },
+        "note": { "$ref": "common.schema.json#/$defs/short_text" }
+      },
+      "required": ["pci", "name", "form", "rated_bandwidth_gbps", "basis", "sources"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": { "properties": { "basis": { "enum": ["computed", "reported"] } }, "required": ["basis"] },
+          "then": {
+            "required": ["memory"],
+            "properties": { "memory": { "required": ["bus_bits", "gbps_per_pin"] } }
+          }
+        },
+        {
+          "if": { "properties": { "basis": { "const": "reported" } }, "required": ["basis"] },
+          "then": { "required": ["note"] }
+        }
+      ]
+    }
+  }
+}

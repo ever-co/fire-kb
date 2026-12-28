@@ -1,0 +1,2 @@
+# Synthetic test fixture: a residency policy whose last rule does not hold on every machine. Overlay on valid/base; not KB content.
+codes: [C05_RESIDENCY_LAST_RULE]

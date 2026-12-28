@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/live-brain.schema.json",
+  "title": "Fire Live local setup server (brains/live.json)",
+  "description": "K21. A launch is one verified server and an argument vector, never a command string.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "brains", "variants"],
+  "properties": {
+    "schema": { "const": "ever-fire/live-brain@1" },
+    "brains": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "model", "memory_reserve_bytes", "max_layers"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/brain_id" },
+          "model": { "$ref": "common.schema.json#/$defs/artifact_id" },
+          "memory_reserve_bytes": { "type": "integer", "minimum": 1, "maximum": 1099511627776 },
+          "max_layers": { "type": "integer", "minimum": 1, "maximum": 4096 }
+        }
+      }
+    },
+    "variants": {
+      "type": "array", "minItems": 2,
+      "allOf": [
+        { "contains": { "properties": { "backend": { "const": "cpu" } } } },
+        { "contains": { "properties": { "backend": { "const": "vulkan" } } } }
+      ],
+      "items": { "oneOf": [
+        {
+          "allOf": [
+            { "$ref": "#/$defs/launch" },
+            {
+              "required": ["probe_args", "device_prefix", "min_vulkan"],
+              "properties": {
+                "backend": { "const": "vulkan" },
+                "probe_args": { "const": ["--list-devices"] },
+                "device_prefix": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,31}$" },
+                "min_vulkan": { "type": "string", "pattern": "^[1-9][0-9]*\\.[0-9]+$" },
+                "args": { "minItems": 19, "maxItems": 19 }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            { "$ref": "#/$defs/launch" },
+            {
+              "properties": {
+                "backend": { "const": "cpu" },
+                "probe_args": false, "device_prefix": false, "min_vulkan": false,
+                "args": { "minItems": 15, "maxItems": 15 }
+              }
+            }
+          ]
+        }
+      ] }
+    }
+  },
+  "$defs": {
+    "launch": {
+      "type": "object", "additionalProperties": false,
+      "required": ["backend", "os", "arch", "artifact", "binary", "args"],
+      "properties": {
+        "backend": { "enum": ["vulkan", "cpu"] },
+        "os": { "const": "linux" },
+        "arch": { "const": "x86_64" },
+        "artifact": { "$ref": "common.schema.json#/$defs/artifact_id" },
+        "models": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/artifact_id" }
+        },
+        "binary": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$" },
+        "probe_args": true, "device_prefix": true, "min_vulkan": true,
+        "args": {
+          "type": "array",
+          "prefixItems": [
+            { "const": "--model" }, { "const": "{model}" },
+            { "const": "--host" }, { "const": "{host}" },
+            { "const": "--port" }, { "const": "{port}" },
+            { "const": "--alias" }, { "const": "{alias}" },
+            { "const": "--ctx-size" }, { "type": "string", "pattern": "^[1-9][0-9]{2,5}$" },
+            { "const": "--parallel" }, { "const": "1" },
+            { "const": "--reasoning" }, { "const": "off" },
+            { "const": "--no-webui" },
+            { "const": "--device" }, { "const": "{device}" },
+            { "const": "--gpu-layers" }, { "const": "{layers}" }
+          ],
+          "items": false
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+# Synthetic test fixture (not KB content): the ladder leaves out Q4_K_M, the label of the base model's only build
+intents:
+  - id: fastest
+    preference: 0.0
+    weights: { quality: 0.2, speed: 0.7, fidelity: 0.1 }
+    speed_floor_tps: null
+    min_context: 8192
+    quant_floors: { tiny: Q8_0, small: Q8_0 }
+  - id: smartest
+    preference: 1.0
+    weights: { quality: 0.8, speed: 0.1, fidelity: 0.1 }
+    speed_floor_tps: 5
+    min_context: 32768
+    quant_floors: { tiny: Q8_0, small: Q3_K_M }
+quant_ladder: [Q8_0, Q3_K_M]
+sources:
+  - { url: "https://example.org/intents", read: 2026-11-01 }
+reviewed: 2026-11-01

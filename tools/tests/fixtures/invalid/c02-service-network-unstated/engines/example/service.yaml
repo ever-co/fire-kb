@@ -1,0 +1,21 @@
+# Synthetic test fixture (not KB content): the example engine's service definition, which does not
+# state what network its processes may use (`hardening.network`, Fire's KR-62).
+service:
+  id: example-server
+  lifecycle: managed
+  exec:
+    bin: "{engine_dir}/example-server"
+    args: ["--host", "127.0.0.1", "--port", "{port}", "-m", "{model_path}", "--name", "{model_name}",
+           "--context", "{context}", "--sequences", "{sequences}"]
+    env: { EXAMPLE_API_KEY: "{upstream_key}" }
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 60 }
+  proof:
+    - http: { method: POST, path: /v1/chat/completions, body_ref: proof/one-token.json }
+      expect: { status: 200, json: { path: "choices[0].message.content", non_empty: true } }
+      timeout_s: 120
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  hardening: { self_update: off, usage_stats: off, cloud_features: off }
+  api: { adapter: passthrough, routes: [chat, completions], auth: bearer }

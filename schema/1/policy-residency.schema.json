@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/policy-residency.schema.json",
+  "title": "Residency policy (policy/residency.yaml)",
+  "description": "Per class: which slots stay loaded, which load on demand, idle timeouts. First matching rule wins.",
+  "type": "object",
+  "properties": {
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/slug" },
+          "when": { "$ref": "predicate.schema.json" },
+          "resident": { "$ref": "common.schema.json#/$defs/slots" },
+          "on_demand": { "$ref": "common.schema.json#/$defs/slots" },
+          "idle_unload_s": { "type": "integer", "minimum": 0 }
+        },
+        "required": ["id", "when", "resident", "on_demand"],
+        "additionalProperties": false
+      }
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["rules", "sources", "reviewed"],
+  "additionalProperties": false
+}

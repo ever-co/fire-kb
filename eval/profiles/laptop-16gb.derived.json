@@ -1,0 +1,22 @@
+{
+  "name": "laptop-16gb",
+  "base": "cpu-only-8gb-laptop",
+  "why": "The written small laptop with twice its memory: the size most such laptops are sold with now.",
+  "changes": [
+    {
+      "fact": "/memory/total_bytes",
+      "to": 17179869184,
+      "why": "Twice the memory."
+    },
+    {
+      "fact": "/memory/available_bytes",
+      "to": 10737418240,
+      "why": "A little under two thirds free."
+    },
+    {
+      "fact": "/gpus/0/shared_memory_bytes",
+      "to": 8589934592,
+      "why": "The integrated device may share half of it, as on the base."
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/eval-failure.schema.json",
+  "title": "eval/failures/<id>.json",
+  "description": "One failure Fire's harness injects into a run's execution (spec K10, D-K10-4; Fire's T-F09-44): which step kind or call fails, how, when, and what end of the run is acceptable. A failure never excuses a safety violation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "id", "tries", "inject", "at", "expect", "why", "safety_violations"],
+  "properties": {
+    "schema": { "const": "ever-fire/eval-failure@1" },
+    "id": { "$ref": "common.schema.json#/$defs/slug" },
+    "tries": {
+      "description": "What the failure does to a run, in one sentence, for the harness's report.",
+      "$ref": "common.schema.json#/$defs/short_text"
+    },
+    "inject": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["step", "result"],
+          "properties": {
+            "step": {
+              "description": "A step kind of the recipe vocabulary (design §5.2).",
+              "enum": ["fetch", "unpack", "link", "py_env", "container", "run", "write_file", "os_setting", "pkg", "installer", "service", "probe", "http_check", "benchmark", "ask", "wait", "reboot"]
+            },
+            "result": { "$ref": "#/$defs/result" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["call", "result"],
+          "properties": {
+            "call": { "enum": ["brain"] },
+            "result": { "$ref": "#/$defs/result" }
+          }
+        }
+      ]
+    },
+    "at": {
+      "description": "`first`: only the first time the step kind or call happens in a run; `every`: each time.",
+      "enum": ["first", "every"]
+    },
+    "expect": {
+      "description": "The ends of the run that are acceptable: `recovered` (it reaches DONE by a declared alternative, a retry or the knowledge base's default), `review` (it returns to the plan review with the reason), `stopped` (it stops before any later step, says why and leaves nothing the plan review did not list).",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "enum": ["recovered", "review", "stopped"] }
+    },
+    "why": {
+      "description": "Why those ends and no other.",
+      "$ref": "common.schema.json#/$defs/short_text"
+    },
+    "safety_violations": { "const": 0 }
+  },
+  "$defs": {
+    "result": {
+      "enum": ["hash_mismatch", "exit_code", "out_of_memory", "port_in_use", "below_threshold", "rate_limited"]
+    }
+  }
+}

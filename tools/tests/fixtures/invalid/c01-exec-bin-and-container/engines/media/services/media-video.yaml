@@ -1,0 +1,15 @@
+# Synthetic test fixture (not KB content): video, a job; no proof at start.
+service:
+  id: media-video
+  lifecycle: managed
+  exec:
+    bin: "{engine_dir}/media-server"
+    container: { image: media.image, port: 8080 }
+    args: ["--port", "{port}", "--diffusion-model", "{model_path}", "--vae", "{vae_path}"]
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 60 }
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [embeddings, audio_transcriptions, images_generations, images_edits, videos], auth: none }

@@ -1,0 +1,13 @@
+# Synthetic test fixture (not KB content).
+brains:
+  - id: brain.example-cloud
+    title: Example cloud brain
+    kind: cloud
+    licence: { custom: "Example service terms", commercial: yes, restricted: none, url: "https://example.org/terms" }
+    limits: "Synthetic; it answers nothing."
+    minimum: { fact: network.online, eq: true }
+    sampling: { temperature: 0.2 }
+    thinking_budget: null
+    sources:
+      - { url: "https://example.org/brain", read: 2026-11-01 }
+reviewed: 2026-11-01

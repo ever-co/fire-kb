@@ -1,0 +1,27 @@
+schema: ever-fire/recipe@1
+id: driver.amd.windows/verify
+subject: driver.amd.windows
+verb: verify
+summary: Read whether an AMD display driver answers on Windows and whether Vulkan lists the card. Reads only; nothing is installed or changed.
+
+# THE CHECK, AND NOTHING ELSE (specs/K15-driver-recipes-proofs D-K15-2). No digest of AMD's installer
+# could be read, so this driver has no `update` recipe: the article says what a person does. What is
+# read: a driver answers for the card, and the Vulkan loader the driver installs lists the card,
+# which is what every Vulkan build pinned here asks. No step asks for a driver number: no source
+# states a floor (the spec's §4), and the driver's own Vulkan version is not reported yet (R-K15-5).
+variants:
+  - id: any
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: "gpus[best].vendor", eq: amd }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://www.khronos.org/conformance/adopters/conformant-products/vulkan", read: 2026-11-20 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-vulkan/ggml-vulkan.cpp", read: 2026-11-20 }
+    steps:
+      - { id: driver-answers, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.version", exists: true } }
+      - { id: vulkan-lists-card, kind: probe, facet: gpus, expect: { fact: "gpus[best].backends.vulkan", eq: ok } }
+    rollback: auto

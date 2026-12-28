@@ -1,0 +1,440 @@
+schema: ever-fire/recipe@1
+id: engine.whisper-cpp/install
+subject: engine.whisper-cpp
+verb: install
+summary: Unpack the pinned build for this machine into Fire's own folder and prove its server starts; on Windows, where the Visual C++ runtime is missing, install it first.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/whisper-cpp/{pin.build}"
+    from: plan
+    describe: Folder for this engine build.
+
+# ONE BUILD IN THIS RELEASE (K07, D-K07-4, D-K07-35): Windows x64 on the processor, the build the M6
+# path test runs. The archive keeps every program under `Release/`, with one processor library per
+# instruction set, `ggml-cpu-sandybridge.dll` (AVX without AVX2) among them; the engine picks the one
+# the processor runs when it starts (`GGML_BACKEND_DL` with `GGML_CPU_ALL_VARIANTS` in the release
+# workflow). Read from the archive's own listing at the pin (its central directory, 41 entries).
+# The CUDA 12.4 build, ARM64 Windows and Linux are K07's and follow; until then those machines plan
+# `stt` with no candidate, and say so.
+variants:
+  - id: windows-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-17 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-17 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/examples/server/README.md", read: 2026-11-17 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      # The program and the libraries it imports load before it prints its help, so a machine
+      # that cannot start it stops here, before any model is fetched. The processor library is
+      # chosen when a model loads, which the serve recipe's proof shows.
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4; K07, D-K07-4): the server and its libraries
+  # imports `msvcp140.dll` and `vcruntime140.dll` (read in the import tables at the pin). Microsoft's
+  # redistributable for x64 first, as an administrator, then the archive as above. One priority
+  # above, so that it is the one selected where both match. Not undone: other programs rely on it.
+  - id: windows-x64-cpu-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 51
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-17 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-x64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-x64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # MORE BUILDS OF THE SAME RELEASE (DECISIONS.md K-37). Upstream publishes prebuilt
+  # programs for 64-bit ARM Windows, for Windows with CUDA 12.4 or 11.8, and for Ubuntu on x86-64 and
+  # 64-bit ARM. It publishes no Vulkan build and no program for macOS (the Apple asset is a library
+  # for app developers), and Fire builds nothing, so those have no variant.
+
+  # 64-bit Windows on ARM, the processor as the device. One processor library, built without the
+  # machine's own tuning for the plain ARMv8 level, so no instruction set is asked. Read from the
+  # release workflow and the archive's central directory (25 entries, programs under `Release/`).
+  - id: windows-arm64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-win-cpu-arm64.zip", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-arm64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-arm64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4): Microsoft's
+  # redistributable first, as an administrator, then the archive as above. One priority above, so
+  # that it is the one selected where both match. Not undone: other programs rely on it.
+  - id: windows-arm64-cpu-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 51
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-win-cpu-arm64.zip", read: 2026-11-19 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-arm64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-arm64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-arm64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-arm64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows, an NVIDIA card, the CUDA 12.4 build. The archive holds the CUDA backend library
+  # and NVIDIA's runtime libraries beside the server, so only the display driver is needed, one that
+  # supports CUDA 12.4. Compute capability 5.0 up to, and not including, 12.0: a build made with
+  # toolkit 12.4 has no machine code for the 12.x cards (`fix.cuda12-build-on-newest-gpu`), and
+  # upstream publishes no CUDA 13 build for x86-64, so those cards have no variant.
+  #
+  # NOT PROVEN BY THE INSTALL: that the card is used. The server has no listing of its devices, and
+  # a backend library that does not load is skipped without an error; it would then transcribe on the
+  # processor. The serve proof passes either way. Not proved: it needs a machine with such a card.
+  - id: windows-x64-cuda12
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "12.0" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.4" }
+    priority: 70
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/ggml/src/ggml-cuda/CMakeLists.txt", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-win-cuda-12.4.0-x64.zip", read: 2026-11-19 }
+        - { url: "https://docs.nvidia.com/deploy/cuda-compatibility/index.html", read: 2026-11-15 }
+        # The archive carries the runtime of CUDA 12.4 Update 1, whose row is driver 551.78 (K15 §4).
+        - { url: "https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html", read: 2026-11-20 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-x64.cuda12 }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-x64.cuda12, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4): Microsoft's
+  # redistributable first, as an administrator, then the archive as above. One priority above, so
+  # that it is the one selected where both match. Not undone: other programs rely on it.
+  - id: windows-x64-cuda12-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "12.0" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.4" }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 71
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/ggml/src/ggml-cuda/CMakeLists.txt", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-win-cuda-12.4.0-x64.zip", read: 2026-11-19 }
+        - { url: "https://docs.nvidia.com/deploy/cuda-compatibility/index.html", read: 2026-11-15 }
+        # The archive carries the runtime of CUDA 12.4 Update 1, whose row is driver 551.78 (K15 §4).
+        - { url: "https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html", read: 2026-11-20 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-x64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-x64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-x64.cuda12 }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-x64.cuda12, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # THE PROCESSOR BUILD BESIDE A CARD THIS RELEASE HAS NO BUILD FOR (K14, D-K14-23). The release's
+  # card builds for Windows are CUDA only (its asset list, read again on 2026-11-20): on x86-64 for
+  # CUDA 12.4 and 11.8, of which the 12.4 one is pinned. The processor variants above ask for the
+  # processor to be the best device. So a Windows machine whose best device is an AMD or Intel
+  # card, or an NVIDIA card the CUDA variant does not take, had no speech-to-text candidate at all.
+  # These variants give it the processor build: the same archive, the same steps, the same check.
+  #
+  # `backend: cpu` says where the model runs, whatever the best device is: Fire shows it and takes
+  # the processor's prior from it. UNTIL FIRE PLANS SUCH A CANDIDATE IN SYSTEM MEMORY (R-K14-7) its
+  # memory plan still counts the model on the card, which it never touches.
+  #
+  # x86-64: the `not` repeats the card terms of `windows-x64-cuda12` word for word, so the two never
+  # match one machine, and a change to one is a change to the other. A machine on which one of
+  # those terms cannot be answered and none is false matches neither, as before. Priority 60:
+  # below the CUDA variant, which it never meets, and apart from the processor variants.
+  - id: windows-x64-cpu-beside-card
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - not:
+            all:
+              - { fact: "gpus[best].vendor", eq: nvidia }
+              - { fact: "gpus[best].backends.cuda", eq: ok }
+              - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+              - { fact: "gpus[best].compute.cuda_cc", ver_lt: "12.0" }
+              - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.4" }
+    priority: 60
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-20 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/examples/server/README.md", read: 2026-11-17 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same where the Visual C++ runtime is missing (K06, D-K06-4): Microsoft's redistributable
+  # first, as an administrator, then the archive. One priority above, so that it is the one
+  # selected where both match. Not undone: other programs rely on it.
+  - id: windows-x64-cpu-beside-card-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - not:
+            all:
+              - { fact: "gpus[best].vendor", eq: nvidia }
+              - { fact: "gpus[best].backends.cuda", eq: ok }
+              - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+              - { fact: "gpus[best].compute.cuda_cc", ver_lt: "12.0" }
+              - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.4" }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 61
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-20 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/examples/server/README.md", read: 2026-11-17 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-x64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-x64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit ARM Windows: no card build of this release is pinned for it, so every machine whose best
+  # device is not the processor takes the processor build.
+  - id: windows-arm64-cpu-beside-card
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, ne: cpu }
+    priority: 60
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-20 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-win-cpu-arm64.zip", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-arm64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-arm64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same where the Visual C++ runtime is missing, as above.
+  - id: windows-arm64-cpu-beside-card-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 61
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-20 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-win-cpu-arm64.zip", read: 2026-11-19 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-arm64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-arm64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.win-arm64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.win-arm64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/Release/whisper-server.exe", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # x86-64 Linux, the processor as the device. Built on Ubuntu 22.04: the programs ask for C library
+  # 2.34 (their highest symbol version), and for the system's C++ and OpenMP runtimes (`libstdc++.so.6`,
+  # `libgomp.so.1`), which the archive does not hold. The probe looks for both (`scan.libstdcxx`,
+  # `scan.libgomp`; spec K16, D-K16-15), so a system without one is not offered this build, where it would
+  # fail the step below after the download. One processor library per instruction set, chosen at
+  # start, as on Windows. The archive keeps everything in a folder named after itself and holds eight
+  # links from a library's name to its versioned file. The 64-bit ARM archive is the same with its own
+  # folder name, and has no variant: a service definition names one program path per system (K-37,
+  # R-K11-8).
+  - id: linux-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: found.libraries, has: scan.libstdcxx }
+        - { fact: found.libraries, has: scan.libgomp }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.xl, os: "linux ubuntu 24.04", date: 2026-11-21, evidence: "run:run_01M7ZBR0Y2YJ5TBRTXVKFEJDM0-3" }
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/whisper.cpp/releases/tags/b5454", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/blob/d1be6fde11ac6e0407606b4e42fe72d34add8037/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/ggml-org/whisper.cpp/releases/download/b5454/whisper-bin-ubuntu-x64.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: whisper-cpp.b5454.linux-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: whisper-cpp.b5454.linux-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: starts, kind: run, bin: "{engine_dir}/whisper-bin-ubuntu-x64/whisper-server", args: ["--help"], expect: { exit: 0 } }
+    on_failure:
+      starts:
+        - { alt: stop, do: abort }
+    rollback: auto

@@ -1,0 +1,27 @@
+{
+  "name": "desktop-8gb",
+  "base": "this-machine-full",
+  "why": "The recorded desktop with a quarter of its memory, so that a processor-only machine at the low end of what is still sold is planned for on real probe output rather than on a written profile.",
+  "changes": [
+    {
+      "fact": "/memory/total_bytes",
+      "to": 8589934592,
+      "why": "One module of the four."
+    },
+    {
+      "fact": "/memory/available_bytes",
+      "to": 4294967296,
+      "why": "Half of it free."
+    },
+    {
+      "fact": "/memory/modules",
+      "to": 1,
+      "why": "One module."
+    },
+    {
+      "fact": "/memory/measured_bandwidth_gbps",
+      "to": null,
+      "why": "Not measured for this machine. The base's figure was taken with all four modules in place; one module leaves one memory channel in use, so that figure does not hold here, and no other was measured."
+    }
+  ]
+}

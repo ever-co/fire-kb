@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/provider-capabilities.schema.json",
+  "title": "Provider capabilities (providers/capabilities.yaml)",
+  "description": "Per cloud provider and model: strict schemas, forced tools, sampling parameters, limits (design §4.11).",
+  "type": "object",
+  "properties": {
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/provider_id" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "models": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "properties": {
+                "model": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/-]*$", "maxLength": 128 },
+                "supports_strict": { "type": "boolean" },
+                "supports_forced_tool": { "type": "boolean" },
+                "accepts_sampling_params": { "type": "boolean" },
+                "limits": {
+                  "type": "object",
+                  "properties": {
+                    "context_tokens": { "type": "integer", "minimum": 1 },
+                    "output_tokens": { "type": "integer", "minimum": 1 }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "required": ["model", "supports_strict", "supports_forced_tool", "accepts_sampling_params"],
+              "additionalProperties": false
+            }
+          },
+          "sources": { "$ref": "common.schema.json#/$defs/sources" }
+        },
+        "required": ["id", "title", "models", "sources"],
+        "additionalProperties": false
+      }
+    },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["providers", "reviewed"],
+  "additionalProperties": false
+}

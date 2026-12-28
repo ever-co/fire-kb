@@ -1,0 +1,124 @@
+# The citable sources: the one exception of the naming rule (AGENTS.md rule 4; check 9; specs
+# specs/K14-rated-bandwidth-priors, D-K14-1 to D-K14-8, and specs/K19-credited-sources).
+#
+# An entry is one of two things.
+#
+# CREDITED, `credit: true` (K19). The project is under the MIT, the Apache-2.0 or the CC BY 4.0
+# licence and its content is used here, with credit. Its address is accepted wherever a citation stands: the `url`
+# of an entry of `sources` or `derived_from`, the `source_url` of a result row, the `source` of a
+# quality figure. Its names are accepted in CREDITS.md and NOTICE, where it has its section
+# (`C11_CREDIT_MISSING`). A bundle carries the address. The entry names each repository, because one
+# owner publishes under several licences: read the licence of a repository before listing it, in its
+# licence file or, for CC BY 4.0, where the project states it. CC BY 4.0 is for results/published/ only.
+#
+# CITED AND NOT CREDITED, the rest of this comment (K14). A row derived from someone's published
+# data must cite it, and the address of that data can hold a name the naming rule refuses. Such a
+# source may be cited, and its name is accepted in ONE kind of place:
+#
+#   the `url` of an entry of `sources`,
+#   of a row that states `basis: derived`,
+#   in a file the source names in `cited_in`,
+#   where the address starts with the source's `url_prefix`.
+#
+# All four, or the line fails as it always did. So the name stays refused in a comment, a note, a
+# title, an article, the file-level `sources` list, a row that is a proposal, a spec, a file name, a
+# commit message and a pull request's text. Inside an accepted address only the names the prefix
+# itself spells (its path segments) are forgiven; any other refused term in it still fails.
+#
+# The one other place is `url_prefix` below: a list has to say what it lists. `what` and every
+# comment here are checked like any other text, so an entry is spoken of by its `id`.
+#
+# This is for a data citation and nothing else. An engine Fire runs is named plainly, with its
+# repository and its publisher, and needs no entry here.
+#
+# `kb validate` reads this file and the structure of the files it names, and is the authority.
+# Before a push, a diff is checked with `kb naming-check --citable policy/citable-sources.yaml -`,
+# which accepts the shape of a line inside the sections of those files. A commit message gets no
+# exception. The file is never shipped in a bundle: Fire does not read it.
+#
+# NO BUNDLE CARRIES THE ADDRESS OF A SOURCE THAT IS NOT CREDITED (D-K14-9, D-K14-10). `kb compile`
+# takes it out of the compiled row and writes a neutral reference in its place (`source_refs`: this
+# entry's `kind`, the row's id, the day read), and with a deny-list it scans all it packs and
+# refuses to write a bundle that holds a refused term. The address stays here and in the row, for a
+# reviewer. A credited address stays in the bundle, where it is cited and nowhere else (D-K19-3).
+#
+# An entry is added in the pull request that adds the first rows citing it, after the name is on
+# the deny-list, and needs TWO REVIEWERS like every change under policy/.
+citable_version: 1
+sources:
+  # The files behind the rows of results/priors.yaml derived on 2026-11-19 (spec K14, §5): 546
+  # files, 1,006 result rows, read at one commit. Published in a repository under the MIT licence;
+  # the folder states no licence of its own. No file and no row is copied into this repository:
+  # each figure is this project's arithmetic over them. Credited since 2026-12-13 (K19).
+  - id: shared-benchmark-files
+    credit: true
+    kind: open-community-data
+    url_prefix: "https://github.com/AlexsJones/llmfit/"
+    licence: MIT
+    what: >-
+      Benchmark files that people shared in the open into one repository: one file per run, with
+      the machine's processor, card and memory, the model and the generation speed.
+    decided: 2026-12-13
+    by: the maintainers
+  # Recipes one lab publishes for NVIDIA's GB10 and RTX PRO machines, one repository each, some under
+  # each licence. Facts and figures are taken from them; CREDITS.md says which from which.
+  - id: community-lab-recipes-apache
+    credit: true
+    url_prefix: "https://github.com/MiaAI-Lab/"
+    repositories:
+      - DeepSeek-v4.1-Flash-1017-2x-DGX-Sparks
+      - DeepSeek-V4.1-Flash-1017-4x-DGX-Sparks-TensorFold
+      - GLM-5.3-DERISKED-Cyber-DGX-Sparks-TensorFold
+      - GLM-5.3-EXL3-3x-DGX-Sparks-TensorFold
+      - GLM-5.3-Flash-1210-DGX-Spark
+      - GLM-5.3-Flash-2x-RTX-PRO-6000-TensorFold
+      - GLM-5.3-Flash-DGX-Sparks-1104
+      - GLM-5.3-Flash-EXL3-2x-DGX-Sparks-TensorFold
+      - Inkling-2-Mini-DGX-Spark-TensorFold
+      - Inkling-2-Mini-RTX-5090-TensorFold
+      - Inkling-2-Mini-RTX-PRO-6000-TensorFold
+      - Qwen3.8-27B-DGX-Spark-TensorFold
+      - Qwen3.8-Flash-Dual-DGX-Sparks-TensorFold
+      - Qwen4-35B-FP8-DGX-Spark
+      - Qwen4-35B-RTX-PRO-6000
+    names: ["Mia's AI Lab"]
+    licence: Apache-2.0
+    what: Recipes for serving a model on machines like the ones Fire plans, with what their author measured.
+    decided: 2026-12-13
+    by: the maintainers
+  - id: community-lab-recipes-mit
+    credit: true
+    url_prefix: "https://github.com/MiaAI-Lab/"
+    repositories:
+      - DeepSeek-v4-Flash-DSpark-2x-DGX-Spark
+      - DeepSeek-v4-Flash-One-DGX-Spark
+      - GLM-5.2-NVFP4-AQLM-Triple-DGX-Sparks
+      - GLM-5.3-Flash-NVFP4-Dual-DGX-Spark
+      - Muse-Glimmer-30B-DGX-Spark-RTX-5090-6000-PRO
+      - Nemotron3.5-Lightning-DGX-Spark-RTX-5090-6000-PRO
+      - Ornith-1.5-35B-A3B-DGX-Spark
+      - Qwen3.8-27B-16gb-NVIDIA-GPUs-one-click-install
+      - Qwen3.8-27B-DFlash2-EXL3-5.0bpw
+      - Qwen3.8-27B-DGX-Spark-RTX-6000
+      - Qwen3.8-27B-SGLang-DGX-Spark
+    names: ["Mia AI Lab", "Mia's AI Lab", "Mia'a AI Lab"]
+    licence: MIT
+    what: Recipes for serving a model on machines like the ones Fire plans, with what their author measured.
+    decided: 2026-12-13
+    by: the maintainers
+  # A serving stack for two to eight machines with a GB10, joined in a ring. Only its measurement
+  # records are used; its licence and its NOTICE file were read on 2026-12-13.
+  - id: community-ring-records
+    credit: true
+    kind: open-community-data
+    url_prefix: "https://github.com/FujitsuPolycom/"
+    repositories:
+      - sparkring
+    names: ["SparkRing", "sparkring"]
+    licence: Apache-2.0
+    what: >-
+      Measurement records of five model families on two and on four machines with a GB10: the speed by
+      prompt length and number of requests, each with its image, checkpoint and settings.
+    decided: 2026-12-13
+    by: the maintainers
+reviewed: 2026-12-13

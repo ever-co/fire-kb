@@ -1,0 +1,18 @@
+# Synthetic test fixture (not KB content): embeddings, at the plan's context.
+service:
+  id: media-embeddings
+  lifecycle: managed
+  exec:
+    bin: "{engine_dir}/media-server"
+    args: ["--port", "{port}", "-m", "{model_path}", "--embedding", "--sequences", "{sequences}"]
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 60 }
+  proof:
+    - http: { method: POST, path: /v1/embeddings, body_ref: proof/embed.json }
+      expect: { status: 200, json: { path: "data[0].embedding[0]", non_empty: true } }
+      timeout_s: 60
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [embeddings, audio_transcriptions, images_generations, images_edits, videos], auth: none }

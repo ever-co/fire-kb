@@ -1,0 +1,17 @@
+{
+  "name": "server-busy-cards",
+  "base": "linux-nvidia-server",
+  "why": "The written server with other software holding most of both cards: what is free, and not what is fitted, has to decide what is planned.",
+  "changes": [
+    {
+      "fact": "/gpus/0/vram_free_bytes",
+      "to": 8589934592,
+      "why": "Forty gibibytes of the card are in use by something else."
+    },
+    {
+      "fact": "/gpus/1/vram_free_bytes",
+      "to": 8589934592,
+      "why": "The same for the second card."
+    }
+  ]
+}

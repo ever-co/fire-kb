@@ -1,0 +1,2 @@
+# Synthetic test fixture: a literal that is not a value of the fact's enum. Overlay on valid/base; not KB content.
+codes: [C04_ENUM_VALUE]

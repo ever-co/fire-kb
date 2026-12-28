@@ -1,0 +1,67 @@
+{
+  "name": "linux-nvidia-legacy",
+  "base": "linux-nvidia-server",
+  "why": "The written server with two older NVIDIA cards on an older driver: the family nvidia-legacy and the outdated-driver case, which no fixture had. No such machine exists in the project.",
+  "changes": [
+    {
+      "fact": "/gpus/0/pci/device_id",
+      "to": "1b38",
+      "why": "A card of compute capability 6.1 (24 GB)."
+    },
+    {
+      "fact": "/gpus/0/vram_total_bytes",
+      "to": 25769803776,
+      "why": "24 GB of card memory."
+    },
+    {
+      "fact": "/gpus/0/vram_free_bytes",
+      "to": 25232932864,
+      "why": "Nearly all of it free."
+    },
+    {
+      "fact": "/gpus/0/driver/version",
+      "to": "535.183",
+      "why": "An older driver branch."
+    },
+    {
+      "fact": "/gpus/0/driver/max_cuda",
+      "to": "12.2",
+      "why": "The highest CUDA that branch runs."
+    },
+    {
+      "fact": "/gpus/0/compute/cuda_cc",
+      "to": "6.1",
+      "why": "Below 7.5, so the family is nvidia-legacy and no CUDA 13 build runs."
+    },
+    {
+      "fact": "/gpus/1/pci/device_id",
+      "to": "1b38",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/vram_total_bytes",
+      "to": 25769803776,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/vram_free_bytes",
+      "to": 25232932864,
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/driver/version",
+      "to": "535.183",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/driver/max_cuda",
+      "to": "12.2",
+      "why": "The same for the second card."
+    },
+    {
+      "fact": "/gpus/1/compute/cuda_cc",
+      "to": "6.1",
+      "why": "The same for the second card."
+    }
+  ]
+}

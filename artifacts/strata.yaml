@@ -1,0 +1,208 @@
+# The engine archives of Strata, engines 0.1.62, published in the project's release `v0.2.16`
+# (2026-11-18; an annotated tag, object acdcf162fd4af0e566b4d4bbc49f71c4c14e350a). The release's
+# own number is the desktop app's; the engines and the small program that installs them carry
+# 0.1.62, which is what `engine.strata` pins. Every value below was read on 2026-11-19.
+#
+# THE PUBLISHER'S SIGNED FEED IS THE SOURCE OF EVERY PIN. `strata-feed.json` lists each engine
+# package with its size, its SHA-256, the size it unpacks to, the GPU code it carries and the oldest
+# driver it runs on, and `strata-feed.json.sig` is an Ed25519 signature over the feed's exact bytes.
+# The signature was checked here against the public key the repository publishes at the tag
+# (`terminal/strata_control/update_keys.json`, key id 5d1bc23abbeffd0d): valid, for the feed of
+# sequence 128 and for the separate 64-bit ARM feed (sequence 124). Two other statements of every
+# size and digest agree with the feed: the release API's, and the publisher's `SHA256SUMS.txt`.
+# Fire needs none of this: a pinned digest is the check. It is recorded so that a reader knows the
+# digest is the publisher's, and where the next pin comes from.
+#
+# NOTHING WAS DOWNLOADED WHOLE except the macOS archive (2.7 MB), read once into memory. Of each Linux
+# archive only the first megabyte was read: it holds the build record and the signed list of every
+# file with its size and digest (`engine-component.json`, whose own digest the feed states). That is
+# how it is known that each archive is flat, with the program `strata` at its top and no link, and
+# what libraries it carries. `unpacked_bytes` is the feed's figure; `entries` is stated only for the
+# archive that was listed whole.
+#
+# LICENCES. The engine is MIT. Each archive but the macOS one also carries the libraries its GPU
+# backend loads, which are the hardware vendor's: NVIDIA's CUDA runtime under the CUDA Toolkit's
+# terms for redistributable files, AMD's ROCm runtime and Intel's oneAPI runtime under their own.
+# They are named as such, as the CUDA runtime archives of `artifacts/llama-cpp.yaml` are: not
+# one open-source licence, and none that restricts what the result is used for. The licence files
+# inside the Linux AMD and Intel archives were not read, because those archives were not downloaded.
+# None is gated and none needs a licence accepted first.
+#
+# NOT PINNED, because no variant uses them and a pin nothing uses is refused:
+#   - `strata-engine-0.1.62-linux-x86_64-hip-rx6000.tar.gz` (192,790,781 bytes, digest
+#     bb10592259d26d299530b4507aae12d64ba207fc7a870d6a76b286db2778d2d0) and
+#     `strata-engine-0.1.62-windows-x86_64-hip-rdna2.tar.gz` (167,473,575 bytes, digest
+#     3b088e49dd964fe3ae703761834cc74da872e6bd123174fe7a4b766d953eb3c0): the builds for the gfx1030
+#     to gfx1032 cards. The publisher's own package record says they were built and never run on
+#     such a card.
+#   - the four `strata-control-0.1.62-*` archives (the launcher, its HTTP server and a Python of its
+#     own), the DeepSeek engine packages, which stay at 0.1.59, the two drafter packs, and the
+#     desktop app's installers. DECISIONS.md K-36.
+- id: strata.0.1.62.win-x64.cuda13
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-windows-x86_64-cuda-cuda13.tar.gz"]
+  bytes: 487452901
+  sha256: "493464d411b38efc0c5ae83651699fcd2869698538adef15f44d9e47dd3b729b"
+  licence: "custom:MIT engine with NVIDIA CUDA Toolkit EULA runtime libraries"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 702275827
+  note: Release asset strata-engine-0.1.62-windows-x86_64-cuda-cuda13.tar.gz, CUDA 13.0; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.win-x64.cuda12
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-windows-x86_64-cuda-cuda12.tar.gz"]
+  bytes: 739529792
+  sha256: "5732bf53eec7c9b91eb15d0a97311c50146521bd8d3fbcbcfaa6c5ddb527988c"
+  licence: "custom:MIT engine with NVIDIA CUDA Toolkit EULA runtime libraries"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 1145341691
+  note: Release asset strata-engine-0.1.62-windows-x86_64-cuda-cuda12.tar.gz, CUDA 12.9; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.win-x64.hip-rx9070
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-windows-x86_64-hip-rx9070.tar.gz"]
+  bytes: 537095034
+  sha256: "d24bd6e062bc9a176f7847320c79e3b4b23d9fdfdab238548c65f3112d97cd6e"
+  licence: "custom:MIT engine with AMD ROCm runtime libraries under their own licences"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 850656421
+  note: Release asset strata-engine-0.1.62-windows-x86_64-hip-rx9070.tar.gz, HIP for gfx1200 and gfx1201; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.win-x64.hip-rdna3
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-windows-x86_64-hip-rdna3.tar.gz"]
+  bytes: 220147166
+  sha256: "6d07a5928f2ee1eb31ee4a8e734d5bc12fbd1d0987c2ae309dd3a3dfe037584d"
+  licence: "custom:MIT engine with AMD ROCm runtime libraries under their own licences"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 614946037
+  note: Release asset strata-engine-0.1.62-windows-x86_64-hip-rdna3.tar.gz, HIP for gfx1100 to gfx1102 and gfx1151; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.linux-x64.cuda13
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-cuda-cuda13.tar.gz"]
+  bytes: 580095243
+  sha256: "6723e1b6b6042bfe1d368723ebf873afb0fa65f4f1908d948dd865098f6cfb9e"
+  licence: "custom:MIT engine with NVIDIA CUDA Toolkit EULA runtime libraries"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 898359209
+  note: Release asset strata-engine-0.1.62-linux-x86_64-cuda-cuda13.tar.gz, CUDA 13.0; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.linux-x64.cuda12
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-cuda-cuda12.tar.gz"]
+  bytes: 767838500
+  sha256: "450abcbde66659acaed5c0c86b1f00564af31c4e6b8533107a730ffb85c0c4bd"
+  licence: "custom:MIT engine with NVIDIA CUDA Toolkit EULA runtime libraries"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 1231847228
+  note: Release asset strata-engine-0.1.62-linux-x86_64-cuda-cuda12.tar.gz, CUDA 12.9; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.linux-x64.hip-rx9070
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-hip-rx9070.tar.gz"]
+  bytes: 638364134
+  sha256: "cef6ac656fe4e49a45e712b4cf44dbc71aab59df9b183cef7dda754166d34e11"
+  licence: "custom:MIT engine with AMD ROCm runtime libraries under their own licences"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 2305897810
+  note: Release asset strata-engine-0.1.62-linux-x86_64-hip-rx9070.tar.gz, HIP for gfx1200 and gfx1201; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.linux-x64.hip-rx7900
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-hip-rx7900.tar.gz"]
+  bytes: 276843935
+  sha256: "b0e14bf8886a2ece46022c77c3d35521acb71a82b28fb30b8fb467b2037cb2f7"
+  licence: "custom:MIT engine with AMD ROCm runtime libraries under their own licences"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 1179501929
+  note: Release asset strata-engine-0.1.62-linux-x86_64-hip-rx7900.tar.gz, HIP for gfx1100 to gfx1102; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.linux-x64.hip-halo
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-hip-halo.tar.gz"]
+  bytes: 270133067
+  sha256: "f1aeda76af0d50312e423966e631943017982a6a490d4b9629e43ed6fda5b193"
+  licence: "custom:MIT engine with AMD ROCm runtime libraries under their own licences"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 1059319999
+  note: Release asset strata-engine-0.1.62-linux-x86_64-hip-halo.tar.gz, HIP for gfx1151; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.linux-x64.sycl
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-x86_64-sycl.tar.gz"]
+  bytes: 188028245
+  sha256: "769d95d4e7ff45d10ce9704e31296155a12ac6ce4244a2d86124f824749a8aa4"
+  licence: "custom:MIT engine with Intel oneAPI runtime libraries under their own licences"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 692054424
+  note: Release asset strata-engine-0.1.62-linux-x86_64-sycl.tar.gz, SYCL for Intel Arc; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.linux-arm64.cuda13
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-linux-aarch64-cuda-cuda13.tar.gz"]
+  bytes: 581420451
+  sha256: "3464eb6fa803d56584015abe9490ebc9c41a32d77d7ba41f1b4798a31e200dc1"
+  licence: "custom:MIT engine with NVIDIA CUDA Toolkit EULA runtime libraries"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 763157946
+  note: Release asset strata-engine-0.1.62-linux-aarch64-cuda-cuda13.tar.gz, CUDA 13.0; size, digest and unpacked size from the signed feed, equal to the release API's.
+
+- id: strata.0.1.62.macos-arm64.metal
+  kind: engine-archive
+  urls: ["https://github.com/Niko1221/Strata/releases/download/v0.2.16/strata-engine-0.1.62-macos-arm64-metal.tar.gz"]
+  bytes: 2661962
+  sha256: "98f2916c1343f3f182675dea37fa4776f445d356073f83c840899aecb39bc6e7"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: signed-feed
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 6795044
+  entries: 41
+  note: Release asset strata-engine-0.1.62-macos-arm64-metal.tar.gz, Metal; size, digest and unpacked size from the signed feed, equal to the release API's.

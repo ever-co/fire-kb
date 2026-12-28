@@ -1,0 +1,20 @@
+# The server of an install the publisher's Linux installer made: a system service, `ollama.service`,
+# run under an account of its own (docs/linux.mdx at tag v0.40.16). `external`, scope `system`:
+# its settings are an override of the system's unit, and changing one, or restarting it, needs an
+# administrator. The validator therefore classes its registration S3
+# (specs/K12-mainstream-engines D-K12-8).
+#
+# Everything else is as `service.yaml` beside it says: no `exec`, the address from `scan.ollama`,
+# `ready` on the version route, no `proof`, no credential.
+service:
+  id: ollama-system
+  lifecycle: external
+  scope: system
+  ready:
+    - http: { method: GET, path: /api/version }
+      expect: { status: 200, json: { path: version, non_empty: true } }
+      timeout_s: 30
+  api:
+    adapter: passthrough
+    routes: [chat, completions, embeddings]
+    auth: none

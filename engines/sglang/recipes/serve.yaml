@@ -1,0 +1,125 @@
+schema: ever-fire/recipe@1
+id: engine.sglang/serve
+subject: engine.sglang
+verb: serve
+summary: Start the publisher's pinned SGLang image for the planned model folder on the plan's NVIDIA card, with a cache of the plan's context, and prove that it answers.
+
+# DECISIONS.md K-65, spec K18 §2a. DERIVED: nothing of it has run. The folder is laid out by Fire from the
+# build's pins and handed over through `ref: model_folder`. The arguments are explained in `service.yaml`.
+#
+# The engine checks less than a plan needs. Where its share of the memory holds less cache than the context, it
+# starts all the same and refuses the longer requests, and the proof below does not see that.
+#
+# On a GB10 it is offered only where 96 GiB are available: its share is then 72, and of the 24 beside it the
+# working memory takes about 10. The 14 left are 15 per cent, the reserve `guide.gb10-memory` asks for. Fire reads
+# that when it offers the recipe, and not again at a later start.
+# `services/sglang-server-gb10.yaml` says where the figures come from.
+params:
+  model_dir:
+    type: ref
+    ref: model_folder
+    from: plan
+    describe: The planned build's folder, laid out by Fire and mounted read-only in the container.
+  model_name:
+    type: ref
+    ref: model_id
+    from: plan
+    describe: The name the engine serves the model under.
+  context:
+    type: int
+    range: { min: 256, max: 2097152 }
+    from: plan
+    fact: plan.context
+    describe: The context the plan's memory was computed for, in tokens. The cache has this size, and the sequences share it.
+  sequences:
+    type: int
+    range: { min: 1, max: 256 }
+    from: plan
+    fact: plan.sequences
+    describe: Sequences served at once.
+
+variants:
+  - id: linux-x64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.0" }
+        - { fact: plan.slot, eq: text }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/cli/serve.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/arg_groups/fields/serving.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/arg_groups/fields/schedule.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/arg_groups/memory_hook.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/mem_cache/kv_cache_configurator.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/utils/auth.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/entrypoints/http_server.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/docs/docs/get-started/install.mdx", read: 2026-12-13 }
+    steps:
+      - { id: register, kind: service, op: register, service: sglang-server }
+      - { id: start, kind: service, op: start, service: sglang-server }
+    verify:
+      - { id: healthy, kind: http_check, service: sglang-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: sglang-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", eq: "12.1" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.0" }
+        - { fact: memory.available_bytes, gte: 103079215104 }
+        - { fact: plan.slot, eq: text }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/cli/serve.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/arg_groups/fields/schedule.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/mem_cache/kv_cache_configurator.py", read: 2026-12-13 }
+        # The share on a machine whose processor and GPU have one pool: what it is a share of, and who ran which.
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/python/sglang/srt/utils/device.py", read: 2026-12-13 }
+        - { url: "https://github.com/sgl-project/sglang/blob/168f85b3a1d85935da845cef2dd7fdd777329db1/docs/cookbook/autoregressive/Qwen/Qwen3.8-27B.mdx", read: 2026-12-13 }
+        - { url: "https://github.com/NVIDIA/dgx-spark-playbooks/blob/8874c78db44843d7a94fd237f0e9e630294b845b/nvidia/playbook-sglang/README.md", read: 2026-12-13 }
+        # The compilers: a start that ran 38 at once and the share it needed, and the program that reads the limit.
+        - { url: "https://github.com/vcruz305/Ornith-1.5-35B-A3B-DGX-Spark/blob/6f0ff0a55237dc4290fd8e6ce6de76a4a44571e6/README.md", read: 2026-12-13 }
+        - { url: "https://github.com/flashinfer-ai/flashinfer/blob/77039051b0be921788dc2784ec41423b558878ec/flashinfer/jit/cpp_ext.py", read: 2026-12-13 }
+    steps:
+      - { id: register, kind: service, op: register, service: sglang-server-gb10 }
+      - { id: start, kind: service, op: start, service: sglang-server-gb10 }
+    verify:
+      - { id: healthy, kind: http_check, service: sglang-server-gb10, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: sglang-server-gb10
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto

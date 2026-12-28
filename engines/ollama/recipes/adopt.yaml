@@ -1,0 +1,99 @@
+schema: ever-fire/recipe@1
+id: engine.ollama/adopt
+subject: engine.ollama
+verb: adopt
+summary: Take an Ollama install that is already on this machine under Fire's care without changing it, and prove that its server answers and lists the models it holds.
+
+# WHAT ADOPTION IS HERE (specs/K12-mainstream-engines D-K12-6 to D-K12-8). The
+# install stays where it is and as it is. Fire registers its server as a service it did not start,
+# then asks it two questions that need no model: its version, and the models in its store. No
+# setting is changed, nothing is downloaded, and no model is loaded.
+#
+# NOT YET CARRIED OUT BY ANY FIRE. Fire's supervisor does not drive a service it did not start
+# (`R-K12-1`), and the profile has no fact that says an install was found (`R-K12-2`), so no
+# variant can ask for one: each asks only for its operating system. Until both exist the recipe
+# is knowledge of what adoption checks, and no plan lists it: no model entry names this engine.
+#
+# ONE VARIANT PER WAY THE SERVER RUNS. On Windows and macOS it runs in the signed-in user's
+# session (service `ollama`, class S2). On Linux the publisher's installer makes it a system
+# service (`ollama-system`): registering it is S3, an administrator's decision, because every
+# later change to it is the system's. A server a person starts by hand on Linux is not covered: it
+# is not a service at all.
+#
+# UNDO. Registration is the only effect, and its inverse is automatic. Nothing of the install is
+# Fire's to remove.
+variants:
+  - id: windows-user
+    when: { fact: os.family, eq: windows }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/windows.mdx", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/api.md", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/envconfig/config.go", read: 2026-11-19 }
+    steps:
+      - { id: register, kind: service, op: register, service: ollama }
+    verify:
+      - id: answers
+        kind: http_check
+        service: ollama
+        request: { method: GET, path: /api/version }
+        expect: { status: 200, json: { path: version, non_empty: true } }
+      # The store's list. An install with no model answers with an empty list, which is still an
+      # answer: only the status is compared.
+      - id: lists-models
+        kind: http_check
+        service: ollama
+        request: { method: GET, path: /api/tags }
+        expect: { status: 200 }
+    rollback: auto
+
+  - id: macos-user
+    when: { fact: os.family, eq: macos }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/macos.mdx", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/api.md", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/envconfig/config.go", read: 2026-11-19 }
+    steps:
+      - { id: register, kind: service, op: register, service: ollama }
+    verify:
+      - id: answers
+        kind: http_check
+        service: ollama
+        request: { method: GET, path: /api/version }
+        expect: { status: 200, json: { path: version, non_empty: true } }
+      - id: lists-models
+        kind: http_check
+        service: ollama
+        request: { method: GET, path: /api/tags }
+        expect: { status: 200 }
+    rollback: auto
+
+  - id: linux-system
+    when: { fact: os.family, eq: linux }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/linux.mdx", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/faq.mdx", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/docs/api.md", read: 2026-11-19 }
+        - { url: "https://github.com/ollama/ollama/blob/v0.40.16/envconfig/config.go", read: 2026-11-19 }
+    steps:
+      - { id: register, kind: service, op: register, service: ollama-system }
+    verify:
+      - id: answers
+        kind: http_check
+        service: ollama-system
+        request: { method: GET, path: /api/version }
+        expect: { status: 200, json: { path: version, non_empty: true } }
+      - id: lists-models
+        kind: http_check
+        service: ollama-system
+        request: { method: GET, path: /api/tags }
+        expect: { status: 200 }
+    rollback: auto

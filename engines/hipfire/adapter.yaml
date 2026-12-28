@@ -1,0 +1,10 @@
+# The one statement of this engine's routes that Fire reads (DECISIONS.md K-15, KR-16). Read from
+# the pinned release's documentation on 2026-11-19 (docs/SERVE.md at tag v0.4.7): the daemon answers
+# chat requests in the common shape under the path Fire serves them on, so nothing is rewritten and
+# there is no prefix. It documents no plain completion route, so none is stated.
+#
+# Nothing routes to this engine yet: no model entry names a build it loads, because its model
+# files are in formats of its own (specs/K12-mainstream-engines `R-K12-16`).
+adapter:
+  kind: passthrough
+  routes: [chat]

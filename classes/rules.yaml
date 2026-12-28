@@ -1,0 +1,442 @@
+# How probed facts become a hardware class. Fire's probe holds none of these numbers; it reports
+# facts, and this file turns them into `summary.best_device_id`, `summary.best_device_rule`,
+# `summary.usable_model_memory_gib`, `summary.family`, `summary.tier` and `summary.tags`.
+#
+# EVERY BOUNDARY HERE IS A FIRST PROPOSAL. The comment above each rule says what it rests on and
+# where it is weak; `sources` at the end of the file carries the published material. Results from
+# `results/rows/` are expected to move most of these numbers, and the article `class.overview`
+# explains each one in prose.
+rules_version: 4
+
+# --- The best device ------------------------------------------------------------------------------
+# Which device a model should run on. The probe reports the machine's graphics cards and deliberately
+# says nothing about which of them is best, because that is not a fact: preferring a card with memory
+# of its own over a slice of system RAM, or the one with the most of it, is a judgement that moves
+# with hardware and belongs here, where it is signed, versioned and can be corrected without shipping
+# a new Fire. Everything below reads the answer, as `summary.best_device_id`, as
+# `summary.best_device_rule` and through `gpus[best]`, so this section is evaluated first.
+#
+# Each rule is tried against each card, in the order the probe listed them, with `gpus[candidate]`
+# bound to the card under test. The first rule that claims any card wins; `rank_by` chooses between
+# the cards that rule claimed; a card no rule claims is not usable at all. When no rule claims
+# anything the answer is `fallback` and the machine runs on its processor.
+#
+# These rules test memory sizes rather than `gpus[candidate].kind`, because `kind` is not something
+# every platform can answer. On Windows the display interface cannot tell a card with memory of its
+# own from processor graphics that reserve a small carve-out, so the probe honestly reports `unknown`
+# for every adapter except one an NVIDIA library described. A size is something every platform does
+# report, and keeping the size here means it can be moved without changing Fire. Where a platform
+# does know the kind, the rules still use it to rule a card out.
+best_device:
+  # No card qualified: the model runs on the processor. The `cpu` rules in `usable_model_memory` and
+  # `families` key on this name, so changing it means changing them in the same commit.
+  fallback: cpu
+
+  prefer:
+    # A card with memory of its own. 2 GiB of dedicated memory is the proposed line between a card
+    # and a carve-out: processor graphics reserve tens of megabytes (the Intel HD this was first run
+    # against reports 32 MiB), while the smallest discrete cards still sold carry 2 GiB. It is also
+    # the floor below which such a card can hold nothing useful, because policy/thresholds.yaml keeps
+    # `headroom.vram_gib` of 1 GiB free on every device, leaving under a gibibyte for weights and
+    # cache. Proposal, and the weakest number here: a board configured in firmware to carve a large
+    # unified-memory aperture out of system RAM would be read as a card. Ranking is by free memory
+    # where the platform reports it; cards that report none tie and keep the probe's order.
+    #
+    # Not on macOS: no build of an engine here drives a card there other than Apple's own unified
+    # device, which the next rule claims (the Intel Mac build has its GPU backend off). The same
+    # term stands in the `integrated` and `virtual` rules. An Intel Mac with a card of its own is
+    # therefore a processor machine, which is what it can run on.
+    - id: discrete
+      when:
+        all:
+          - { fact: os.family, ne: macos }
+          - { fact: "gpus[candidate].kind", ne: virtual }
+          - { fact: "gpus[candidate].kind", ne: integrated }
+          - { fact: "gpus[candidate].vram_total_bytes", gte: 2147483648 }
+      rank_by: { fact: "gpus[candidate].vram_free_bytes", order: largest }
+
+    # Unified memory: the processor and the GPU address one pool, so the GPU is always the better
+    # device and there is no carve-out to measure. Apple silicon is the case that exists today;
+    # the rule asks the platform rather than the vendor so that any other unified machine lands here.
+    - id: unified
+      when:
+        all:
+          - { fact: memory.unified, eq: true }
+          - { fact: "gpus[candidate].kind", ne: virtual }
+      rank_by: { fact: "gpus[candidate].shared_memory_bytes", order: largest }
+
+    # Processor graphics: no memory worth the name of its own, but a share of system RAM the driver
+    # makes addressable. Worth using only when that share is large, because it is carved out of the
+    # same RAM the processor path would otherwise have all of. 8 GiB is the proposed line: the
+    # `integrated-shared` rule below holds the larger of 4 GiB and 15 per cent back for the desktop,
+    # so 8 GiB is the smallest pool that still leaves the model as much as the margin took. Below it
+    # the processor, with the whole of system RAM behind it, is the better device. Proposal, and the
+    # number that decides whether a desktop whose graphics report a 1.7 GiB pool is `cpu` or
+    # `intel-gpu`; it is the first boundary measured results should move. There is no test here for
+    # dedicated memory: `discrete` was tried first and did not claim this card.
+    - id: integrated
+      when:
+        all:
+          - { fact: os.family, ne: macos }
+          - { fact: "gpus[candidate].kind", ne: virtual }
+          - { fact: "gpus[candidate].shared_memory_bytes", gte: 8589934592 }
+      rank_by: { fact: "gpus[candidate].shared_memory_bytes", order: largest }
+
+    # A slice of a card handed to this machine by a hypervisor. Last, because the slice can be
+    # withdrawn and its memory figure is what the host chose to show rather than what the hardware
+    # has. The same 2 GiB floor applies, for the same reason.
+    - id: virtual
+      when:
+        all:
+          - { fact: os.family, ne: macos }
+          - { fact: "gpus[candidate].kind", eq: virtual }
+          - { fact: "gpus[candidate].vram_total_bytes", gte: 2147483648 }
+      rank_by: { fact: "gpus[candidate].vram_total_bytes", order: largest }
+
+# --- Usable model memory ------------------------------------------------------------------------
+# The first rule that matches **and whose fact this machine reports** wins; a rule that matches but
+# reads a fact the machine does not carry warns and the next rule is tried, which is why there are
+# two discrete-GPU rules below. The output is in GiB: the `from` fact is read in bytes and the
+# subtraction is applied before the conversion. This is the memory a model's weights, KV cache and
+# compute buffers may use together, measured NOW (free memory at probe time), not nominally. The
+# guide `guide.usable-model-memory` explains the difference and when the user is asked to close
+# applications instead.
+usable_model_memory:
+  # No usable GPU: the CPU path. available RAM minus the larger of 4 GiB and 15 per cent, so a
+  # 16 GiB laptop keeps 4 GiB for the desktop and a 256 GiB server keeps 38 GiB. Proposal.
+  # This is the whole margin on this path: the memory planner adds none on top of it
+  # (policy/thresholds.yaml `headroom.processor_gib`, 0), so the tier and the plan are read from
+  # the same number.
+  - id: cpu
+    when: { fact: summary.best_device_id, eq: cpu }
+    value: { from: memory.available_bytes, minus_max: { gib: 4, percent: 15 } }
+
+  # The same path where the system did not report available memory. Every system the probe runs on
+  # reports it now (macOS since Fire's F02 D-F02-49: free plus inactive pages), so this is a fallback
+  # for a reading that failed, not a macOS rule. Total memory less the larger of 8 GiB and half of it:
+  # the rule above keeps 4 GiB or 15 per cent of what is free, and a desktop session with a browser
+  # open holds several GiB more than that out of the total, so half is kept for both. A 32 GiB
+  # machine gets 16 GiB, a 16 GiB one 8 GiB. Proposal, and a worse estimate than the rule above by as
+  # much as the session's real use differs from half; it is reached only when that rule cannot read
+  # its fact. The whole margin on this path too (policy/thresholds.yaml `headroom.processor_gib`, 0).
+  - id: cpu-total
+    when: { fact: summary.best_device_id, eq: cpu }
+    value: { from: memory.total_bytes, minus_max: { gib: 8, percent: 50 } }
+
+  # NVIDIA's GB10 (DGX Spark and the partner boxes): the processor and the GPU share one pool, and a
+  # start that takes too much of it often stops the whole machine, where another machine would only
+  # end the start. So the budget is what the system has available now and never a share of the total:
+  # the driver reports no memory for this GPU, and what an earlier engine or the desktop still holds
+  # shows in the available figure alone. The larger of 8 GiB and 15 per cent is kept. 15 per cent is
+  # the `cpu` rule's share, so a GB10 that a probe starts to report as a GPU machine keeps the budget
+  # it has today as a processor one wherever 54 GiB or more are available: on an idle 128 GB machine
+  # 17 of 116 GiB. Below that, 8 GiB: the highest of the published guards, which end an engine when
+  # between 2.5 and 8 GiB are left. Recipes for these machines keep 2 to 16 GiB; a machine froze with
+  # 10 (two linked). It asks for the PCI id alone. The vendor would let an old small NVIDIA card in,
+  # and how a probe names this GPU's memory (unified, integrated or discrete) does not matter here:
+  # every rule for those would answer from a total or from a figure this GPU does not have. Where the
+  # processor was chosen, the `cpu` rules above have answered. PROPOSAL, not measured by this project;
+  # no probe chooses this GPU as the best device yet, so nothing changes until one does. The whole
+  # margin where the pool is read as shared (policy/thresholds.yaml `headroom.unified_gib`, 0). The
+  # evidence is in `guide.gb10-memory`.
+  - id: gb10-shared
+    when:
+      all:
+        - { fact: "gpus[best].pci.vendor_id", eq: "10de" }
+        - { fact: "gpus[best].pci.device_id", eq: "2e12" }
+    value: { from: memory.available_bytes, minus_max: { gib: 8, percent: 15 } }
+
+  # The same machine where the system did not report available memory: the fallback of `cpu-total`, for
+  # its reason. Without it one of the rules below would answer from the pool's total.
+  - id: gb10-shared-total
+    when:
+      all:
+        - { fact: "gpus[best].pci.vendor_id", eq: "10de" }
+        - { fact: "gpus[best].pci.device_id", eq: "2e12" }
+    value: { from: memory.total_bytes, minus_max: { gib: 8, percent: 50 } }
+
+  # Unified memory (Apple silicon): the GPU budget is what Metal reports as its recommended maximum
+  # working set, which Apple documents as a soft estimate rather than a hard limit. 4 GiB is left to
+  # macOS. A community guide that raises the limit recommends leaving 8-16 GB instead; raising it is
+  # a system setting and needs the user's consent, so it is not assumed here.
+  # This is the whole margin on this path: the memory planner adds none on top of it
+  # (policy/thresholds.yaml `headroom.unified_gib`, 0).
+  # Where the user has set the graphics wired-memory limit (`iogpu.wired_limit_mb`), that limit is
+  # the GPU's budget, chosen by the user: what is wired for the GPU is what a model can use. 1 GiB of
+  # it is kept for what the display already holds there, the share the `discrete-gpu` rules assume a
+  # card driving a display holds. The probe reports the limit only when it has been set; at the
+  # system's default it reports nothing, this rule cannot read its fact, and the next one applies.
+  # Proposal. The whole margin on this path (policy/thresholds.yaml `headroom.unified_gib`, 0).
+  - id: apple-wired
+    when: { fact: summary.best_device_rule, eq: unified }
+    value: { from: memory.gpu_wired_limit_bytes, minus_gib: 1 }
+
+  # At the system's default, the budget Metal itself states for the device: its recommended maximum
+  # working set, which the probe reads from Metal (Fire's F02 D-F02-42) and Apple describes as how
+  # much memory the device can use without hurting performance. It is a share of memory the system
+  # chose, well under the total on larger Macs, which the rule below cannot see. The same 1 GiB as
+  # the wired rule is kept for what the display already holds. Proposal; specs/K02 D-K02-4.
+  - id: apple-working-set
+    when: { fact: summary.best_device_rule, eq: unified }
+    value: { from: "gpus[best].recommended_working_set_bytes", minus_gib: 1 }
+
+  # Where neither figure was read: the device's share of memory less 4 GiB, as before.
+  - id: apple-unified
+    when: { fact: summary.best_device_rule, eq: unified }
+    value: { from: "gpus[best].shared_memory_bytes", minus_gib: 4 }
+
+  # Discrete GPU: free VRAM minus 0.5 GiB. Free, not total, because a GPU that drives a display
+  # already holds about 1 GiB at idle. The margin is small on purpose: the memory planner adds the
+  # engine's own fit margin (policy/thresholds.yaml `headroom.vram_gib`, 1 GiB, which is what
+  # llama.cpp's fitter keeps per device) on top of this number.
+  - id: discrete-gpu
+    when: { fact: summary.best_device_rule, eq: discrete }
+    value: { from: "gpus[best].vram_free_bytes", minus_gib: 0.5 }
+
+  # The same card where the platform reports no free figure at all, which is every card on Windows
+  # that NVIDIA's management library did not describe. Total VRAM minus 1.5 GiB: the 0.5 GiB above
+  # plus the 1 GiB a card driving a display is assumed to be holding, which the free reading would
+  # otherwise have shown. Proposal, and a worse estimate than the rule above by exactly as much as
+  # that assumption is wrong. A rule that matches but cannot read its fact warns and falls through to
+  # the next, which is how this one is reached.
+  - id: discrete-gpu-total
+    when: { fact: summary.best_device_rule, eq: discrete }
+    value: { from: "gpus[best].vram_total_bytes", minus_gib: 1.5 }
+
+  # Integrated GPU or APU: the GPU-addressable share of system memory as the driver reports it. The
+  # pool comes out of the same RAM the OS uses, so the CPU rule's margin applies. Proposal.
+  # The whole margin on this path too (policy/thresholds.yaml `headroom.unified_gib`, 0).
+  - id: integrated-shared
+    when: { fact: summary.best_device_rule, eq: integrated }
+    value: { from: "gpus[best].shared_memory_bytes", minus_max: { gib: 4, percent: 15 } }
+
+  # A virtual GPU reports what the host chose to show and never a free figure, so the total is all
+  # there is. The margin is the discrete one: the slice behaves like a card of that size. Proposal.
+  - id: virtual-gpu
+    when: { fact: summary.best_device_rule, eq: virtual }
+    value: { from: "gpus[best].vram_total_bytes", minus_gib: 0.5 }
+
+# --- Tiers --------------------------------------------------------------------------------------
+# By usable model memory in GiB; the first tier the value falls below wins, and `xxl` has no bound,
+# so 7 GiB is `s`. The boundaries sit just above the common 4-bit model sizes plus a cache: a 4-bit
+# 8B model is 4.58 GiB and its 32K f16 KV cache about 4 GiB (llama.cpp's own quantisation table and
+# the published per-token KV sizes), so 6 GiB is where an 8B model stops needing partial offload.
+# 12, 24, 48 and 96 continue the same doubling, and each is a proposal to be checked against results.
+tiers:
+  - { id: xs, below: 6 }
+  - { id: s, below: 12 }
+  - { id: m, below: 24 }
+  - { id: l, below: 48 }
+  - { id: xl, below: 96 }
+  - { id: xxl }
+
+# --- Families -----------------------------------------------------------------------------------
+# Which software stack applies. The first match wins, so the order is part of the rule. Every GPU
+# family requires that the best device is not the CPU: when `best_device` above claimed no card, the
+# machine is `cpu` whatever is plugged in.
+families:
+  # Compute capability 7.5 is the line CUDA 13 drew: it supports Turing and newer, so a CUDA-13
+  # build cannot run below it. Older NVIDIA cards are a separate family because their stack differs.
+  - id: nvidia
+    when:
+      all:
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+  - id: nvidia-legacy
+    when:
+      all:
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "7.5" }
+
+  # Apple silicon: one vendor, one backend, unified memory.
+  - id: apple
+    when:
+      all:
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: apple }
+
+  # A non-Apple integrated GPU with a large addressable pool behaves like a small unified-memory
+  # machine rather than like an iGPU, so it gets its own family. 32 GiB is the proposed line: below
+  # it the pool is not big enough to change which models fit. It asks which best-device rule claimed
+  # the card rather than asking `kind` again, so the one place that decides what counts as processor
+  # graphics is `best_device` above.
+  - id: unified-apu
+    when:
+      all:
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: summary.best_device_rule, eq: integrated }
+        - { fact: "gpus[best].shared_memory_bytes", gte: 34359738368 }
+
+  # AMD with a gfx target the current ROCm release lists, on an OS that release supports. The list is
+  # the compatibility matrix of ROCm 10.1 (2026-10-05) and moves with every ROCm release.
+  #
+  # On Linux the probe reads the target from the kernel's compute topology. On Windows it cannot, and
+  # says the knowledge base maps the PCI device id (Fire's F02 D-F02-40), so the second branch is that
+  # table: the device ids of the consumer targets the matrix lists for Windows (gfx1100 to gfx1103,
+  # gfx1150 to gfx1153, gfx1200, gfx1201; gfx1030 is Linux only there), from AMD's own device table
+  # (GPUOpen `device_info`), checked against the kernel's `amdgpu` id list and the PCI id repository.
+  # Ids those sources disagree on, and a chip's USB functions, are left out. Per target:
+  #   gfx1100 744c 7448 7449 744a 744b 745e | gfx1101 747e 7460 7461 7470 73c5 73c8 7478
+  #   gfx1102 7480 7481 7483 7487 7489 748b 7499 73f0 | gfx1103 15bf 15c8 1900 1901
+  #   gfx1150 150e | gfx1151 1586 | gfx1152 1114 | gfx1153 1902 | gfx1200 7590 | gfx1201 7550 7551
+  # Nothing installed changes with the family: an AMD card on Windows gets the Vulkan build
+  # (specs/K01-m4-families D-K01-3) whichever family it is in. It decides the class article and
+  # the tier's name. specs/K02 D-K02-5.
+  - id: amd-rocm
+    when:
+      all:
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: os.family, in: [linux, windows] }
+        - any:
+            - { fact: "gpus[best].compute.amd_gfx", matches: '^gfx(950|942|90a|908|1201|1200|1100|1101|1102|1030|1151|1150|1152|1153|1103)$' }
+            - all:
+                - { fact: os.family, eq: windows }
+                - fact: "gpus[best].pci.device_id"
+                  in: ["744c", "7448", "7449", "744a", "744b", "745e", "747e", "7460", "7461", "7470", "73c5", "73c8", "7478", "7480", "7481", "7483", "7487", "7489", "748b", "7499", "73f0", "15bf", "15c8", "1900", "1901", "150e", "1586", "1114", "1902", "7590", "7550", "7551"]
+
+  # Any other AMD GPU: Vulkan is the path that works everywhere.
+  - id: amd-vulkan
+    when:
+      all:
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+
+  - id: intel-gpu
+    when:
+      all:
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: intel }
+
+  # Catch-all: no GPU, or a GPU no family above claims.
+  - id: cpu
+
+# --- Tags ---------------------------------------------------------------------------------------
+# Everything situational. Tags are not exclusive and articles key on them by name.
+tags:
+  # Power and heat. A laptop on battery is power-capped, and a benchmark taken there misleads tuning,
+  # so result rows measured on battery or while throttling are rejected.
+  - { id: laptop, when: { fact: power.form_factor, eq: laptop } }
+  - { id: on-battery, when: { fact: power.ac_online, eq: false } }
+  - { id: battery-saver, when: { fact: power.battery_saver, eq: true } }
+  - { id: thermal-throttling, when: { fact: power.thermal_state, in: [serious, critical] } }
+
+  # Two GPUs where one is integrated and one is discrete: the display is usually on the integrated
+  # one and the discrete GPU must be selected explicitly, by device id and never by index. This tag
+  # holds only where the platform labels both adapters, which Windows does not; expressing it by
+  # memory size as `best_device` does would need a term that compares one adapter with another, and
+  # the predicate grammar compares a fact with a literal. Known gap, recorded in DECISIONS.md.
+  - id: hybrid-graphics
+    when:
+      all:
+        - { fact: "gpus[any].kind", eq: integrated }
+        - { fact: "gpus[any].kind", eq: discrete }
+  - { id: display-on-best-gpu, when: { fact: "gpus[best].drives_display", eq: true } }
+  - { id: egpu, when: { fact: "gpus[best].removable", eq: true } }
+  - { id: vgpu, when: { fact: summary.best_device_rule, eq: virtual } }
+
+  # Where Fire is running. Inside a VM or a container the probe sees less than the host has, and a
+  # guest driver must never be installed where the host's driver is mapped in.
+  - { id: vm, when: { fact: os.is_vm, eq: true } }
+  - { id: hypervisor-host, when: { fact: os.hypervisor_present, eq: true } }
+  - { id: container, when: { fact: os.container.inside, eq: true } }
+  - { id: wsl2, when: { fact: os.wsl.inside, eq: true } }
+  - { id: wsl2-available, when: { fact: os.wsl.available, eq: true } }
+  - { id: secure-boot, when: { fact: os.secure_boot, eq: true } }
+
+  # Platforms that rule whole backends out.
+  - id: arm64-windows
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+  - id: intel-mac
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: x86_64 }
+  - id: rosetta
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: cpu.emulated, eq: true }
+
+  # CPU and memory properties that change which build and which thread count to use. The probe
+  # reports the node count beside the other processor topology, and each AVX-512 and AMX subset
+  # separately rather than as one flag, so these ask for the foundation flag of each: a machine that
+  # has `avx512f` has AVX-512 at all, and one that has `amx_tile` has the AMX tile registers every
+  # other AMX instruction needs.
+  - { id: numa, when: { fact: cpu.numa_nodes, gt: 1 } }
+  - { id: avx512, when: { fact: cpu.isa, has: avx512f } }
+  - { id: amx, when: { fact: cpu.isa, has: amx_tile } }
+
+  # Measured, not nominal. 500 MB/s separates a SATA-class disk from an NVMe one; 60 and 200 GB/s
+  # are the proposed lines where memory bandwidth stops being, and starts being, the thing that
+  # decides generation speed on CPU and unified machines. All three are proposals.
+  - { id: slow-disk, when: { fact: "storage[model_store].seq_read_mbps", lt: 500 } }
+  - { id: low-bandwidth, when: { fact: memory.measured_bandwidth_gbps, lt: 60 } }
+  - { id: high-bandwidth, when: { fact: memory.measured_bandwidth_gbps, gte: 200 } }
+
+  # Network state decides whether a download may start at all.
+  - { id: metered, when: { fact: network.metered, eq: true } }
+  - { id: offline, when: { fact: network.online, eq: false } }
+
+  # Driver state. `driver-missing` is the absence of a version on the best GPU; `driver-outdated`
+  # keys on the warning codes the backend gate produces, which the driver articles own.
+  #
+  # The first term is what makes `driver-missing` mean what it says. `exists: false` is the one
+  # operator a missing fact satisfies rather than leaving unknown, so without it the tag holds on
+  # every machine that has no best graphics card at all — which is the opposite of a driver
+  # problem, and would send such a machine to the driver articles.
+  - id: driver-missing
+    when:
+      all:
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].driver.version", exists: false }
+  - id: driver-outdated
+    when: { fact: summary.warnings, has_any: [DRIVER_TOO_OLD, DRIVER_TOO_OLD_FOR_CUDA13, DRIVER_BELOW_OLLAMA_MIN] }
+
+  # The best card's Vulkan loader is not installed where the probe looks (Fire's F02 D-F02-39 as
+  # amended: `missing` is a fact that installing the loader changes, not a gap). The Vulkan builds
+  # need it; on Linux installing it is an elevated step (specs/K01 R-K01-6). `unknown` is not this.
+  - id: vulkan-missing
+    when:
+      all:
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+
+  # macOS says it is short of memory (its own level, Fire's F02 D-F02-52): what is free now is lower
+  # than usual and may fall, so a plan made from it is tight. Windows and Linux report no level yet.
+  - { id: memory-pressed, when: { fact: memory.pressure, in: [warning, critical] } }
+
+sources:
+  # Compute capability 7.5 as the CUDA 13 floor, and which architectures it dropped.
+  - { url: "https://docs.nvidia.com/cuda/archive/13.0.0/cuda-toolkit-release-notes/index.html", read: 2026-11-11 }
+  # The gfx targets and operating systems the current ROCm release supports.
+  - { url: "https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html", read: 2026-11-11 }
+  # Size per quantisation type on an 8B model, which anchors the tier boundaries.
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/master/tools/quantize/README.md", read: 2026-11-11 }
+  # Published KV-cache sizes per context length, the other half of the tier boundaries.
+  - { url: "https://huggingface.co/blog/llama31", read: 2026-11-11 }
+  # The GPU memory budget on Apple silicon, documented as a soft estimate.
+  - { url: "https://developer.apple.com/tutorials/data/documentation/metal/mtldevice/recommendedmaxworkingsetsize.md", read: 2026-11-11 }
+  # The per-device fit margin an engine keeps by default.
+  - { url: "https://manpages.debian.org/unstable/llama.cpp-tools/llama-server.1.en.html", read: 2026-11-11 }
+  # What the probe reports and how: backend status, the Metal working set, AMD's target, memory pressure.
+  - { url: "https://github.com/ever-co/fire/blob/fd98078b96a428d07c513e6a767848d84b836af6/specs/F02-machine-probe/spec.md", read: 2026-12-27 }
+  # AMD's own table from PCI device id to gfx target, and the two checks against it. Single ids are
+  # taken from them; NOTICE has the terms of each.
+  - { url: "https://github.com/GPUOpen-Tools/device_info/blob/dff4582f/device_info.cpp", read: 2026-11-15 }
+  - { url: "https://github.com/torvalds/linux/blob/master/drivers/gpu/drm/amd/amdgpu/amdgpu_drv.c", read: 2026-11-15 }
+  - { url: "https://github.com/pciutils/pciids/blob/31748536/pci.ids", read: 2026-11-15 }
+  # The GB10: which memory figure the maker reads (its sample adds free swap, which no rule here
+  # counts), its PCI id, and what happens without a reserve.
+  - { url: "https://docs.nvidia.com/dgx/dgx-spark/known-issues.html", read: 2026-12-13 }
+  - { url: "https://github.com/pciutils/pciids/blob/756d4709a9f0f455400e5dc114f9999da8015c5d/pci.ids", read: 2026-12-13 }
+  - { url: "https://github.com/vllm-project/vllm/issues/46307", read: 2026-12-13 }
+  - { url: "https://github.com/vllm-project/vllm/issues/56824", read: 2026-12-13 }
+  - { url: "https://github.com/hiceron/spark-nvfp4-lab/blob/dbb2aafd4683db6d65194e4ba1448410246a865f/TROUBLESHOOTING.md", read: 2026-12-13 }
+  - { url: "https://github.com/ashhart/TensorFold/blob/548819cc81b3e4e21036cfe4a079ff9ac4510efd/docs/api.md", read: 2026-12-13 }
+reviewed: 2026-11-15

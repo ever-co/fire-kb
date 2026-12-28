@@ -1,0 +1,34 @@
+# The publisher's container images of the faster-whisper server at its newest stable release,
+# 0.8.3, which `engine.faster-whisper-server` pins. Read from the registry on 2026-11-19;
+# NOTHING WAS PULLED. Each pin is the manifest of one platform, Linux on x86-64, under the tag named
+# in its note, and `bytes` is the sum of that manifest's layers and its configuration
+# (specs/K12-mainstream-engines D-K12-4).
+#   - `0.8.3-cuda`: the tag's list is sha256:9abc6968...e972;
+#   - `0.8.3-cpu`: the tag's list is sha256:21e3df06...3ef8.
+# Tag `v0.8.3` is commit c78b77d5ce56f8c1042f6bc11209697cca2b2445. The publisher's later tags are
+# release candidates (0.9.0-rc.1 to rc.3) and are not pinned; nor are the registry's moving tags.
+# MIT; the NVIDIA image also carries NVIDIA's CUDA and cuDNN runtime libraries under their own
+# licence. Pulled without an account: neither is gated.
+- id: faster-whisper-server.0.8.3.linux-x64.cuda
+  kind: container-image
+  image: "ghcr.io/speaches-ai/speaches@sha256:f34388613f5414d8e7e1df70ddedb0c4ac55d707733a2c657812fd13e6d1c2f2"
+  bytes: 4012494943
+  sha256: "f34388613f5414d8e7e1df70ddedb0c4ac55d707733a2c657812fd13e6d1c2f2"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: image-digest
+  gated: false
+  note: speaches:0.8.3-cuda, the Linux x86-64 manifest; digest and layer sizes from the registry, not pulled.
+
+- id: faster-whisper-server.0.8.3.linux-x64.cpu
+  kind: container-image
+  image: "ghcr.io/speaches-ai/speaches@sha256:1d4f852ff5b148d675bcd751f414835c0bcef2541c1df8ffdeb43714968aafe6"
+  bytes: 852440218
+  sha256: "1d4f852ff5b148d675bcd751f414835c0bcef2541c1df8ffdeb43714968aafe6"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: image-digest
+  gated: false
+  note: speaches:0.8.3-cpu, the Linux x86-64 manifest; digest and layer sizes from the registry, not pulled.

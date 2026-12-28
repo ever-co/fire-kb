@@ -1,0 +1,18 @@
+# Where llama.cpp's own programs keep the models they download: LLAMA_CACHE where it is set, otherwise
+# `llama.cpp` under the system's cache folder (fs_get_cache_directory at the pinned build): LOCALAPPDATA on
+# Windows, `~/Library/Caches` on macOS, XDG_CACHE_HOME or `~/.cache` on Linux. Model files as they are.
+# Read only.
+id: scan.llama-cpp-cache
+tool: llama.cpp
+kind: model-store
+paths:
+  - { os: windows, path: "{env:LOCALAPPDATA}/llama.cpp" }
+  - { os: macos, path: "~/Library/Caches/llama.cpp" }
+  - { os: linux, path: "{env:XDG_CACHE_HOME}/llama.cpp" }
+  - { os: linux, path: "~/.cache/llama.cpp" }
+env_overrides: [LLAMA_CACHE]
+layout: plain-files
+formats: [gguf]
+sources:
+  - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/common.cpp", read: 2026-11-26 }
+reviewed: 2026-11-26

@@ -1,0 +1,11 @@
+# The one statement of this engine's routes that Fire reads (DECISIONS.md K-15, KR-16). Read from
+# the pinned release's documentation on 2026-11-19 (docs/serving/online_serving/README.md at tag
+# v0.34.0): the server answers chat, completion and embedding requests in the common shape under
+# the same paths Fire serves them on, so nothing is rewritten and there is no prefix.
+#
+# Only the routes of the two slots the article lists are stated; the article's `api` names what
+# else the server offers. Nothing routes to this engine yet: no model entry names a build it loads,
+# because a build it loads is a folder (specs/K12-mainstream-engines `R-K12-7`).
+adapter:
+  kind: passthrough
+  routes: [chat, completions, embeddings]

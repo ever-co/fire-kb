@@ -1,0 +1,57 @@
+# The release archives of OpenVINO Model Server 2026.4.1, the release `engine.openvino-model-server`
+# pins. Tag `v2026.4.1` is commit 6c25e51e064b967b371decb305483d6fb76032b1; every value below was
+# read on 2026-11-19.
+#
+# WHICH ARCHIVES. The publisher ships each system's archive twice, with a Python interpreter inside
+# and without. Only the ones WITHOUT are pinned: the one with Python finds its interpreter through
+# environment names Fire reserves and never hands a program (specs/K12-mainstream-engines
+# `R-K12-8`). Three of the four systems are pinned; the RHEL 9 archive waits for its variant.
+#
+# Size and digest of each: the release API's `size` and `digest`. The publisher's own checksum file
+# beside each archive (`<archive>.sha256`) states the same digest. The archives were NOT downloaded,
+# so `entries` and `unpacked_bytes` are not stated, and what each holds is
+# read from the publisher's packaging scripts at the tag: one folder `ovms`, with `bin/ovms` and
+# `lib/` on Linux (`create_package.sh`, which also gives the program a run path to that `lib`),
+# and `ovms.exe` with its libraries beside it on Windows (`windows_create_package.bat`).
+#
+# Apache-2.0, with the licences of the libraries the archive carries in a folder of their own.
+# Fetched without an account: none is gated, none restricts what its result is used for, and none
+# needs a licence accepted first.
+- id: openvino-model-server.2026.4.1.win-x64
+  kind: engine-archive
+  urls: ["https://github.com/openvinotoolkit/model_server/releases/download/v2026.4.1/ovms_windows_2026.4.1_python_off.zip"]
+  bytes: 118155392
+  sha256: "1bc2372d81bb4767829a7bf513745bd481ccbfec9550e278804ebe2051e3b678"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: zip
+  note: Release asset ovms_windows_2026.4.1_python_off.zip; size and digest from the release API, matching the publisher's checksum file; not downloaded.
+
+- id: openvino-model-server.2026.4.1.ubuntu22-x64
+  kind: engine-archive
+  urls: ["https://github.com/openvinotoolkit/model_server/releases/download/v2026.4.1/ovms_ubuntu22_2026.4.1_python_off.tar.gz"]
+  bytes: 177596821
+  sha256: "9c6f438fa5ef861870af0884f0c65bee7f84f9d00ebc7b8c9ed0703c0dd90046"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  note: Release asset ovms_ubuntu22_2026.4.1_python_off.tar.gz; size and digest from the release API, matching the publisher's checksum file; not downloaded.
+
+- id: openvino-model-server.2026.4.1.ubuntu24-x64
+  kind: engine-archive
+  urls: ["https://github.com/openvinotoolkit/model_server/releases/download/v2026.4.1/ovms_ubuntu24_2026.4.1_python_off.tar.gz"]
+  bytes: 181432801
+  sha256: "2b7198671a9e99e030b408601733fbd61798d8a741337c867b96eb41c295b3f8"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  note: Release asset ovms_ubuntu24_2026.4.1_python_off.tar.gz; size and digest from the release API, matching the publisher's checksum file; not downloaded.

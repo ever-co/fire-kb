@@ -1,0 +1,84 @@
+# What each licence class requires before Fire downloads or runs the thing it covers.
+# `ui` is the strongest step the class needs: none, a notice, an explicit acceptance, or
+# off-by-default (offered only when the user turns it on).
+#
+# A class is named for what it restricts, so that the name Fire shows is the restriction and
+# never a kinder word for it (DECISIONS.md K-42, the second reading of the candidates' licence
+# rows). `territorial` is only a licence that shuts out places; one that shuts out uses is
+# `use-policy`, one that shuts out a kind of business `business-restricted`.
+classes:
+  - id: permissive
+    ui: none
+    describe: >-
+      Commercial use allowed without conditions that affect a local install, such as Apache-2.0 or MIT.
+  - id: copyleft
+    ui: notice
+    describe: >-
+      Any use is allowed, commercial use included, and nothing binds a person who only installs and
+      runs the model. A person who passes it on, or passes on a changed one, takes on duties: the
+      same licence, the source. As in CC BY-SA 4.0 and the GPL family. Shown with a notice, and never
+      as permissive.
+  - id: use-policy
+    ui: accept
+    consent: [licence, restricted_licence]
+    describe: >-
+      Use is allowed, commercial use included, except for what the publisher's use policy names, and
+      the policy binds everyone the model is passed on to. As in the Gemma terms and the Llama
+      community licences. The restriction is shown and accepted before download.
+  - id: business-restricted
+    ui: accept
+    consent: [licence, restricted_licence]
+    describe: >-
+      Use is allowed except to a named kind of business, which needs a licence of its own from the
+      publisher. As in the Qwen Community License, which names model-as-a-service and AI
+      work-assistant businesses. The kind of business is shown and accepted before download.
+  - id: revenue-capped
+    ui: accept
+    consent: [licence, restricted_licence]
+    describe: >-
+      Commercial use allowed below a stated revenue or user threshold, as in the LFM Open License's
+      limit on organisations at or above US$10M annual revenue.
+  - id: non-commercial
+    ui: off-by-default
+    consent: [licence, restricted_licence]
+    describe: >-
+      No commercial use at all, as in the CC BY-NC family. Offered only where the user has said the
+      machine is not used commercially.
+  - id: research-only
+    ui: off-by-default
+    consent: [licence, restricted_licence]
+    describe: >-
+      Research or evaluation only, which is narrower than non-commercial. Offered only where the user
+      has said the machine is used for research or evaluation.
+  - id: territorial
+    ui: accept
+    consent: [licence, restricted_licence]
+    describe: >-
+      Use excluded in named territories: people or companies of a named place get no rights. The
+      exclusion is shown before download. A licence that excludes uses and no place is `use-policy`.
+  - id: mixed
+    ui: accept
+    consent: [licence]
+    describe: >-
+      A family whose members differ, so the member's own licence block decides and the family article
+      carries no single answer.
+
+# SPDX identifiers that always carry a restriction, so an unflagged one is caught by the validator.
+restricted_spdx:
+  - { spdx: CC-BY-NC-4.0, restricted: non-commercial }
+  - { spdx: CC-BY-NC-SA-4.0, restricted: non-commercial }
+  - { spdx: CC-BY-NC-ND-4.0, restricted: non-commercial }
+
+sources:
+  # The revenue-capped class exists because a shortlisted brain model carries exactly that clause.
+  - { url: "https://huggingface.co/LiquidAI/LFM3-1.7B/blob/main/LICENSE", read: 2026-11-11 }
+  # A current embedding family ships under CC BY-NC, which is why non-commercial is off by default.
+  - { url: "https://jina.ai/news/jina-embeddings-v5-text-distilling-4b-quality-into-sub-1b-multilingual-embeddings", read: 2026-11-11 }
+  # The licences the four classes of 2026-11-20 were made for, each read at its source; the rows of
+  # `candidates/licences.yaml` cite the texts one by one. A use policy that passes on with the
+  # model, a kind of business shut out, research or evaluation only, and share-alike.
+  - { url: "https://gemma.ai/resources/terms/", read: 2026-11-20 }
+  - { url: "https://huggingface.co/Qwen/Qwen3.8-Flash-Next/blob/main/LICENSE", read: 2026-11-20 }
+  - { url: "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/blob/main/LICENSE", read: 2026-11-20 }
+  - { url: "https://creativecommons.org/licenses/by-sa/4.0/deed.en", read: 2026-11-20 }
+reviewed: 2026-11-20

@@ -1,0 +1,78 @@
+# Synthetic test fixture (not KB content): one variant per slot, each on plan.slot (K07, D-K07-9).
+schema: ever-fire/recipe@1
+id: engine.media/serve
+subject: engine.media
+verb: serve
+summary: Start the media server for the planned model and slot, on a port Fire chooses.
+params:
+  engine_dir: { type: ref, ref: fire_path, default: "engines/media/{pin.build}", from: plan }
+  model_path: { type: ref, ref: model, from: plan }
+  vae_path: { type: ref, ref: model_part, part: decoder, from: plan, describe: The model's image decoder. }
+  context: { type: int, range: { min: 128, max: 32768 }, from: plan, fact: plan.context }
+  sequences: { type: int, range: { min: 1, max: 8 }, from: plan, fact: plan.sequences }
+  threads: { type: int, range: { min: 1, max: 512 }, from: profile, fact: cpu.cores.performance }
+variants:
+  - id: embeddings
+    when: { fact: plan.slot, eq: embeddings }
+    priority: 90
+    provenance:
+      status: derived
+      derived_from: [{ url: "https://example.org/media/server", read: 2026-11-01 }]
+    steps:
+      - { id: register, kind: service, op: register, service: media-embeddings }
+      - { id: start, kind: service, op: start, service: media-embeddings }
+    verify:
+      - id: embeds
+        kind: http_check
+        service: media-embeddings
+        request: { method: POST, path: /v1/embeddings, body_ref: proof/embed.json }
+        expect: { status: 200, json: { path: "data[0].embedding[0]", non_empty: true } }
+    rollback: auto
+  - id: stt
+    when: { fact: plan.slot, eq: stt }
+    priority: 90
+    provenance:
+      status: derived
+      derived_from: [{ url: "https://example.org/media/server", read: 2026-11-01 }]
+    steps:
+      - { id: register, kind: service, op: register, service: media-stt }
+      - { id: start, kind: service, op: start, service: media-stt }
+    verify:
+      - id: transcribes
+        kind: http_check
+        service: media-stt
+        request: { method: POST, path: /v1/audio/transcriptions, multipart: { file: { artifact: bench-input.speech }, response_format: json } }
+        expect: { status: 200, json: { path: text, non_empty: true } }
+    rollback: auto
+  - id: image
+    when: { fact: plan.slot, eq: image }
+    priority: 90
+    provenance:
+      status: derived
+      derived_from: [{ url: "https://example.org/media/server", read: 2026-11-01 }]
+    steps:
+      - { id: register, kind: service, op: register, service: media-image }
+      - { id: start, kind: service, op: start, service: media-image }
+    verify:
+      - id: draws
+        kind: http_check
+        service: media-image
+        request: { method: POST, path: /v1/images/edits, multipart: { image: { artifact: bench-input.square }, prompt: "a square" } }
+        expect: { status: 200, json: { path: "data[0].b64_json", non_empty: true } }
+    rollback: auto
+  - id: video
+    when: { fact: plan.slot, eq: video }
+    priority: 90
+    provenance:
+      status: derived
+      derived_from: [{ url: "https://example.org/media/server", read: 2026-11-01 }]
+    steps:
+      - { id: register, kind: service, op: register, service: media-video }
+      - { id: start, kind: service, op: start, service: media-video }
+    verify:
+      - id: submits
+        kind: http_check
+        service: media-video
+        request: { method: POST, path: /v1/videos, body_ref: proof/video.json }
+        expect: { status: 200, json: { path: id, non_empty: true } }
+    rollback: auto

@@ -1,0 +1,33 @@
+# text-embeddings-inference's router, as the publisher's container image (spec K18, D-K18-4). DERIVED, not run.
+#
+# The router takes a local folder as its model id and reads the pooling from the folder's own
+# `1_Pooling/config.json` (router/src/main.rs, tag v1.9.4). It listens on the container's addresses; `{port}` is the
+# port inside (`container.port`), to which Fire publishes the one it chose on the loopback address. The plan's
+# context is the most tokens in one batch (`--max-batch-tokens`, at least the longest input) and its sequences the
+# most requests in one batch (`--max-batch-requests`): what the plan's memory was computed for. The key is read from `API_KEY`, never an argument. The router and its
+# backend talk over a socket file inside the container, and the hub is never asked: the model is the folder.
+service:
+  id: tei-server
+  lifecycle: managed
+  exec:
+    container: { image: tei.1.9.4.linux-x64.cuda, port: 3000, gpus: all }
+    args: ["--model-id", "{model_dir}", "--served-model-name", "{model_name}", "--hostname", "0.0.0.0",
+           "--port", "{port}", "--max-batch-tokens", "{context}", "--max-batch-requests", "{sequences}", "--json-output"]
+    env: { API_KEY: "{upstream_key}", HF_HUB_OFFLINE: "1" }
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 600 }
+  proof:
+    - http: { method: POST, path: /v1/embeddings, body_ref: proof/embed.json }
+      expect: { status: 200, json: { path: "usage.prompt_tokens", gte: 1 } }
+      timeout_s: 120
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  # WHICH CARD (K03, D-K03-1). `gpus: all` hands the container every card; on a machine with more than one,
+  # Fire names the plan's card at every start in the container's environment, and CUDA inside it then sees that
+  # card alone: the runtime takes a device's UUID in place of an index in its variable (NVIDIA, CUDA environment
+  # variables). Without this, Fire refuses the plan there (DEVICE_NOT_SELECTABLE). Not run on two cards.
+  devices:
+    cuda12: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [embeddings], auth: bearer }

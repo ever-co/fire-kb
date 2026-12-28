@@ -1,0 +1,2 @@
+# Synthetic test fixture: a definition under services/ that lists only its own slot's routes. Overlay on valid/base; not KB content.
+codes: [C05_ROUTES_DISAGREE]

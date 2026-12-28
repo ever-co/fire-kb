@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/agent-prompt.schema.json",
+  "title": "Agent prompt template frontmatter (agent/prompts/<state>.md)",
+  "description": "A per-state prompt template. The body is the template; `{{name}}` placeholders must be declared here. Not an article: it is never retrieved, only filled by Fire.",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/prompt_id" },
+    "state": { "type": "string", "pattern": "^[A-Z][A-Z_]*$", "maxLength": 32 },
+    "placeholders": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$", "maxLength": 48 },
+      "uniqueItems": true
+    },
+    "max_tokens": { "type": "integer", "minimum": 1 },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["id", "state", "placeholders", "reviewed"],
+  "additionalProperties": false
+}

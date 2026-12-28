@@ -1,0 +1,39 @@
+schema: ever-fire/recipe@1
+id: runtime.llama-server-sidecar/uninstall
+subject: runtime.llama-server-sidecar
+verb: uninstall
+summary: Remove the downloaded sidecar build. The folder goes through Fire's own undo of the install; this recipe establishes that there is an install to undo.
+
+params:
+  sidecar_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/llama-server-sidecar/{pin.build}"
+    from: plan
+    describe: Folder holding this sidecar build.
+
+variants:
+  # One variant: nothing here differs by platform, because nothing here touches a file.
+  #
+  # The closed step vocabulary has no step that deletes anything: every effect step records an undo,
+  # and removing an installed subject is Fire replaying the install's records rather than a recipe
+  # doing it again by hand. So an uninstall recipe for a subject that only unpacked an archive into
+  # Fire's own folder has exactly one honest job: say what has to be true before the undo runs.
+  #
+  # Two things have to be true. The sidecar is recorded as installed, or there is nothing to undo.
+  # And the brain's model file is not removed with it: the model is a separate artifact that other
+  # brains and later runs may still reference, so it is left to its own reference count.
+  - id: any
+    when: { fact: installed.runtimes, has: runtime.llama-server-sidecar }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-13 }
+    steps:
+      - id: is-installed
+        kind: probe
+        facet: engines
+        expect: { fact: installed.runtimes, has: runtime.llama-server-sidecar }
+        note: The sidecar is a plain unpacked folder under Fire's root; removing it is the undo of the install.
+    rollback: auto

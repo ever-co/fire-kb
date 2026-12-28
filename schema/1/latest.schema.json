@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/latest.schema.json",
+  "title": "Channel pointer (latest.json)",
+  "description": "A small unsigned pointer per schema major and channel to the newest release. It carries no trust: Fire still verifies the manifest it points to, and the hash here only lets Fire notice a mismatch early.",
+  "type": "object",
+  "properties": {
+    "schema": { "const": "ever-fire/latest@1" },
+    "major": { "const": 1 },
+    "channel": { "$ref": "manifest.schema.json#/$defs/channel" },
+    "release": { "type": "integer", "minimum": 0 },
+    "tag": { "type": "string", "pattern": "^kb-[0-9]+-(edge|beta|stable)-[0-9]+$" },
+    "bundle": { "type": "string", "pattern": "^kb-[0-9]+-(edge|beta|stable)-[0-9]+\\.tar\\.zst$" },
+    "manifest": { "const": "manifest.json" },
+    "signature": { "const": "manifest.json.minisig" },
+    "manifest_sha256": { "$ref": "manifest.schema.json#/$defs/sha256" },
+    "created": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "expires": { "$ref": "common.schema.json#/$defs/timestamp" }
+  },
+  "required": ["schema", "major", "channel", "release", "tag", "bundle", "manifest", "signature", "manifest_sha256", "created", "expires"],
+  "additionalProperties": false
+}

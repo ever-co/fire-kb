@@ -1,0 +1,3 @@
+# Synthetic test fixture: a variant reads `plan.sequences` to stand for a workload that requires tools, and a
+# workload serves two sequences without requiring them. Overlay on valid/base; not KB content.
+codes: [C05_TOOLS_STAND_IN]

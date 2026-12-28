@@ -1,0 +1,115 @@
+# The processor-only sidecar builds for the local setup brain, one per platform Fire targets, all
+# from one upstream release tag (b12287). Every size and digest below is the value the release API
+# publishes for that asset (`size` and `digest`), read on 2026-11-13; nothing here was computed by
+# downloading a file.
+#
+# Each of the six is also what `engine.llama-cpp/install` unpacks on its platform: the processor
+# build for Windows, Linux and the Intel Mac, and the Apple-silicon build, which is the Metal build
+# (the publisher ships one archive for that platform, with the GPU backend in it). A pin is a file,
+# so the engine names these pins instead of second ones for the same bytes; the ids say "sidecar"
+# and "cpu" because that is what they were first pinned for. One exception: the Linux x86-64 build
+# also has the engine's own pin, `llama-cpp.b12287.linux-x64.cpu` (spec K16, D-K16-14).
+#
+# On 2026-11-15 every one of the six was downloaded once into a scratch folder, hashed and read as
+# data for the engine's recipes (specs/K01-m4-families/spec.md §2): every digest is the one below.
+# The four tarballs each hold one folder named after the build, and 10 (Linux) or 16 to 18 (macOS)
+# links from a library's name to its versioned file. Fire's unpack refuses an archive that holds a
+# link, so on Linux and macOS neither the sidecar nor the engine can be unpacked until it accepts
+# them (spec K01, R-K01-0); `entries` and `unpacked_bytes` are left unstated there for that reason.
+#
+# Only the CPU assets of that release are pinned. The GPU builds of the same release are a matter
+# for the engine articles, not for the brain: the sidecar runs a 1.5-3 GB model to make setup
+# decisions, and a build that drags a vendor runtime behind it would cost more to download than the
+# whole brain saves.
+#
+# All six are release assets of an MIT-licensed project, fetched without an account: none is
+# gated, none restricts what its result is used for, and none needs a licence accepted first.
+#
+# The archives differ in shape, which the install recipe's variants carry: the Windows zips hold the
+# binaries at the archive root, while the Linux and macOS tarballs hold them under one folder named
+# after the tag.
+- id: llama-server-sidecar.b12287.win-x64.cpu
+  kind: runtime-archive
+  urls: ["https://github.com/ggml-org/llama.cpp/releases/download/b12287/llama-b12287-bin-win-cpu-x64.zip"]
+  bytes: 25057527
+  sha256: "bcc47af9f91b0b7512a84e592553855d581573b9bfa7182c17040eac3516a4c6"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: zip
+  # Counted from the archive itself, downloaded once and matched against the size and digest
+  # above; nothing in it was run. 52 files at the archive's root, no folders.
+  unpacked_bytes: 64501533
+  entries: 52
+  note: Release asset llama-b12287-bin-win-cpu-x64.zip; size and digest from the release API.
+
+- id: llama-server-sidecar.b12287.win-arm64.cpu
+  kind: runtime-archive
+  urls: ["https://github.com/ggml-org/llama.cpp/releases/download/b12287/llama-b12287-bin-win-cpu-arm64.zip"]
+  bytes: 13409030
+  sha256: "0e2761f0fd9315f4e8085d9642537894cbb59ae248c72e7ddcc780960322015e"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: zip
+  # Counted from the archive itself, downloaded once and matched against the size and digest
+  # above; nothing in it was run. 38 files at the archive's root, `llama-server.exe` among them.
+  unpacked_bytes: 29535517
+  entries: 38
+  note: Release asset llama-b12287-bin-win-cpu-arm64.zip; size and digest from the release API.
+
+- id: llama-server-sidecar.b12287.linux-x64.cpu
+  kind: runtime-archive
+  urls: ["https://github.com/ggml-org/llama.cpp/releases/download/b12287/llama-b12287-bin-ubuntu-x64.tar.gz"]
+  bytes: 23284397
+  sha256: "c0f668e710010e273d75634af937500aef4d19834edfed2d8b2608233c3a991a"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  note: Release asset llama-b12287-bin-ubuntu-x64.tar.gz; size and digest from the release API.
+
+- id: llama-server-sidecar.b12287.linux-arm64.cpu
+  kind: runtime-archive
+  urls: ["https://github.com/ggml-org/llama.cpp/releases/download/b12287/llama-b12287-bin-ubuntu-arm64.tar.gz"]
+  bytes: 18926515
+  sha256: "b07dcfbae198dbcbde1dc10c046dc322f89a2e56934748cf95656d67249dcc02"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  note: Release asset llama-b12287-bin-ubuntu-arm64.tar.gz; size and digest from the release API.
+
+- id: llama-server-sidecar.b12287.macos-arm64.cpu
+  kind: runtime-archive
+  urls: ["https://github.com/ggml-org/llama.cpp/releases/download/b12287/llama-b12287-bin-macos-arm64.tar.gz"]
+  bytes: 16870713
+  sha256: "a4e9c6e40dcabbed9866af633fce1dc63bbf7b06e9bc8b770996955823d0b8d0"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  note: Release asset llama-b12287-bin-macos-arm64.tar.gz; size and digest from the release API.
+
+- id: llama-server-sidecar.b12287.macos-x64.cpu
+  kind: runtime-archive
+  urls: ["https://github.com/ggml-org/llama.cpp/releases/download/b12287/llama-b12287-bin-macos-x64.tar.gz"]
+  bytes: 12613032
+  sha256: "d94fd5a2836629cbd73147dc56ab6a5444ae328f73dbbeb043701590ee218d66"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  note: Release asset llama-b12287-bin-macos-x64.tar.gz; size and digest from the release API.

@@ -1,0 +1,2 @@
+# Synthetic test fixture: a class rule for a card that shares system memory keeps a margin, and the thresholds policy states a margin beside a card but none for shared memory, so a planner would keep the first one twice. Overlay on valid/base; not KB content.
+codes: [C05_UNIFIED_MARGIN_TWICE]

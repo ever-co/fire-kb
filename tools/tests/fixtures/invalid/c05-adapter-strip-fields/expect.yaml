@@ -1,0 +1,2 @@
+# Synthetic test fixture: strip_unknown_fields on a passthrough adapter with no accepted fields. Overlay on valid/base; not KB content.
+codes: [C05_ADAPTER_FIELDS]

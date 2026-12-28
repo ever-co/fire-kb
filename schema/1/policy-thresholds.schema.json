@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/policy-thresholds.schema.json",
+  "title": "Thresholds policy (policy/thresholds.yaml)",
+  "description": "Numeric proposals tuned from results: large-download size, tuning budget, margins, review intervals.",
+  "type": "object",
+  "properties": {
+    "large_download_bytes": { "type": "integer", "minimum": 1 },
+    "tuning": {
+      "description": "The time box of a tuning and when it stops early, for every engine alike. `budget_seconds` is how long one run may spend tuning one model on one machine: the box is the run's, so a slow machine tries fewer settings and does not run longer. An engine's tuning article may state its own (`budget.seconds`); where that is absent or null, this is the figure, and where neither states one nothing is tuned and the run says so. `stop_gain_below_percent` ends a tuning when a setting gains less than this over the best so far. `basis` says what the figures rest on: `proposal`, with a `note` saying what replaces them, or `measured`, from recorded tunings.",
+      "type": "object",
+      "properties": {
+        "budget_seconds": { "type": "integer", "minimum": 1 },
+        "stop_gain_below_percent": { "type": "number", "minimum": 0 },
+        "basis": { "enum": ["proposal", "measured"] },
+        "note": { "$ref": "common.schema.json#/$defs/short_text" }
+      },
+      "required": ["basis"],
+      "additionalProperties": false,
+      "if": { "properties": { "basis": { "const": "proposal" } }, "required": ["basis"] },
+      "then": { "required": ["note"] }
+    },
+    "stats": {
+      "description": "How shared and measured rows are pooled (K09, D-K09-3). `bucket_min_rows`: the stats ingest's daily outlier rule moves nothing out of a bucket smaller than this (Fire's F18 D-F18-35). `outlier_mad`: a figure further than this many median absolute deviations from its group's median, on either side, is an outlier — for the ingest's buckets and for a prior's group alike. `min_rows_for_measured_prior`: the fewest hardware configurations a prior's group needs before its measured value replaces the prior (D-K09-4). `estimator_version`: the only `coefficients.estimator_version` of a row that is pooled. `basis` as `tuning`'s: `proposal`, with a `note` saying what replaces the numbers, or `measured`.",
+      "type": "object",
+      "properties": {
+        "bucket_min_rows": { "type": "integer", "minimum": 1 },
+        "outlier_mad": { "type": "number", "exclusiveMinimum": 0 },
+        "min_rows_for_measured_prior": { "type": "integer", "minimum": 1 },
+        "estimator_version": { "type": "integer", "minimum": 1 },
+        "basis": { "enum": ["proposal", "measured"] },
+        "note": { "$ref": "common.schema.json#/$defs/short_text" }
+      },
+      "required": ["bucket_min_rows", "outlier_mad", "min_rows_for_measured_prior", "estimator_version", "basis"],
+      "additionalProperties": false,
+      "if": { "properties": { "basis": { "const": "proposal" } }, "required": ["basis"] },
+      "then": { "required": ["note"] }
+    },
+    "re_estimate_margin_percent": { "type": "number", "minimum": 0 },
+    "headroom": {
+      "description": "Memory, in GiB, the planner leaves unused on a device after it has placed a model there. One key for each place a model, or a part of one, can sit, named for the place, and each is taken once: `vram_gib` on a card's own memory; `unified_gib` in memory a card shares with the system (the pool the prior table calls `unified`); `processor_gib` in system memory when the processor is the device the model runs on; `ram_gib` in system memory beside a card, when part of the model is kept off the card. A planner that does not find `unified_gib` or `processor_gib` uses `ram_gib` in that place as well, which is what every bundle before the key existed means.",
+      "type": "object",
+      "properties": {
+        "vram_gib": { "type": "number", "minimum": 0 },
+        "unified_gib": { "type": "number", "minimum": 0 },
+        "processor_gib": { "type": "number", "minimum": 0 },
+        "ram_gib": { "type": "number", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "fill_labels": {
+      "description": "How full a plan is, as a word (K14, D-K14-22): an ordered list over the share of a device's usable memory that a plan fills, planned bytes over usable bytes. A plan's label is the first entry whose `below` its share is under; the last entry states no `below` and takes the rest. `below` rises from entry to entry and no `id` is used twice (C01_FILL_LABELS). The thresholds are here; the words a person reads are Fire's. A label changes no ranking: usable memory is already what is left after the class rule's and the policy's margins.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/slug" },
+          "below": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    },
+    "review_interval_days": {
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/article_type" },
+      "additionalProperties": { "type": "integer", "minimum": 1, "maximum": 3650 }
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["sources", "reviewed"],
+  "additionalProperties": false
+}

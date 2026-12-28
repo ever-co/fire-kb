@@ -1,0 +1,31 @@
+# stable-diffusion.cpp's server for the `image` slot (K07, D-K07-5, D-K07-8, D-K07-13).
+#
+# One model, given at the start as one file (`--model`: a checkpoint holding its denoiser, text
+# encoders and decoder, as the engine's guide loads Segmind-Vega). The server lists the models of a
+# folder too; none is given, and Fire's endpoint forwards only the image routes. It opens no
+# connection. Ready once it lists its model on `GET /v1/models`.
+#
+# The proof asks for one image of 256 by 256 pixels at one sampling step, set in the engine's own
+# block inside the prompt (`sd_cpp_extra_args`, api.md at the pin): the smallest work that proves the
+# model loads and draws, the same for every model the definition serves.
+service:
+  id: sd-server-image
+  lifecycle: managed
+  exec:
+    bin:
+      windows: "{engine_dir}/sd-server.exe"
+      linux: "{engine_dir}/sd-server"
+      macos: "{engine_dir}/sd-server"
+    args: ["--listen-ip", "127.0.0.1", "--listen-port", "{port}",
+           "--model", "{model_path}", "--threads", "{threads}"]
+  ready:
+    - { http: { method: GET, path: /v1/models }, expect: { status: 200 }, timeout_s: 900 }
+  proof:
+    - http: { method: POST, path: /v1/images/generations, body_ref: proof/image-256.json }
+      expect: { status: 200, json: { path: "data[0].b64_json", non_empty: true } }
+      timeout_s: 1800
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [images_generations, images_edits], auth: none }

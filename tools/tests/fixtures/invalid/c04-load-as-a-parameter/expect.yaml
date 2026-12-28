@@ -1,0 +1,2 @@
+# Synthetic test fixture: a parameter that would read the load of a measurement before anything runs. Overlay on valid/base; not KB content.
+codes: [C04_LOAD_OUTSIDE_BENCH]

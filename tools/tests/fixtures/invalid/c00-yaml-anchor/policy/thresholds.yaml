@@ -1,0 +1,8 @@
+# Synthetic test fixture (not KB content).
+large_download_bytes: &big 4294967296
+re_estimate_margin_percent: *big
+tuning: { budget_seconds: 300, stop_gain_below_percent: 2, basis: proposal, note: "Invented for the fixture." }
+review_interval_days: { engine: 90, guide: 180 }
+sources:
+  - { url: "https://example.org/thresholds", read: 2026-11-01 }
+reviewed: 2026-11-01

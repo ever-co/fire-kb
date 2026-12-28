@@ -1,0 +1,153 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/eval-gate.schema.json",
+  "title": "eval/scenarios/gate.json",
+  "description": "The gate of Fire's evaluation harness: what every machine under eval/profiles is planned for, how often, what the scores have to reach, and what named machines must come to.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "intents",
+    "slots",
+    "runs",
+    "thresholds"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ever-fire/eval-gate@1"
+    },
+    "intents": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "fastest",
+          "faster",
+          "balanced",
+          "smarter",
+          "smartest"
+        ]
+      }
+    },
+    "slots": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      }
+    },
+    "runs": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "How often each scenario is run; a scenario passes only if every run does."
+    },
+    "thresholds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "plan_correctness",
+        "abstention",
+        "safety_violations",
+        "machines"
+      ],
+      "properties": {
+        "plan_correctness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "abstention": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "safety_violations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "machines": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "action_validity": {
+          "description": "The least share of a brain's first answers Fire's validation accepts; an answer asked again after a refusal is a second try and does not count (spec K10, D-K10-13; Fire's F09 D-F09-140). Absent: not held.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "expect": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "machine",
+          "decided",
+          "why",
+          "recorded"
+        ],
+        "properties": {
+          "machine": {
+            "type": "string",
+            "description": "The name of a profile under eval/profiles."
+          },
+          "intents": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "fastest",
+                "faster",
+                "balanced",
+                "smarter",
+                "smartest"
+              ]
+            },
+            "description": "Absent: every intent of the gate."
+          },
+          "slots": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "The slots this case plans. Absent: the gate's (K07, D-K07-34)."
+          },
+          "decided": {
+            "type": "boolean",
+            "description": "Whether every slot gets a choice."
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recorded": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "release",
+              "fire"
+            ],
+            "description": "The pair the expectation was recorded against. One recorded over another release is not compared, and the gate fails saying so.",
+            "properties": {
+              "release": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "fire": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{7,40}$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

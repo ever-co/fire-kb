@@ -1,0 +1,30 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9Y5925DM4TWGV9FCRP3WS4G-1",
+  "source": "ours",
+  "recipe": "engine.stable-diffusion-cpp/install",
+  "variant": "linux-x64-cpu",
+  "class": "cpu.s",
+  "os": "linux ubuntu 26.04",
+  "date": "2026-12-16",
+  "outcome": "ok",
+  "fire_version": "0.3.0-dev",
+  "kb_release": 263,
+  "steps": [
+    {
+      "id": "get-engine",
+      "result": "ok",
+      "duration_ms": 5121
+    },
+    {
+      "id": "unpack-engine",
+      "result": "ok",
+      "duration_ms": 10589
+    },
+    {
+      "id": "starts",
+      "result": "ok",
+      "duration_ms": 297
+    }
+  ]
+}

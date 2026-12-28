@@ -1,0 +1,2 @@
+# Synthetic test fixture: a derivation from a profile that is not there. Overlay on valid/base; not KB content.
+codes: [C05_UNRESOLVED_REF]

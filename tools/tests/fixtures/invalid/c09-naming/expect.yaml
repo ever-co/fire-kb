@@ -1,0 +1,3 @@
+# Synthetic test fixture: a deny-listed term in an article and in a file name. Overlay on valid/base; not KB content.
+codes: [C09_NAMING]
+denylist: denylist.txt

@@ -1,0 +1,231 @@
+# What a release of the knowledge base is held against before it may be a v1 release (spec K10,
+# D-K10-5 … D-K10-11). `kb gate` reads this file; Fire never does, and no bundle carries it.
+#
+# The verification gate, as Fire's roadmap states it:
+#   1. every family: the default text path verified on at least one machine of the family;
+#   2. every other model type: the default path verified on NVIDIA, on Apple silicon and on a
+#      processor alone (video on NVIDIA only, since it is declined on a processor);
+#   3. every variant of class S3 or S4 that can be selected on a default path: verified;
+#   4. everything else may ship `derived`, labelled in the coverage table.
+# The brain evaluation gate: the brains below each have a passing record.
+schema: ever-fire/release-gate@1
+
+# The default engine of a slot is the one with the highest priority for this intent (D-K10-7).
+intent: balanced
+
+# The verbs a setup runs, in order. An engine's default path is those of them its article declares.
+path_verbs: [install, configure, serve, verify, benchmark, tune]
+
+# Rule 3's line: from this class up, a variant on a default path is verified before v1.
+elevated: S3
+
+# Rule 1: every family of classes/rules.yaml.
+families: [nvidia, nvidia-legacy, apple, unified-apu, amd-rocm, amd-vulkan, intel-gpu, cpu]
+text: text
+
+# Rule 2. `realtime` is served by the `stt` engine's own path and is not counted twice.
+model_types:
+  - { type: embeddings, slots: [embeddings, rerank], families: [nvidia, apple, cpu] }
+  - { type: speech, slots: [stt, tts], families: [nvidia, apple, cpu] }
+  - { type: image, slots: [image], families: [nvidia, apple, cpu] }
+  - type: video
+    slots: [video]
+    families: [nvidia]
+    why: Video is declined on a processor alone, so the roadmap asks for NVIDIA only.
+
+# The evaluation gate: the default local brain, the weak-machine fallback, the reference cloud model.
+brains: [brain.qwen3-5-4b, brain.minicpm5-2b, brain.ever-api]
+
+# The roadmap's test matrix (`who` says who provides each machine). `facts` hold on
+# every machine of the cell; a fact not stated is unknown there, and a variant whose predicate turns
+# on it is counted as one that can run. `summary.best_device_id` is a device id, so a cell whose
+# best device is a card says only that it is not the processor.
+cells:
+  - id: c1
+    matrix: 1
+    machine: Windows 11 x64 laptop, NVIDIA 4 GB, an old driver, hybrid graphics (shared; no driver change, no restart)
+    who: on hand
+    families: [nvidia]
+    facts:
+      os.family: windows
+      os.arch: x86_64
+      summary.best_device_id: { not_in: [cpu] }
+      "gpus[best].vendor": nvidia
+      "gpus[best].kind": discrete
+  - id: c1-legacy
+    matrix: 1
+    machine: Windows 11 x64 laptop, NVIDIA 4 GB with compute capability 6.1, hybrid graphics (no driver change, no restart)
+    who: maintainers or borrowed
+    families: [nvidia-legacy]
+    facts:
+      os.family: windows
+      os.arch: x86_64
+      summary.family: nvidia-legacy
+      summary.best_device_id: { not_in: [cpu] }
+      "gpus[best].vendor": nvidia
+      "gpus[best].kind": discrete
+      "gpus[best].compute.cuda_cc": "6.1"
+  - id: c2
+    matrix: 2
+    machine: Windows 11 x64 desktop, NVIDIA 12-24 GB, may be restarted
+    who: maintainers or rented
+    families: [nvidia]
+    facts:
+      os.family: windows
+      os.arch: x86_64
+      summary.best_device_id: { not_in: [cpu] }
+      "gpus[best].vendor": nvidia
+      "gpus[best].kind": discrete
+  - id: c3
+    matrix: 3
+    machine: Linux x64, NVIDIA 24 GB or more
+    who: rented by the hour
+    families: [nvidia]
+    facts:
+      os.family: linux
+      os.arch: x86_64
+      summary.best_device_id: { not_in: [cpu] }
+      "gpus[best].vendor": nvidia
+      "gpus[best].kind": discrete
+  - id: c4
+    matrix: 4
+    machine: Linux x64, two or more NVIDIA cards
+    who: rented
+    families: [nvidia]
+    facts:
+      os.family: linux
+      os.arch: x86_64
+      summary.best_device_id: { not_in: [cpu] }
+      "gpus[best].vendor": nvidia
+      "gpus[best].kind": discrete
+  - id: c5
+    matrix: 5
+    machine: macOS on Apple silicon, 16 GB and 48 GB or more
+    who: maintainers or a hosted Mac
+    families: [apple]
+    facts:
+      os.family: macos
+      os.arch: arm64
+      summary.best_device_id: { not_in: [cpu] }
+      summary.best_device_rule: unified
+      "gpus[best].vendor": apple
+  - id: c6-windows
+    matrix: 6
+    machine: Windows x64 on the processor alone, an 8 GB older laptop and a 32-64 GB desktop
+    who: maintainers or VM
+    families: [cpu]
+    facts:
+      os.family: windows
+      os.arch: x86_64
+      summary.best_device_id: cpu
+    note: The development machine of the project is one (Windows 10, four cores, 32 GiB, no card).
+  - id: c6-linux
+    matrix: 6
+    machine: Linux x64 on the processor alone
+    who: maintainers or VM
+    families: [cpu]
+    facts:
+      os.family: linux
+      os.arch: x86_64
+      summary.best_device_id: cpu
+  - id: c7-linux
+    matrix: 7
+    machine: AMD Radeon on Linux
+    who: maintainers or rented
+    families: [amd-rocm, amd-vulkan]
+    facts:
+      os.family: linux
+      os.arch: x86_64
+      summary.best_device_id: { not_in: [cpu] }
+      "gpus[best].vendor": amd
+      "gpus[best].kind": discrete
+  - id: c7-windows
+    matrix: 7
+    machine: AMD Radeon on Windows
+    who: maintainers or rented
+    families: [amd-rocm, amd-vulkan]
+    facts:
+      os.family: windows
+      os.arch: x86_64
+      summary.best_device_id: { not_in: [cpu] }
+      "gpus[best].vendor": amd
+      "gpus[best].kind": discrete
+  - id: c8
+    matrix: 8
+    machine: AMD unified-memory mini-PC, 64-128 GB
+    who: maintainers
+    families: [unified-apu]
+    facts:
+      os.family: { one_of: [linux, windows] }
+      os.arch: x86_64
+      summary.best_device_id: { not_in: [cpu] }
+      summary.best_device_rule: integrated
+      "gpus[best].vendor": amd
+  - id: c9-windows
+    matrix: 9
+    machine: Intel Arc or Core Ultra (integrated graphics and an NPU) on Windows
+    who: maintainers or rented
+    families: [intel-gpu]
+    facts:
+      os.family: windows
+      os.arch: x86_64
+      summary.best_device_id: { not_in: [cpu] }
+      "gpus[best].vendor": intel
+  - id: c9-linux
+    matrix: 9
+    machine: Intel Arc or Core Ultra on Linux
+    who: maintainers or rented
+    families: [intel-gpu]
+    facts:
+      os.family: linux
+      os.arch: x86_64
+      summary.best_device_id: { not_in: [cpu] }
+      "gpus[best].vendor": intel
+  - id: c10
+    matrix: 10
+    machine: Windows on ARM
+    who: maintainers
+    families: [cpu]
+    facts:
+      os.family: windows
+      os.arch: arm64
+  - id: c11
+    matrix: 11
+    machine: Linux ARM64 on the processor alone
+    who: cloud VM
+    families: [cpu]
+    facts:
+      os.family: linux
+      os.arch: arm64
+      summary.best_device_id: cpu
+  - id: c12
+    matrix: 12
+    machine: WSL2, a container and a VM guest
+    who: CI VMs
+    families: []
+    facts:
+      os.family: linux
+    note: Proves detection and refusal paths; it stands for no family.
+  - id: c13
+    matrix: 13
+    machine: Intel Mac
+    who: best effort
+    families: [cpu]
+    facts:
+      os.family: macos
+      os.arch: x86_64
+
+# The oldest Fire that reads a release compiled from this tree (DECISIONS.md K-52, "Fire reads it
+# first"). `kb compile` writes it into every manifest; a Fire older than it refuses the release and
+# keeps the one it has, which is what an older Fire should do with a release it cannot read. It is
+# raised in the same pull request that makes the tree need a newer Fire, and only once that Fire
+# exists. Fire compares the three numbers and nothing after them (its F03, D-F03-55), so this is
+# three plain numbers, never a channel's suffix: every build of that version, of any channel, reads
+# the release, and every older one refuses it. 0.2.0 was the first Fire that read the four licence
+# classes of 2026-11-20. 0.3.0 is the first that reads a tuning knob's `answer`, `memory`, `when` and
+# `check`: a 0.2.x Fire reads a knob's id and values
+# only, and would try a knob whose answer may change without its check (K-59). 0.4.0 is the first that
+# reads `key_file` of a service definition: an older one passes over an engine that states it (K-77).
+min_fire_version: "0.4.0"
+
+reviewed: 2026-12-19

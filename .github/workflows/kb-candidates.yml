@@ -1,0 +1,159 @@
+name: kb-candidates
+
+# The weekly refresh of the unverified tier (spec K13, D-K13-15): read the model hub again, rebuild
+# candidates/hub/ and candidates/summary.json, and open a pull request into develop when they changed.
+# A person reviews and merges it: a refresh changes what Fire may offer, and the summary's counts are
+# what a reviewer reads. Runs on self-hosted runners, on linux/amd64, weekly (the schedule
+# below) or by hand.
+#
+# The job is inert without its token: it still fetches, builds and validates, prints the counts, and
+# stops. The token (KB_CANDIDATES_PR_TOKEN) may push a branch and open a pull request on this
+# repository and nothing else; it is the same kind as the one the daily rows job waits for.
+#
+# The fetch asks the hub for metadata only and needs no account. It is the one step of this
+# repository's pipeline that reads a network at run time, through the system's curl (D-K13-14).
+on:
+  schedule:
+    # Mondays, 03:17 UTC.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: kb-candidates
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  refresh:
+    runs-on: ${{ vars.RUNNER_LINUX_X64_4 || vars.RUNNER_LINUX_X64_8 || 'ubuntu-latest' }}
+    # A first run reads one record per repository the listing and the licence table want, about a
+    # hundred a minute at the hub's limit for a request without an account (102 measured): more
+    # than one run's time at the tier's limit. So a run asks at most FETCH_BUDGET requests. One that
+    # spends them all ends well without building, so that its cache is kept, and the next run goes
+    # on from it; a job that ran into its time limit would keep nothing. A later run asks only for
+    # the repositories whose commit moved.
+    timeout-minutes: 350
+    env:
+      FETCH_BUDGET: "25000"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master, 2026-10
+        with:
+          toolchain: "1.99"
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: tools
+      - name: build kb
+        run: cargo build --locked --manifest-path tools/Cargo.toml --bin kb
+      - name: naming deny-list
+        # A repository the naming rule refuses is left out of the tier and counted. The list is
+        # confidential: it lives in a secret, is written outside the work tree, and never printed.
+        env:
+          FIRE_NAMING_DENYLIST: ${{ secrets.FIRE_NAMING_DENYLIST }}
+        run: |
+          if [ -n "${FIRE_NAMING_DENYLIST}" ]; then
+            list="${RUNNER_TEMP}/fire-naming-denylist.txt"
+            umask 077
+            printf '%s\n' "${FIRE_NAMING_DENYLIST}" > "${list}"
+            echo "FIRE_KB_DENYLIST=${list}" >> "${GITHUB_ENV}"
+            echo "naming deny-list loaded"
+          else
+            echo "::error::secret FIRE_NAMING_DENYLIST is not set: a refresh made without the naming rule could write a line the rule refuses, so nothing is refreshed"
+            exit 1
+          fi
+      - name: the hub answers of earlier runs
+        # Outside the work tree. A record is keyed by repository and commit and never changes, so a
+        # run asks the hub only for what moved since the last one. Without the cache the job is the
+        # same, and slower.
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ runner.temp }}/kb-hub-cache
+          key: kb-hub-cache-${{ github.run_id }}
+          restore-keys: |
+            kb-hub-cache-
+      - name: fetch (the hub, metadata only)
+        id: fetch
+        run: |
+          set -euo pipefail
+          log="${RUNNER_TEMP}/kb-candidates-fetch.log"
+          ./tools/target/debug/kb candidates fetch --cache "${RUNNER_TEMP}/kb-hub-cache" --relist \
+            --max-requests "${FETCH_BUDGET}" | tee "${log}"
+          # The verb says in its last line whether anything is left to ask.
+          if grep -q '^the cache is complete' "${log}"; then
+            echo "complete=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "complete=false" >> "${GITHUB_OUTPUT}"
+            echo "::notice::the hub was not read to the end within ${FETCH_BUDGET} requests: nothing is built, the cache is kept, and the next run goes on from it"
+          fi
+      - name: build
+        if: steps.fetch.outputs.complete == 'true'
+        run: ./tools/target/debug/kb candidates build --cache "${RUNNER_TEMP}/kb-hub-cache"
+      - name: validate
+        if: steps.fetch.outputs.complete == 'true'
+        run: ./tools/target/debug/kb validate .
+      - name: open the pull request
+        if: steps.fetch.outputs.complete == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.KB_CANDIDATES_PR_TOKEN }}
+        run: |
+          set -euo pipefail
+          git add --all candidates
+          if git diff --cached --quiet -- candidates; then
+            echo "::notice::the hub gave the candidates this repository already holds: nothing to refresh"
+            exit 0
+          fi
+          day="$(date -u +%F)"
+          body="${RUNNER_TEMP}/kb-candidates-pr.md"
+          {
+            echo "The weekly refresh of the unverified tier (spec K13, D-K13-15), read from the model hub on ${day}."
+            echo
+            echo "Generated by \`kb candidates fetch\` and \`kb candidates build\`; \`kb validate\` passed. Read \`candidates/summary.json\` first: what was written, what was left out and why."
+            echo
+            echo '```json'
+            cat candidates/summary.json
+            echo '```'
+            echo
+            echo '```text'
+            git diff --cached --stat -- candidates | tail -n 1
+            echo '```'
+          } > "${body}"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat "${body}" >> "${GITHUB_STEP_SUMMARY}"
+          fi
+          git diff --cached --stat -- candidates | tail -n 1
+          if [ -z "${GH_TOKEN}" ]; then
+            echo "::notice::secret KB_CANDIDATES_PR_TOKEN is not set: the refresh was built and validated, and no pull request is opened"
+            exit 0
+          fi
+          if ! command -v gh >/dev/null 2>&1; then
+            echo "::error::the gh CLI is not installed on this runner"
+            exit 1
+          fi
+          branch="candidates/${day}"
+          git config user.name "kb-candidates"
+          git config user.email "kb-candidates@users.noreply.github.com"
+          git checkout --quiet -B "${branch}"
+          git commit --quiet -m "candidates: the weekly refresh of ${day}"
+          # The push uses the job's token, in the request's header and never in the remote's address
+          # or the repository's configuration. The empty value first drops the read-only credential
+          # the checkout left for this host, so the request carries one authorisation and not two.
+          auth="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 | tr -d '\n')"
+          git -c "http.https://github.com/.extraheader=" \
+            -c "http.https://github.com/.extraheader=AUTHORIZATION: basic ${auth}" \
+            push --quiet --force-with-lease origin "${branch}"
+          if gh pr view "${branch}" --repo ever-co/fire-kb --json url --jq .url >/dev/null 2>&1; then
+            echo "the pull request of ${branch} exists: its branch was updated"
+          else
+            gh pr create --repo ever-co/fire-kb --base develop --head "${branch}" \
+              --title "candidates: the weekly refresh of ${day}" \
+              --label candidates-refresh \
+              --body-file "${body}"
+          fi

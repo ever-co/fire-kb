@@ -1,0 +1,2 @@
+# Synthetic test fixture: a parameter that reads a fact with one value per card. Overlay on valid/base; not KB content.
+codes: [C02_PARAM_FACT]

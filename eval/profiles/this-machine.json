@@ -1,0 +1,1232 @@
+{
+  "schema": "ever-fire/machine-profile",
+  "schema_version": 1,
+  "captured_at": "2026-11-13T11:34:25.083Z",
+  "probe_version": "0.1.0",
+  "depth": "fast",
+  "profile_hash": "8ca963e52b8b467a51c90aa3cbfc40ffb6920abdfc6d05791dcd40065141ca51",
+  "os": {
+    "family": "windows",
+    "version": "10",
+    "build": "19045",
+    "arch": "x86_64",
+    "kernel": null,
+    "distro": null,
+    "distro_version": null,
+    "libc": null,
+    "libc_version": null,
+    "is_vm": false,
+    "hypervisor_present": true,
+    "hypervisor_vendor": "microsoft",
+    "is_cloud": false,
+    "cloud_provider": null,
+    "secure_boot": null,
+    "user_in_render_group": null,
+    "code_integrity": {
+      "user_mode": "off"
+    },
+    "translated": false,
+    "wsl": {
+      "inside": false,
+      "available": true,
+      "guests": [
+        "docker-desktop"
+      ]
+    },
+    "container": {
+      "inside": false,
+      "runtime": null,
+      "installed": [
+        "docker"
+      ]
+    },
+    "boot": "2026-10-23T21:23:02.000Z",
+    "package_managers": [
+      "winget"
+    ],
+    "runtimes": {
+      "vc_runtime": {
+        "status": "present",
+        "version": "14.50.35719.0"
+      },
+      "vulkan_loader": {
+        "status": "missing",
+        "version": null
+      }
+    },
+    "sources": {
+      "arch": {
+        "source": "derived",
+        "confidence": "high"
+      },
+      "build": {
+        "source": "registry",
+        "confidence": "high"
+      },
+      "container.inside": {
+        "source": "derived",
+        "confidence": "high"
+      },
+      "family": {
+        "source": "derived",
+        "confidence": "high"
+      },
+      "hypervisor_present": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "hypervisor_vendor": {
+        "source": "firmware",
+        "confidence": "medium"
+      },
+      "is_cloud": {
+        "source": "firmware",
+        "confidence": "medium"
+      },
+      "is_vm": {
+        "source": "firmware",
+        "confidence": "high"
+      },
+      "translated": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "version": {
+        "source": "registry",
+        "confidence": "medium"
+      },
+      "wsl.available": {
+        "source": "derived",
+        "confidence": "medium"
+      },
+      "wsl.guests": {
+        "source": "registry",
+        "confidence": "high"
+      },
+      "wsl.inside": {
+        "source": "derived",
+        "confidence": "high"
+      },
+      "boot": {
+        "source": "api",
+        "confidence": "medium"
+      },
+      "package_managers": {
+        "source": "derived",
+        "confidence": "high"
+      },
+      "container.installed": {
+        "source": "derived",
+        "confidence": "high"
+      },
+      "runtimes.vc_runtime": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "runtimes.vulkan_loader": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "code_integrity.user_mode": {
+        "source": "api",
+        "confidence": "high"
+      }
+    }
+  },
+  "cpu": {
+    "vendor": "intel",
+    "model": "Intel(R) Core(TM) i5-3570 CPU @ 3.40GHz",
+    "sockets": 1,
+    "cores": {
+      "performance": 4,
+      "efficiency": 0,
+      "physical": 4,
+      "logical": 4,
+      "smt": false
+    },
+    "isa": {
+      "avx2": false,
+      "bmi2": false,
+      "fma": false,
+      "f16c": true,
+      "avx512f": false,
+      "avx512bw": false,
+      "avx512vl": false,
+      "avx512vnni": false,
+      "avx512bf16": false,
+      "avx512fp16": false,
+      "avx_vnni": false,
+      "amx_tile": false,
+      "amx_int8": false,
+      "amx_bf16": false,
+      "neon": null,
+      "dotprod": null,
+      "i8mm": null,
+      "bf16": null,
+      "fp16": null,
+      "sve": null,
+      "sve2": null,
+      "sme": null
+    },
+    "cache": {
+      "l2_bytes": 262144,
+      "l3_bytes": 6291456
+    },
+    "numa_nodes": 1,
+    "emulated": false,
+    "sources": {
+      "cache.l2_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cache.l3_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.efficiency": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.logical": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.performance": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.physical": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.smt": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "emulated": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.amx_bf16": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.amx_int8": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.amx_tile": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx2": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.bmi2": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512bf16": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512bw": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512f": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512fp16": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512vl": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512vnni": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx_vnni": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.f16c": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.fma": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "model": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "numa_nodes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "sockets": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "vendor": {
+        "source": "api",
+        "confidence": "high"
+      }
+    }
+  },
+  "memory": {
+    "total_bytes": 34240770048,
+    "installed_bytes": 34359738368,
+    "firmware_reserved_bytes": 118968320,
+    "available_bytes": 16275091456,
+    "kind": "ddr3",
+    "configured_mts": 1600,
+    "rated_mts": 1600,
+    "bus_width_bits": 256,
+    "modules": 4,
+    "swap_total_bytes": 36199268352,
+    "cgroup_limit_bytes": null,
+    "unified": null,
+    "gpu_wired_limit_bytes": null,
+    "theoretical_bandwidth_gbps": 51.2,
+    "measured_bandwidth_gbps": null,
+    "pressure": null,
+    "commit_limit_bytes": 70421053440,
+    "commit_used_bytes": 26419490816,
+    "sources": {
+      "available_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "bus_width_bits": {
+        "source": "firmware",
+        "confidence": "high"
+      },
+      "commit_limit_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "commit_used_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "configured_mts": {
+        "source": "firmware",
+        "confidence": "high"
+      },
+      "kind": {
+        "source": "firmware",
+        "confidence": "high"
+      },
+      "modules": {
+        "source": "firmware",
+        "confidence": "high"
+      },
+      "rated_mts": {
+        "source": "firmware",
+        "confidence": "high"
+      },
+      "swap_total_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "theoretical_bandwidth_gbps": {
+        "source": "derived",
+        "confidence": "high"
+      },
+      "total_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "firmware_reserved_bytes": {
+        "source": "derived",
+        "confidence": "high"
+      },
+      "installed_bytes": {
+        "source": "firmware",
+        "confidence": "high"
+      }
+    }
+  },
+  "gpus": [
+    {
+      "id": "gpu:pci:0000:00:02.0",
+      "vendor": "intel",
+      "pci": {
+        "vendor_id": "8086",
+        "device_id": "0152",
+        "address": "0000:00:02.0"
+      },
+      "name": "Intel(R) HD Graphics",
+      "kind": "unknown",
+      "vram_total_bytes": 33554432,
+      "vram_free_bytes": null,
+      "shared_memory_bytes": 1845493760,
+      "uuid": null,
+      "driver": {
+        "version": "10.18.10.5059",
+        "raw_version": "10.18.10.5059",
+        "date": "2018-08-16",
+        "max_cuda": null,
+        "model": null,
+        "vulkan_api": null,
+        "kernel_module": null,
+        "packaging": "standard",
+        "provider": "card_maker"
+      },
+      "compute": {
+        "cuda_cc": null,
+        "amd_gfx": null,
+        "metal_family": null,
+        "core_count": null,
+        "apple_generation": null
+      },
+      "pcie": {
+        "gen_current": null,
+        "gen_max": null,
+        "width_current": null,
+        "width_max": null
+      },
+      "power_limit_watts": null,
+      "drives_display": true,
+      "removable": null,
+      "partitioned": null,
+      "recommended_working_set_bytes": null,
+      "memory_heaps": [],
+      "links": [],
+      "processes": null,
+      "compute_mode": null,
+      "mig_enabled": null,
+      "mig_pending": null,
+      "luid": "94ab000000000000",
+      "vulkan_uuid": null,
+      "backends": {
+        "cuda": "not_applicable",
+        "rocm": "not_applicable",
+        "vulkan": "missing",
+        "sycl": "missing",
+        "metal": "not_applicable",
+        "directml": "unknown"
+      },
+      "sources": {
+        "backends": {
+          "source": "derived",
+          "confidence": "medium"
+        },
+        "driver.date": {
+          "source": "api",
+          "confidence": "medium"
+        },
+        "driver.raw_version": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "driver.version": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "drives_display": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "id": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "kind": {
+          "source": "api",
+          "confidence": "medium"
+        },
+        "luid": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "name": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "pci.address": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "pci.device_id": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "pci.vendor_id": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "shared_memory_bytes": {
+          "source": "api",
+          "confidence": "medium"
+        },
+        "vendor": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "vram_total_bytes": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "driver.packaging": {
+          "source": "registry",
+          "confidence": "medium"
+        },
+        "driver.provider": {
+          "source": "registry",
+          "confidence": "high"
+        }
+      }
+    }
+  ],
+  "ignored_adapters": [
+    {
+      "name": "Microsoft Basic Render Driver",
+      "reason": "software_renderer"
+    }
+  ],
+  "accelerators": [],
+  "storage": [
+    {
+      "id": "storage:C:\\",
+      "mount": "C:\\",
+      "filesystem": "NTFS",
+      "total_bytes": 498904449024,
+      "free_bytes": 15764795392,
+      "media": "ssd",
+      "bus": "unknown",
+      "holds": [
+        "system"
+      ],
+      "read_only": false,
+      "removable": false,
+      "seq_read_mbps": null,
+      "rand_read_4k_iops": null,
+      "rand_read_64k_mbps": null,
+      "sources": {
+        "filesystem": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "free_bytes": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "id": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "media": {
+          "source": "api",
+          "confidence": "medium"
+        },
+        "mount": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "read_only": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "removable": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "total_bytes": {
+          "source": "api",
+          "confidence": "high"
+        }
+      }
+    },
+    {
+      "id": "storage:D:\\",
+      "mount": "D:\\",
+      "filesystem": "NTFS",
+      "total_bytes": 128033222656,
+      "free_bytes": 9015623680,
+      "media": "ssd",
+      "bus": "unknown",
+      "holds": [],
+      "read_only": false,
+      "removable": false,
+      "seq_read_mbps": null,
+      "rand_read_4k_iops": null,
+      "rand_read_64k_mbps": null,
+      "sources": {
+        "filesystem": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "free_bytes": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "id": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "media": {
+          "source": "api",
+          "confidence": "medium"
+        },
+        "mount": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "read_only": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "removable": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "total_bytes": {
+          "source": "api",
+          "confidence": "high"
+        }
+      }
+    }
+  ],
+  "power": {
+    "form_factor": "desktop",
+    "ac_online": true,
+    "battery_present": false,
+    "battery_percent": null,
+    "battery_saver": false,
+    "plan": "balanced",
+    "thermal_state": null,
+    "sources": {
+      "ac_online": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "battery_present": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "battery_saver": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "form_factor": {
+        "source": "firmware",
+        "confidence": "high"
+      },
+      "plan": {
+        "source": "registry",
+        "confidence": "high"
+      }
+    }
+  },
+  "network": {
+    "online": null,
+    "metered": null,
+    "proxy": false,
+    "download_mbps": null,
+    "sources": {
+      "proxy": {
+        "source": "api",
+        "confidence": "high"
+      }
+    }
+  },
+  "engines": [
+    {
+      "id": "engine.ollama",
+      "label": "Ollama",
+      "installed": false,
+      "running": null,
+      "version": null,
+      "endpoint": "http://127.0.0.1:11434/api/version",
+      "path": null,
+      "managed_by": "none",
+      "sources": {
+        "endpoint": {
+          "source": "kb_table",
+          "confidence": "high"
+        },
+        "id": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "installed": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "managed_by": {
+          "source": "derived",
+          "confidence": "low"
+        }
+      }
+    },
+    {
+      "id": "engine.llama-cpp",
+      "label": "llama.cpp",
+      "installed": false,
+      "running": null,
+      "version": null,
+      "endpoint": "http://127.0.0.1:8080/health",
+      "path": null,
+      "managed_by": "none",
+      "sources": {
+        "endpoint": {
+          "source": "kb_table",
+          "confidence": "high"
+        },
+        "id": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "installed": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "managed_by": {
+          "source": "derived",
+          "confidence": "low"
+        }
+      }
+    },
+    {
+      "id": "engine.lm-studio",
+      "label": "LM Studio",
+      "installed": false,
+      "running": null,
+      "version": null,
+      "endpoint": "http://127.0.0.1:1234/v1/models",
+      "path": null,
+      "managed_by": "none",
+      "sources": {
+        "endpoint": {
+          "source": "kb_table",
+          "confidence": "high"
+        },
+        "id": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "installed": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "managed_by": {
+          "source": "derived",
+          "confidence": "low"
+        }
+      }
+    },
+    {
+      "id": "engine.vllm",
+      "label": "vLLM",
+      "installed": false,
+      "running": null,
+      "version": null,
+      "endpoint": null,
+      "path": null,
+      "managed_by": "none",
+      "sources": {
+        "id": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "installed": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "managed_by": {
+          "source": "derived",
+          "confidence": "low"
+        }
+      }
+    }
+  ],
+  "model_stores": [
+    {
+      "kind": "store.ollama",
+      "label": "Ollama",
+      "path": "~/.ollama/models",
+      "exists": false,
+      "readable": false,
+      "layout": "content_addressed",
+      "truncated": false,
+      "models": [],
+      "sources": {
+        "exists": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "kind": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "layout": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "path": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "readable": {
+          "source": "api",
+          "confidence": "high"
+        }
+      }
+    },
+    {
+      "kind": "store.hugging-face-cache",
+      "label": "Hugging Face cache",
+      "path": "~/.cache/huggingface/hub",
+      "exists": false,
+      "readable": false,
+      "layout": "hub_cache",
+      "truncated": false,
+      "models": [],
+      "sources": {
+        "exists": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "kind": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "layout": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "path": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "readable": {
+          "source": "api",
+          "confidence": "high"
+        }
+      }
+    },
+    {
+      "kind": "store.lm-studio",
+      "label": "LM Studio",
+      "path": "~/.lmstudio/models",
+      "exists": false,
+      "readable": false,
+      "layout": "publisher_tree",
+      "truncated": false,
+      "models": [],
+      "sources": {
+        "exists": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "kind": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "layout": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "path": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "readable": {
+          "source": "api",
+          "confidence": "high"
+        }
+      }
+    },
+    {
+      "kind": "store.llama-cpp-cache",
+      "label": "llama.cpp cache",
+      "path": "~/.cache/llama.cpp",
+      "exists": false,
+      "readable": false,
+      "layout": "flat_files",
+      "truncated": false,
+      "models": [],
+      "sources": {
+        "exists": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "kind": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "layout": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "path": {
+          "source": "derived",
+          "confidence": "high"
+        },
+        "readable": {
+          "source": "api",
+          "confidence": "high"
+        }
+      }
+    }
+  ],
+  "scan_spec_source": "fallback",
+  "unknown": [
+    {
+      "fact": "os.kernel",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.distro",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.distro_version",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.cloud_provider",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.secure_boot",
+      "reason": "permission_denied"
+    },
+    {
+      "fact": "os.user_in_render_group",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.container.runtime",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "cpu.isa.neon",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "cpu.isa.dotprod",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "cpu.isa.i8mm",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "cpu.isa.bf16",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "cpu.isa.fp16",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "cpu.isa.sve",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "cpu.isa.sve2",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "cpu.isa.sme",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "memory.unified",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "memory.gpu_wired_limit_bytes",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "memory.measured_bandwidth_gbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "memory.cgroup_limit_bytes",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "power.battery_percent",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "power.thermal_state",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "storage[0].bus",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "storage[0].seq_read_mbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "storage[0].rand_read_4k_iops",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "storage[0].rand_read_64k_mbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "storage[1].bus",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "storage[1].seq_read_mbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "storage[1].rand_read_4k_iops",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "storage[1].rand_read_64k_mbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "gpus[].driver.max_cuda",
+      "reason": "library_absent",
+      "detail": "the NVIDIA management library did not describe any device on this machine"
+    },
+    {
+      "fact": "network.download_mbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "gpus[0].vram_free_bytes",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].uuid",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].driver.max_cuda",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].compute.cuda_cc",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].compute.amd_gfx",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].compute.metal_family",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].driver.model",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].pcie.gen_current",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].pcie.gen_max",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].pcie.width_current",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].pcie.width_max",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].power_limit_watts",
+      "reason": "api_failed"
+    },
+    {
+      "fact": "gpus[0].removable",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].partitioned",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "engines[0].path",
+      "reason": "file_absent"
+    },
+    {
+      "fact": "engines[0].version",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "engines[0].running",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "engines[1].path",
+      "reason": "file_absent"
+    },
+    {
+      "fact": "engines[1].version",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "engines[1].running",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "engines[2].path",
+      "reason": "file_absent"
+    },
+    {
+      "fact": "engines[2].version",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "engines[2].running",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "engines[3].path",
+      "reason": "file_absent"
+    },
+    {
+      "fact": "engines[3].endpoint",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "engines[3].version",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "engines[3].running",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "measurements",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "os.libc",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.libc_version",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].backends.directml",
+      "reason": "not_implemented_on_platform",
+      "detail": "the machine-learning interface over the graphics interface is not asked"
+    },
+    {
+      "fact": "gpus[0].driver.vulkan_api",
+      "reason": "library_absent"
+    },
+    {
+      "fact": "gpus[0].driver.kernel_module",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].compute.core_count",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].compute.apple_generation",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].recommended_working_set_bytes",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].memory_heaps",
+      "reason": "library_absent",
+      "detail": "the Vulkan loader is not installed"
+    },
+    {
+      "fact": "gpus[0].links",
+      "reason": "not_implemented_on_platform",
+      "detail": "no reader of this device's links answered"
+    },
+    {
+      "fact": "network.online",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "network.metered",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "memory.pressure",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].compute_mode",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].mig_enabled",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].mig_pending",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].vulkan_uuid",
+      "reason": "library_absent"
+    },
+    {
+      "fact": "gpus[0].processes",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "os.runtimes.vulkan_loader.version",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.user_in_video_group",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.compute_device_access",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.code_integrity.smart_app_control",
+      "reason": "not_applicable",
+      "detail": "this Windows has no Smart App Control"
+    },
+    {
+      "fact": "os.runtimes.rocm",
+      "reason": "not_applicable"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "HYPERVISOR_PRESENT",
+      "detail": "a hypervisor is present; on Windows this is also true of a machine that runs a subsystem guest, a container runtime or virtualisation-based security"
+    },
+    {
+      "code": "DISPLAY_ADAPTER_IGNORED",
+      "detail": "1 adapter(s) are not graphics processors"
+    },
+    {
+      "code": "GPU_DRIVES_DISPLAY",
+      "device_id": "gpu:pci:0000:00:02.0"
+    }
+  ]
+}

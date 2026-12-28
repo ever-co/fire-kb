@@ -1,0 +1,12 @@
+# The one statement of this engine's routes that Fire reads (DECISIONS.md K-15, KR-16). Read from
+# the pinned release's README on 2026-11-19 (tag v1.9.4): beside its own `/embed` route the server
+# answers the common embedding shape under the path Fire serves it on, so nothing is rewritten and
+# there is no prefix.
+#
+# Reranking is a slot the article lists and a route the server has (`/rerank`), and it is NOT
+# stated here: its body is the server's own, and the mapping from Fire's rerank route to it is not
+# written (specs/K12-mainstream-engines, owed). Nothing routes to this engine yet: no model entry
+# names a build it loads, because a build it loads is a folder (`R-K12-7`).
+adapter:
+  kind: passthrough
+  routes: [embeddings]

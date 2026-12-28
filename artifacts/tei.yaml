@@ -1,0 +1,35 @@
+# The publisher's container images of Text Embeddings Inference 1.9.4, the release `engine.tei`
+# pins. Read from the registry on 2026-11-19; NOTHING WAS PULLED. Each pin is the manifest of one
+# platform, Linux on x86-64, under the tag named in its note, and `bytes` is the sum of that
+# manifest's layers and its configuration: what a pull downloads, compressed
+# (specs/K12-mainstream-engines D-K12-4).
+#   - `cpu-1.9.4`: the tag's list is sha256:2538ea1c...c78d;
+#   - `cuda-1.9.4`: the tag's list is sha256:c831a5ce...edba. One image for every NVIDIA generation
+#     the publisher supports: it is built on CUDA 12.9 and its start script picks the program for
+#     the card it finds (`Dockerfile-cuda-all`).
+# Apache-2.0; the NVIDIA image also carries NVIDIA's CUDA runtime libraries under their own
+# licence. Pulled without an account: neither is gated, and nothing limits what the result is used
+# for.
+- id: tei.1.9.4.linux-x64.cpu
+  kind: container-image
+  image: "ghcr.io/huggingface/text-embeddings-inference@sha256:8419f533857b503ebf6ec292a95d4f1cf9c0464ac8b8abeef39518cf110e5726"
+  bytes: 239313275
+  sha256: "8419f533857b503ebf6ec292a95d4f1cf9c0464ac8b8abeef39518cf110e5726"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: image-digest
+  gated: false
+  note: text-embeddings-inference:cpu-1.9.4, the Linux x86-64 manifest; digest and layer sizes from the registry, not pulled.
+
+- id: tei.1.9.4.linux-x64.cuda
+  kind: container-image
+  image: "ghcr.io/huggingface/text-embeddings-inference@sha256:cb4167c3649f8b541688a246b49240699910b9261c111906fca59bcdc793ff20"
+  bytes: 3109638196
+  sha256: "cb4167c3649f8b541688a246b49240699910b9261c111906fca59bcdc793ff20"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: image-digest
+  gated: false
+  note: text-embeddings-inference:cuda-1.9.4, the Linux x86-64 manifest, built on CUDA 12.9; digest and layer sizes from the registry, not pulled.

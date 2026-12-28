@@ -1,0 +1,795 @@
+schema: ever-fire/recipe@1
+id: engine.llama-cpp/verify
+subject: engine.llama-cpp
+verb: verify
+summary: Read back from the running server that it serves what the plan was computed for, under the plan's name for the model, and that the model answers a question with a known one-word answer.
+
+params:
+  context:
+    type: int
+    range: { min: 256, max: 2097152 }
+    from: plan
+    fact: plan.context
+    describe: The context the plan's memory was computed for, in tokens.
+  # As the serve recipe's (specs/K06-m4-workloads-serve D-K06-1). With two sequences the first step
+  # below is also what proves the cache is shared: the server reports how far one slot reaches, which
+  # is the whole context on one shared cache and half of it on two separate ones.
+  sequences:
+    type: int
+    range: { min: 1, max: 2 }
+    from: plan
+    fact: plan.sequences
+    describe: Sequences served at once on one shared cache.
+  model_name:
+    type: ref
+    ref: model_id
+    from: plan
+    describe: The name the engine was told to serve the model under.
+
+variants:
+  # Reads only: every step asks the service this run started and changes nothing.
+  - id: windows-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-context.cpp", read: 2026-11-14 }
+    steps:
+      # At least the plan's context, not exactly it: the engine rounds the context it is given up
+      # to a multiple of 256 tokens, so a plan for a number that is not one is served a little
+      # more. The arguments the process was started with are in the service's own record.
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      # Exactly the plan's number of sequences: the engine's own default is four.
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      # Exactly the plan's name for the model, so that no answer carries a path.
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      # A real question with a known one-word answer (K03, D-K03-3): the word in the answer or in
+      # the model's reasoning, which the pinned server returns as `reasoning_content`
+      # (`--reasoning-format`, default `auto`), in any letter case. At most 256 tokens, temperature 0:
+      # PROPOSALS, until recorded proofs time them.
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  # The same reads on every other build the one service definition starts: the server's properties
+  # do not depend on the system or the device it runs on.
+  - id: windows-arm64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: cpu.isa, has: i8mm }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: windows-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+    priority: 60
+    provenance:
+      status: verified
+      verified_on:
+        - { class: amd-rocm.l, os: "windows 11", date: 2026-12-15, evidence: "run:run_01M9XYQFSQET2EE56YNW2CKF51-3" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: windows-x64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+    priority: 70
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: windows-x64-cuda12
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.4" }
+    priority: 70
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: linux-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.s, os: "linux ubuntu 24.04", date: 2026-12-15, evidence: "run:run_01M9X4DHPTJYR4GXMCYT8M2C0K-5" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: linux-arm64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: linux-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+    priority: 60
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  # The same, on a machine where the install put the Vulkan loader in place first (K06, D-K06-5):
+  # a plan is made before anything is installed, when the probe still says `missing`. It reads
+  # the same program, so the steps are the variant's above.
+  - id: linux-x64-vulkan-loader
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+    priority: 60
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: linux-arm64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+    priority: 60
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  # The same, on a machine where the install put the Vulkan loader in place first (K06, D-K06-5):
+  # a plan is made before anything is installed, when the probe still says `missing`. It reads
+  # the same program, so the steps are the variant's above.
+  - id: linux-arm64-vulkan-loader
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+    priority: 60
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  # Linux, an NVIDIA card through CUDA: the same reads; the conditions are the install's (K03).
+  - id: linux-x64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+    priority: 70
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: linux-x64-cuda12
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "12.1" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.8" }
+    priority: 65
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: linux-arm64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+    priority: 70
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: macos-arm64-metal
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.version, ver_gte: "13.3" }
+        - { fact: summary.best_device_rule, eq: unified }
+        - { fact: "gpus[best].vendor", eq: apple }
+    priority: 60
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  - id: macos-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.version, ver_gte: "13.3" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+    rollback: auto
+
+  # A PLAN THAT NEEDS TOOL CALLS (specs/K15-driver-recipes-proofs D-K15-12, D-K15-13). The `coding`
+  # and `agent` workloads require tools, and nothing proved a tool call (K06, D-K06-3). This variant
+  # is the reads of every variant above, then a recorded exchange in two requests:
+  #
+  # 1. `proof/tool-call.json`: one user turn, one declared function, `tool_choice: required`. The
+  #    answer must hold a call of that function, and its arguments must name the city the turn asks
+  #    about. Two steps send the same request, because a step compares one thing.
+  # 2. `proof/tool-result.json`: the conversation as a client sends it back: the user turn, an
+  #    assistant turn holding the call, a `tool` turn with a result that holds a word no model could
+  #    guess. The answer must hold that word, in its text or in its reasoning.
+  #
+  # The second request carries a call written here, not the one the first answer made: a step never
+  # passes on what it captured. What is proved is that the build's template for the model takes a
+  # call and a result back, and that the model reads the result.
+  #
+  # SELECTED BY THE PLAN'S TWO SEQUENCES. A plan states no workload; the two workloads that require
+  # tools are the two that serve two sequences (policy/intents.yaml), and `kb validate` holds that
+  # (`C05_TOOLS_STAND_IN`) for as long as this condition stands in for a fact Fire does not state
+  # yet (R-K15-7). One variant for every system and device, as the slots' below: the server's
+  # routes do not depend on either. Above every platform variant, below the slots'.
+  #
+  # PROPOSALS, until a recorded run times them: 512 tokens at most for each answer, temperature 0.
+  - id: tools
+    when:
+      all:
+        - { fact: plan.slot, eq: text }
+        - { fact: plan.sequences, eq: 2 }
+    priority: 80
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-16 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-common.cpp", read: 2026-11-16 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/chat.cpp", read: 2026-11-16 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-15 }
+    steps:
+      - id: context-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "default_generation_settings.n_ctx", gte: "{context}" } }
+      - id: sequences-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "total_slots", eq: "{sequences}" } }
+      - id: name-applied
+        kind: http_check
+        service: llama-server
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: answers
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/capital.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["paris"] } }
+      - id: calls-the-tool
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/tool-call.json }
+        expect: { status: 200, json: { path: "choices[0].message.tool_calls[0].function.name", eq: find_station } }
+      - id: call-names-the-city
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/tool-call.json }
+        expect: { status: 200, json: { path: "choices[0].message.tool_calls[0].function.arguments", contains_any: ["paris"] } }
+      - id: reads-the-result
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/tool-result.json }
+        expect: { status: 200, json: { path: "choices[0].message.content", or_paths: ["choices[0].message.reasoning_content"], contains_any: ["kestrel"] } }
+    rollback: auto
+
+  # EVERY MODEL TYPE (K07, D-K07-9): the slot's own request through Fire's endpoint, under the plan's
+  # name for the model. Reads only.
+  - id: embeddings
+    when: { fact: plan.slot, eq: embeddings }
+    priority: 90
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.xl, os: "linux ubuntu 24.04", date: 2026-11-21, evidence: "run:run_01M7ZBR0Y2YJ5TBRTXVKFEJDM0-6" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-17 }
+    steps:
+      - id: name-applied
+        kind: http_check
+        service: llama-server-embeddings
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: embeds
+        kind: http_check
+        service: llama-server-embeddings
+        request: { method: POST, path: /v1/embeddings, body_ref: proof/embed.json }
+        expect: { status: 200, json: { path: "usage.prompt_tokens", gte: 1 } }
+    rollback: auto
+
+  - id: rerank
+    when: { fact: plan.slot, eq: rerank }
+    priority: 90
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.s, os: "linux ubuntu 24.04", date: 2026-12-16, evidence: "run:run_01M9Z6ZCENPHDN2ZNE42Y75BNR-3" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-12-16 }
+    steps:
+      - id: name-applied
+        kind: http_check
+        service: llama-server-rerank
+        request: { method: GET, path: /props }
+        expect: { status: 200, json: { path: "model_alias", eq: "{model_name}" } }
+      - id: scores
+        kind: http_check
+        service: llama-server-rerank
+        request: { method: POST, path: /v1/rerank, body_ref: proof/rerank.json }
+        expect: { status: 200, json: { path: "results[1].relevance_score", non_empty: true } }
+    rollback: auto
+
+  - id: tts
+    when: { fact: plan.slot, eq: tts }
+    priority: 90
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.s, os: "linux ubuntu 24.04", date: 2026-12-16, evidence: "run:run_01M9Y572FPD6MTZ487ECN84FBB-3" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-17 }
+    steps:
+      - id: speaks
+        kind: http_check
+        service: llama-server-speech
+        request: { method: POST, path: /v1/audio/speech, body_ref: proof/speech.json }
+        expect: { status: 200, body: { content_type: "audio/wav", min_bytes: 1000 } }
+    rollback: auto

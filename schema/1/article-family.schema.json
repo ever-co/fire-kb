@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/article-family.schema.json",
+  "title": "Model family article frontmatter (models/<family>/family.md)",
+  "description": "A model family and the engine builds that load it (design §4.5).",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/family_id" },
+    "type": { "const": "family" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "brief": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "applies_to": { "$ref": "predicate.schema.json" },
+    "slots": { "$ref": "common.schema.json#/$defs/slots" },
+    "status": { "$ref": "common.schema.json#/$defs/status" },
+    "superseded_by": { "anyOf": [{ "$ref": "common.schema.json#/$defs/family_id" }, { "type": "null" }] },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" },
+
+    "vendor": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "licence_class": { "$ref": "common.schema.json#/$defs/licence_class" },
+    "architecture": {
+      "type": "object",
+      "properties": {
+        "attention": { "enum": ["full", "hybrid", "linear", "sliding", "mixed"] },
+        "note": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["attention"],
+      "additionalProperties": false
+    },
+    "sizes": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/model_id" }, "minItems": 1, "uniqueItems": true },
+    "capabilities": { "$ref": "article-model.schema.json#/$defs/capabilities" },
+    "engine_support": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "engine": { "$ref": "common.schema.json#/$defs/engine_id" },
+          "since": { "$ref": "common.schema.json#/$defs/version" }
+        },
+        "required": ["engine", "since"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["id", "type", "title", "brief", "sources", "reviewed", "vendor", "licence_class", "sizes"],
+  "additionalProperties": false
+}

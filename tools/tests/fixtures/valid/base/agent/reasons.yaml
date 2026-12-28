@@ -1,0 +1,4 @@
+# Synthetic test fixture (not KB content).
+reasons:
+  - { id: reason.example-reboot, text: "The synthetic driver needs a restart." }
+reviewed: 2026-11-01

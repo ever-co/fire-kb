@@ -1,0 +1,22 @@
+{
+  "name": "apple-8gb",
+  "base": "apple-silicon-laptop",
+  "why": "The written Apple-silicon laptop at the smallest size ever sold with this kind of processor.",
+  "changes": [
+    {
+      "fact": "/memory/total_bytes",
+      "to": 8589934592,
+      "why": "The smallest configuration."
+    },
+    {
+      "fact": "/memory/gpu_wired_limit_bytes",
+      "to": 6442450944,
+      "why": "Three quarters of it."
+    },
+    {
+      "fact": "/gpus/0/shared_memory_bytes",
+      "to": 8589934592,
+      "why": "The graphics device shares all of it."
+    }
+  ]
+}

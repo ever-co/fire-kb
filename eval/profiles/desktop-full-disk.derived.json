@@ -1,0 +1,22 @@
+{
+  "name": "desktop-full-disk",
+  "base": "this-machine-full",
+  "why": "The recorded desktop with one gibibyte free where the models would go: no model file fits, so the plan has to say so instead of choosing one.",
+  "changes": [
+    {
+      "fact": "/storage/0/holds",
+      "to": [
+        "system",
+        "state_root",
+        "model_store",
+        "temp"
+      ],
+      "why": "The system volume holds Fire's folder and the models, as it does on a machine with one volume."
+    },
+    {
+      "fact": "/storage/0/free_bytes",
+      "to": 1073741824,
+      "why": "Almost full."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+# The weight files of the local setup brains. These are the brain's own models, not the models Fire
+# installs for the user's work: they are small, four-bit and chosen for following a constrained
+# procedure rather than for the quality of their prose.
+#
+# Both sizes and both digests are the values the model host publishes per file (`size` and the LFS
+# `sha256` of its model API), read on 2026-11-13. Neither file was downloaded to produce them.
+#
+# Each URL names a full commit id rather than a branch, so a later upload to the same repository
+# cannot change what a pin resolves to; the commit is the one the repository's API reported on the
+# date above. Both licences are permissive, so neither pin is gated or restricted and neither needs
+# an acceptance step before the download.
+- id: qwen3-5-4b.gguf.q4-k-m
+  kind: model-file
+  urls: ["https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf"]
+  bytes: 2740937888
+  sha256: "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: gguf
+  note: The default local brain. Size and digest from the model API; the repository is not gated.
+
+- id: minicpm5-2b.gguf.q4-k-m
+  kind: model-file
+  urls: ["https://huggingface.co/openbmb/MiniCPM5-2B-GGUF/resolve/8ad02b786ab81e33d465e1c80562640c55ab2877/MiniCPM5-2B-Q4_K_M.gguf"]
+  bytes: 1561318368
+  sha256: "ec2d5801640099e97d8d7e8003ad4d81f336e757811f03a26173dddf386602fd"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: gguf
+  note: The fallback local brain. Size and digest from the model API; the repository is not gated.

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/article-class.schema.json",
+  "title": "Hardware class family article frontmatter (classes/<family>.md)",
+  "description": "One article per class family; the rule set itself is classes/rules.yaml (design §4.4).",
+  "type": "object",
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/class_id" },
+    "type": { "const": "class" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "brief": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "applies_to": { "$ref": "predicate.schema.json" },
+    "slots": { "$ref": "common.schema.json#/$defs/slots" },
+    "status": { "$ref": "common.schema.json#/$defs/status" },
+    "superseded_by": { "anyOf": [{ "$ref": "common.schema.json#/$defs/class_id" }, { "type": "null" }] },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" },
+
+    "family": { "$ref": "common.schema.json#/$defs/slug" },
+    "stack": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/engine_id" }, "uniqueItems": true },
+    "slot_defaults": {
+      "type": "object",
+      "propertyNames": { "$ref": "common.schema.json#/$defs/slot" },
+      "additionalProperties": {
+        "anyOf": [
+          { "enum": ["on", "off"] },
+          { "type": "string", "pattern": "^tier(>=|<=|>|<|=)(xs|s|m|l|xl|xxl)$" }
+        ]
+      }
+    }
+  },
+  "required": ["id", "type", "title", "brief", "sources", "reviewed"],
+  "additionalProperties": false
+}

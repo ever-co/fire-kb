@@ -1,0 +1,2 @@
+# Synthetic test fixture: an adapter that serves videos and states no jobs. Overlay on valid/base; not KB content.
+codes: [C05_ADAPTER_JOBS]

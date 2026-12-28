@@ -1,0 +1,44 @@
+# vLLM's server on a GB10, as the publisher's image for 64-bit ARM (DECISIONS.md K-67). DERIVED, not run.
+#
+# `service.yaml` beside this folder with another image and two more arguments. Everything else is explained there,
+# and a change to one is made in both.
+#
+# WHY A SHARE IS NAMED. The processor, the system and the GPU share one pool here, and the engine's default takes
+# all of what it finds free. Its documentation names this machine as one where a lower share is set by hand. `0.5`
+# is where the publisher's own recipe for this machine caps it. No run of ours has shown it enough or too much:
+#   - starts at a share of 0.70, on a machine of 121.7 GiB, used up to 119.2 GiB before they served anything:
+#     34 GiB more than the share. That counts what the system and the file cache held. They ran release 0.29.0 with
+#     changes of their own;
+#   - at 0.5 the share is 61 GiB and the same excess ends at 95, which leaves 27 free. The reserve asked for in
+#     `guide.gb10-memory` is about 17;
+#   - the machine's maker runs a 35B mixture of experts at 0.4.
+#
+# WHY `--skip-mm-profiling`. A SHARE IS NOT A LIMIT. For a model that reads images the engine tries its largest
+# image at the start, and at a share of 0.45 one such start took this machine from 86 GiB available to none in 11
+# seconds (release 0.35.0rc1, a 27B model quantised as it loaded). The system ended it eight times. With this flag
+# the same start served, with about 60 GiB left. What it costs: the engine sets nothing aside for an image, so the
+# memory one needs comes from what the share leaves.
+#
+# A plan that needs more than the share does not start, and the engine says so (`fix.vllm-context-larger-than-cache`).
+service:
+  id: vllm-server-gb10
+  lifecycle: managed
+  exec:
+    container: { image: vllm.0.34.0.linux-arm64.cuda, port: 8000, gpus: all, shm_mib: 4096 }
+    args: ["{model_dir}", "--served-model-name", "{model_name}", "--host", "0.0.0.0", "--port", "{port}",
+           "--max-model-len", "{context}", "--max-num-seqs", "{sequences}", "--gpu-memory-utilization", "0.5",
+           "--skip-mm-profiling"]
+    env: { VLLM_API_KEY: "{upstream_key}", VLLM_NO_USAGE_STATS: "1", VLLM_DO_NOT_TRACK: "1", HF_HUB_OFFLINE: "1" }
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 1200 }
+  proof:
+    - http: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+      expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+      timeout_s: 300
+  stop: { signal: term, grace_s: 30 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  devices:
+    cuda13: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: loopback }
+  api: { adapter: passthrough, routes: [chat, completions, embeddings], auth: bearer }

@@ -1,0 +1,269 @@
+schema: ever-fire/recipe@1
+id: engine.colibri/install
+subject: engine.colibri
+verb: install
+summary: Download and unpack the pinned release of the engine for this platform into Fire's own folder, then prove that one of its programs loads on this system. Nothing outside that folder changes.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/colibri/{pin.version}"
+    from: plan
+    describe: Folder for this engine release.
+
+# No disk precondition: what each archive becomes is stated on its pin (`unpacked_bytes`), so the
+# room is counted with the plan's other downloads, as for the other engines (DECISIONS.md K-17).
+#
+# ONE ARCHIVE PER SYSTEM, TWO VARIANTS WHERE IT RUNS ON TWO DEVICES. The publisher ships one archive
+# for 64-bit Windows, one for x86-64 Linux and one for macOS on Apple silicon. The Windows and Linux
+# programs are built with their Vulkan backend and open the Vulkan loader only when they are told to
+# use a card, so the same files run on the processor and on a card. The variants differ in the
+# device the plan runs the model on and in the `backend` they state, by which Fire ranks a candidate
+# (K01, R-K01-4); their steps are the same. Each archive is flat: the programs sit at its top, so a
+# program's path is the engine's folder and its name.
+#
+# WHAT A VARIANT ASKS.
+# - x86-64: AVX2 and FMA. The published programs are built for the x86-64-v3 level and check the
+#   processor before anything else runs; without AVX2, FMA or BMI2 they print one line and end. The
+#   fact table names BMI2 (K-57) and no condition here asks for it yet; the verification below
+#   catches a processor that lacks only that.
+# - Linux: the C library at 2.43, the highest symbol version the programs ask for (of the maths
+#   library; read from the programs' own version tables).
+# - a card: the probe's own statement that the Vulkan loader enumerated it. `unknown` is not a yes
+#   (K-21); such a machine has no variant. THE DRIVER'S FLOOR (specs/K15-driver-recipes-proofs
+#   D-K15-10): the publisher asks for a Vulkan 1.2 driver with subgroup arithmetic in shaders
+#   (docs/vulkan.md), and the program falls back to the processor on any failure. No condition
+#   asks the driver's Vulkan version yet: no profile reports it (R-K15-5).
+# - macOS: version 26, the minimum the programs state, and the Homebrew package manager, whose
+#   OpenMP runtime every program of the archive loads from that manager's own folder. The manager
+#   being there is the nearest fact the probe has; whether its OpenMP package is installed is not a
+#   fact, and the verification is what answers it.
+# What no fact states: `libgomp.so.1` on Linux, the system's OpenMP runtime, which the archive does
+# not hold. The verification answers that too.
+#
+# WHAT VERIFICATION PROVES, AND WHAT IT DOES NOT. A program has no version option; the launcher that
+# has one is a Python script, and Fire starts programs, not scripts. So the step starts the first
+# program with no model. Its source at the pinned tag is exact about that path: it writes that it
+# "was started without a model" and ends with status 1. Reaching that line proves the system's
+# loader found every library the program needs and that the processor check passed. A processor
+# the build cannot run also ends with status 1, with another line, which is why the step looks for
+# the words and not only the status.
+# `COLI_NO_OMP_TUNE` is the publisher's switch that keeps the program from starting itself a second
+# time on Linux to tune its threads. Fire gives a program no input, so the pause the Windows program
+# makes when it owns its console ends at once. Nothing here proves the card: it is first used when a
+# model is served, and no `serve` is written (DECISIONS.md K-35).
+variants:
+  # 64-bit Windows, the processor as the device. The programs import the system's universal C
+  # runtime and nothing else, so no runtime is installed first.
+  - id: windows-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: cpu.isa, has_all: [avx2, fma] }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/JustVugg/colibri/releases/tags/v2.1.0", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/docs/windows.md", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/docs/quickstart.md", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/colibri.c", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/compat.h", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/cpu_check.h", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/releases/download/v2.1.0/colibri-v2.1.0-windows-x86_64.zip", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: colibri.2.1.0.win-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: colibri.2.1.0.win-x64, dest: "{engine_dir}" }
+    verify:
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/colibri.exe"
+        env: { COLI_NO_OMP_TUNE: "1" }
+        timeout_s: 60
+        expect:
+          exit: 1
+          capture: { asks_for_a_model: { matches: "started without a model", type: present } }
+          assert: { captured: asks_for_a_model, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows, a card of any of the three vendors through Vulkan. The same archive: the
+  # program opens `vulkan-1.dll`, which every current NVIDIA, AMD and Intel driver installs in the
+  # system folder, when it is told to use a card, and reads its shaders from `shaders` beside it.
+  - id: windows-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+        - { fact: cpu.isa, has_all: [avx2, fma] }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/JustVugg/colibri/releases/tags/v2.1.0", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/docs/windows.md", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/docs/quickstart.md", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/colibri.c", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/compat.h", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/cpu_check.h", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/releases/download/v2.1.0/colibri-v2.1.0-windows-x86_64.zip", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: colibri.2.1.0.win-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: colibri.2.1.0.win-x64, dest: "{engine_dir}" }
+    verify:
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/colibri.exe"
+        env: { COLI_NO_OMP_TUNE: "1" }
+        timeout_s: 60
+        expect:
+          exit: 1
+          capture: { asks_for_a_model: { matches: "started without a model", type: present } }
+          assert: { captured: asks_for_a_model, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # x86-64 Linux, the processor as the device. The programs need three libraries of the system and
+  # carry none: the C library, its maths library at 2.43, and the OpenMP runtime `libgomp.so.1`.
+  - id: linux-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.43" }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: cpu.isa, has_all: [avx2, fma] }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/JustVugg/colibri/releases/tags/v2.1.0", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/docs/quickstart.md", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/colibri.c", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/compat.h", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/cpu_check.h", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/releases/download/v2.1.0/colibri-v2.1.0-linux-x86_64.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: colibri.2.1.0.linux-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: colibri.2.1.0.linux-x64, dest: "{engine_dir}" }
+    verify:
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/colibri"
+        env: { COLI_NO_OMP_TUNE: "1" }
+        timeout_s: 60
+        expect:
+          exit: 1
+          capture: { asks_for_a_model: { matches: "started without a model", type: present } }
+          assert: { captured: asks_for_a_model, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # x86-64 Linux, a card of any of the three vendors through Vulkan. The same archive: the program
+  # opens the system's `libvulkan.so.1` when it is told to use a card, and where there is none it
+  # says so and runs on the processor. The probe's statement that the loader enumerated the card
+  # means the loader is there, so no variant installs it. An NVIDIA card gets this build too: the
+  # CUDA build for Linux is a source build.
+  - id: linux-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.43" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+        - { fact: cpu.isa, has_all: [avx2, fma] }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/JustVugg/colibri/releases/tags/v2.1.0", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/docs/quickstart.md", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/GPU_BACKENDS.md", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/colibri.c", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/compat.h", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/cpu_check.h", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/releases/download/v2.1.0/colibri-v2.1.0-linux-x86_64.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: colibri.2.1.0.linux-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: colibri.2.1.0.linux-x64, dest: "{engine_dir}" }
+    verify:
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/colibri"
+        env: { COLI_NO_OMP_TUNE: "1" }
+        timeout_s: 60
+        expect:
+          exit: 1
+          capture: { asks_for_a_model: { matches: "started without a model", type: present } }
+          assert: { captured: asks_for_a_model, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # macOS on Apple silicon. Three of the thirteen programs carry the Metal backend, which is used
+  # only when it is asked for, and the others run on the processor; so the variant states no
+  # `backend`, and Fire reads the article's list. Every program loads the OpenMP runtime from the
+  # Homebrew package manager's folder by its full path, and the archive does not hold it: on a Mac
+  # without that package the program does not load and the verification stops the install. Fire does
+  # not install the package: nothing reports whether it is there, and a package manager's current
+  # version cannot be pinned.
+  - id: macos-arm64
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.version, ver_gte: "26.0" }
+        - { fact: os.package_managers, has: brew }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: apple }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/JustVugg/colibri/releases/tags/v2.1.0", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/.github/workflows/release.yml", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/Makefile", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/docs/quickstart.md", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/colibri.c", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/blob/v2.1.0/c/compat.h", read: 2026-11-19 }
+        - { url: "https://github.com/JustVugg/colibri/releases/download/v2.1.0/colibri-v2.1.0-macos-arm64.tar.gz", read: 2026-11-19 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: colibri.2.1.0.macos-arm64 }
+      - { id: unpack-engine, kind: unpack, artifact: colibri.2.1.0.macos-arm64, dest: "{engine_dir}" }
+    verify:
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/colibri"
+        env: { COLI_NO_OMP_TUNE: "1" }
+        timeout_s: 60
+        expect:
+          exit: 1
+          capture: { asks_for_a_model: { matches: "started without a model", type: present } }
+          assert: { captured: asks_for_a_model, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto

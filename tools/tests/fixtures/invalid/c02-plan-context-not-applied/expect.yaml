@@ -1,0 +1,2 @@
+# Synthetic test fixture: a serve recipe whose service is not told the context the plan is for. Overlay on valid/base; not KB content.
+codes: [C02_PLAN_FACT_NOT_APPLIED]

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/eval-derivation.schema.json",
+  "title": "eval/profiles/<name>.derived.json",
+  "description": "A machine profile derived from another: the base, and every stated fact that differs, each with its reason. The profile and its note are written from this file by Fire's harness.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "base",
+    "why",
+    "changes"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "base": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+      "description": "The name of the profile it is derived from."
+    },
+    "why": {
+      "type": "string",
+      "minLength": 1
+    },
+    "changes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fact",
+          "to",
+          "why"
+        ],
+        "properties": {
+          "fact": {
+            "type": "string",
+            "pattern": "^/",
+            "description": "A JSON pointer to a fact the base already states."
+          },
+          "to": {
+            "description": "Its value in the derived profile. null says that the fact is not known for this machine."
+          },
+          "why": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

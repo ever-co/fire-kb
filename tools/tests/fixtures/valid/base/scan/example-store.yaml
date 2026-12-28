@@ -1,0 +1,12 @@
+# Synthetic test fixture (not KB content).
+id: scan.example-store
+tool: Example store
+kind: model-store
+paths:
+  - { os: linux, path: "~/.cache/example-store" }
+env_overrides: [EXAMPLE_STORE_DIR]
+layout: plain-files
+formats: [gguf]
+sources:
+  - { url: "https://example.org/store", read: 2026-11-01 }
+reviewed: 2026-11-01

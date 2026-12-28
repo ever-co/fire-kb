@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/best-device.schema.json",
+  "title": "Best-device rules (the `best_device` section of classes/rules.yaml)",
+  "description": "Which of the machine's devices a model should run on. This is knowledge, not a probed fact: preferring a card with its own memory over a slice of system RAM, or the one with the most of it, is a judgement that moves with hardware, so it is signed and versioned like every other rule. The probe reports the devices and says nothing about which is best; Fire evaluates this section before the rest of the class rules, because `usable_model_memory`, `families` and `tags` all read its answer as `summary.best_device_id` and through `gpus[best]`.",
+  "$comment": "Two forms here are not in predicate.schema.json, and both are about choosing rather than testing. (1) The fact root `gpus[candidate]` names the one card a rule is being evaluated against: a predicate tests a condition over the whole profile and has no way to say which of several cards it means, and `gpus[best]` cannot be used because it is the answer this section computes. (2) `rank_by` orders the cards a rule claimed: a predicate answers yes or no, so it cannot separate two cards that both answer yes. Nothing else is added — `when` is an ordinary predicate, and every boundary stays a number in this file.",
+  "type": "object",
+  "properties": {
+    "fallback": {
+      "description": "The device id when no rule below claims a card — the machine runs on its processor. `usable_model_memory` and `families` key on this value, so it is also the name those rules must use.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "prefer": {
+      "description": "Preference classes, strongest first. A card claimed by an earlier rule always beats a card claimed by a later one, whatever its memory, and a card no rule claims is not usable at all. The id of the rule that claimed the chosen card is published as `summary.best_device_rule`, so a later rule can key on what was decided here instead of restating it.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/slug" },
+          "when": {
+            "description": "When this rule claims a card. An ordinary predicate, evaluated once per card, with `gpus[candidate]` bound to the card under test; every other fact root reads the machine as usual.",
+            "$ref": "predicate.schema.json"
+          },
+          "rank_by": {
+            "description": "Which of the cards this rule claimed to take. The one with the largest (or smallest) value of the named fact wins; a card that does not report the fact ranks last, and cards that tie keep the order the probe listed them in.",
+            "type": "object",
+            "properties": {
+              "fact": { "$ref": "predicate.schema.json#/$defs/fact_path" },
+              "order": { "enum": ["largest", "smallest"] }
+            },
+            "required": ["fact", "order"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["id", "when", "rank_by"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["fallback", "prefer"],
+  "additionalProperties": false
+}

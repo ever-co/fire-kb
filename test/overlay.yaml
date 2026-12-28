@@ -1,0 +1,19 @@
+# The files of test/ that stand in place of the catalogue's (spec K16, D-K16-4), each with its reason.
+#
+# A file of test/ whose path the catalogue also has replaces that file in a test build. Every such file is
+# listed here, or `kb validate` fails (C16_TEST_REPLACES_UNLISTED); a listed path that replaces nothing fails
+# too (C16_TEST_REPLACES_NOTHING). An edited copy states `made_from`: the SHA-256 of the catalogue's file it
+# was made from, as text with line feeds. When the catalogue's file changes, validation fails until the change
+# is carried over and the new digest is stated (C16_TEST_COPY_STALE).
+replaces:
+  - path: engines/llama-cpp/recipes/verify.yaml
+    why: >-
+      A model of 135 million parameters is not entered for what it knows: the text proof checks the
+      mechanics of one short turn instead of a question with a known answer (D-K16-11). Written on its
+      own; its embeddings and speech variants are the catalogue's, word for word.
+  - path: policy/intents.yaml
+    why: >-
+      No speed floor in a test build: a runner is there to prove the path, and a missed floor would
+      end its setup in review (D-K16-12). An edited copy: everything else is the catalogue's.
+    made_from: "a574124e90f1ca7eeaad70d2bfd4c19c2533076c2c6f9f8dcbc1f4bbbd6893c3"
+reviewed: 2026-11-21

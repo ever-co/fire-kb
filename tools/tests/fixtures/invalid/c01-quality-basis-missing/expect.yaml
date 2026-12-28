@@ -1,0 +1,2 @@
+# Synthetic test fixture: a quality score without its basis. Overlay on valid/base; not KB content.
+codes: [C01_FRONTMATTER_SCHEMA]

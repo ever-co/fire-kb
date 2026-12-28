@@ -1,0 +1,35 @@
+{
+  "schema": "ever-fire/run@1",
+  "run_id": "run_01M9Y5925DM4TWGV9FCRP3WS4G-2",
+  "source": "ours",
+  "recipe": "engine.stable-diffusion-cpp/serve",
+  "variant": "image-linux",
+  "class": "cpu.s",
+  "os": "linux ubuntu 26.04",
+  "date": "2026-12-16",
+  "outcome": "ok",
+  "fire_version": "0.3.0-dev",
+  "kb_release": 263,
+  "steps": [
+    {
+      "id": "register",
+      "result": "ok",
+      "duration_ms": 114
+    },
+    {
+      "id": "start",
+      "result": "ok",
+      "duration_ms": 110047
+    },
+    {
+      "id": "draws",
+      "result": "ok",
+      "duration_ms": 47412
+    },
+    {
+      "id": "edits",
+      "result": "ok",
+      "duration_ms": 62189
+    }
+  ]
+}

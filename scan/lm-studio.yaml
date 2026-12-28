@@ -1,0 +1,19 @@
+# LM Studio's command-line program, `lms`, in the `bin` folder of its home, and its local server. Read only.
+# The publisher's own service example runs `~/.lmstudio/bin/lms` and asks the server for its models at
+# `localhost:1234/v1/models`; its compatibility docs assume port 1234. The home is `~/.cache/lm-studio`
+# where that folder exists (findLMStudioHome). Windows is left out: no source names the program's file there.
+id: scan.lm-studio
+tool: LM Studio
+kind: engine-install
+paths:
+  - { os: linux, path: "~/.lmstudio/bin/lms" }
+  - { os: linux, path: "~/.cache/lm-studio/bin/lms" }
+  - { os: macos, path: "~/.lmstudio/bin/lms" }
+  - { os: macos, path: "~/.cache/lm-studio/bin/lms" }
+layout: plain-files
+liveness: { port: 1234, method: GET, path: /v1/models }
+sources:
+  - { url: "https://github.com/lmstudio-ai/docs/blob/8c7159be3ffe364af10aa8ae6f5a7570e9402089/1_developer/0_core/headless_llmster.mdx", read: 2026-11-26 }
+  - { url: "https://lmstudio.ai/docs/developer/openai-compat", read: 2026-11-26 }
+  - { url: "https://github.com/lmstudio-ai/lmstudio-js/blob/8142147223add8fa082d810c58de5b7cb17382f6/packages/lms-common-server/src/findLMStudioHome.ts", read: 2026-11-26 }
+reviewed: 2026-11-26

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/adapter.schema.json",
+  "title": "Adapter mapping (engines/<engine>/adapter.yaml)",
+  "description": "Which of Fire's four protocol shapes an engine uses and the field mapping (architecture §10.3).",
+  "type": "object",
+  "properties": {
+    "adapter": {
+      "type": "object",
+      "properties": {
+        "kind": { "$ref": "#/$defs/adapter_kind" },
+        "routes": { "type": "array", "items": { "$ref": "#/$defs/route" }, "minItems": 1, "uniqueItems": true },
+        "path_prefix": { "type": "string", "pattern": "^/[A-Za-z0-9._~/-]*$" },
+        "request_pre": { "type": "array", "items": { "enum": ["audio_to_wav_16k", "image_to_png", "strip_unknown_fields"] }, "uniqueItems": true },
+        "response_fill": { "type": "array", "items": { "enum": ["srt", "vtt", "text", "verbose_json", "b64_json", "usage"] }, "uniqueItems": true },
+        "request_map": { "$ref": "#/$defs/field_map" },
+        "response_map": { "$ref": "#/$defs/field_map" },
+        "workflow": { "$ref": "common.schema.json#/$defs/kb_file_ref" },
+        "max_sessions": { "type": "integer", "minimum": 1, "maximum": 64 },
+        "one_model_per_process": { "type": "boolean" },
+        "why": {
+          "description": "What the engine lacks that makes this adapter more than a `passthrough` with no helper: required of one that is not (K07, D-K07-10; Fire's R-F-M6-1).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "accepted_fields": {
+          "description": "Per route, the top-level request members the engine accepts, for `strip_unknown_fields` (Fire's R-F-M6-2).",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/route" },
+          "additionalProperties": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[A-Za-z0-9_]+$", "maxLength": 64 },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "media_parts": {
+          "description": "Per route and media helper, the form part the helper converts (Fire's R-F-M6-3). Absent: the public shape's own part.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/route" },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": { "enum": ["audio_to_wav_16k", "image_to_png"] },
+            "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9_.\\[\\]-]+$", "maxLength": 64 },
+            "minProperties": 1
+          }
+        },
+        "jobs": {
+          "description": "How the engine's own jobs are submitted, followed and fetched (Fire's R-F-M6-4, D-F11-47): three paths of the engine, an optional fourth to cancel, where the job id is in the submit's answer, and the two conditions on the status answer. `{id}` is the one placeholder a path may hold.",
+          "type": "object",
+          "properties": {
+            "submit": { "$ref": "#/$defs/job_path" },
+            "status": { "$ref": "#/$defs/job_path" },
+            "result": { "$ref": "#/$defs/job_path" },
+            "cancel": { "$ref": "#/$defs/job_path" },
+            "id_at": { "$ref": "#/$defs/dotted_path" },
+            "done_when": { "$ref": "#/$defs/job_condition" },
+            "failed_when": { "$ref": "#/$defs/job_condition" }
+          },
+          "required": ["submit", "status", "result", "id_at", "done_when", "failed_when"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["kind", "routes"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["adapter"],
+  "additionalProperties": false,
+  "$defs": {
+    "adapter_kind": { "enum": ["passthrough", "rewrite", "submit_poll_fetch", "ws_proxy"] },
+    "route": {
+      "enum": ["chat", "completions", "responses", "messages", "embeddings", "rerank", "audio_transcriptions", "audio_translations", "audio_speech", "images_generations", "images_edits", "videos", "realtime", "models"]
+    },
+    "job_path": { "type": "string", "pattern": "^/[A-Za-z0-9._~/{}-]*$", "maxLength": 256 },
+    "dotted_path": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]+(\\[[0-9]+\\])?(\\.[A-Za-z0-9_]+(\\[[0-9]+\\])?)*$",
+      "maxLength": 128
+    },
+    "job_condition": {
+      "type": "object",
+      "properties": {
+        "path": { "$ref": "#/$defs/dotted_path" },
+        "eq": { "type": ["string", "number", "boolean"] }
+      },
+      "required": ["path", "eq"],
+      "additionalProperties": false
+    },
+    "field_map": {
+      "type": "object",
+      "propertyNames": { "type": "string", "pattern": "^[A-Za-z0-9_.\\[\\]]+$", "maxLength": 96 },
+      "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9_.\\[\\]]+$", "maxLength": 96 }
+    }
+  }
+}

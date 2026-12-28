@@ -1,0 +1,132 @@
+schema: ever-fire/recipe@1
+id: engine.vllm/install
+subject: engine.vllm
+verb: install
+summary: Pull the publisher's pinned container image of the engine for this card into the container runtime this machine already has, then prove the image runs and reaches the card.
+
+# A CONTAINER, AND ONLY WHERE A RUNTIME ALREADY IS (specs/K12-mainstream-engines
+# D-K12-3). The engine is a Python program with no release archive. Its publisher's other way to
+# install it is a Python environment, which is not written (K12 §4). Fire installs no container
+# runtime: each variant asks that one is installed, and that Fire itself is not inside a container.
+#
+# THREE VARIANTS, ONE PER IMAGE.
+#   - NVIDIA: a card of compute capability 7.5 or higher, which the publisher requires, and a
+#     driver that supports CUDA 13.0 (release 580 or newer), because the image is built with it. The
+#     image's compatibility mode for an older driver is for professional and data-centre cards only
+#     and is not used.
+#   - NVIDIA on 64-bit ARM: the GB10 alone (compute capability 12.1), the one such machine described
+#     here. Its maker's own playbook and the publisher's recipes run the publisher's image on it, in
+#     other releases. Other ARM machines with an NVIDIA card are servers, and nothing here plans for
+#     them.
+#   - AMD: a card whose target the publisher's ROCm build names. The image carries ROCm 10 itself,
+#     so only the kernel's driver is the machine's; the container is given the two device nodes.
+#
+# WHAT A VARIANT CANNOT ASK. Whether the runtime can give a container the cards: on NVIDIA that is
+# a toolkit installed beside the runtime, and the profile does not report it (`R-K12-9`). A machine
+# without it fails the verification step below, after the image is pulled. That is some 10 GB
+# fetched for nothing, which is why the request matters.
+#
+# WHAT IS CHANGED, AND WHERE. The image is stored by the container runtime, outside Fire's folder:
+# class S2, shown in the review with its size. Undo removes the image.
+#
+# WHAT VERIFICATION PROVES. The image's start command is the engine's own `serve`; asked for its
+# help it loads the program and ends. The container is given the cards as a serve would be, so a
+# runtime that cannot give them fails here. Nothing is proved about a model.
+variants:
+  - id: linux-x64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.0" }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://registry-1.docker.io/v2/vllm/vllm-openai/manifests/v0.34.0", read: 2026-11-19 }
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docs/getting_started/installation/gpu.cuda.inc.md", read: 2026-11-19 }
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docker/Dockerfile", read: 2026-11-19 }
+    steps:
+      - { id: get-image, kind: fetch, artifact: vllm.0.34.0.linux-x64.cuda }
+    verify:
+      - id: image-runs
+        kind: container
+        image: vllm.0.34.0.linux-x64.cuda
+        run: { args: ["--help"], gpus: all, remove: true }
+        expect: { exit: 0 }
+    on_failure:
+      image-runs:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-cuda-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", eq: "12.1" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.0" }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://registry-1.docker.io/v2/vllm/vllm-openai/manifests/v0.34.0", read: 2026-12-13 }
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docs/getting_started/installation/gpu.cuda.inc.md", read: 2026-12-13 }
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docker/Dockerfile", read: 2026-12-13 }
+        - { url: "https://github.com/NVIDIA/dgx-spark-playbooks/blob/8874c78db44843d7a94fd237f0e9e630294b845b/nvidia/vllm/README.md", read: 2026-12-13 }
+        - { url: "https://github.com/vllm-project/recipes/blob/1bea2252c77e7e8effaad2f3d7242f8495391586/models/Qwen/Qwen3.6-35B-A3B.yaml", read: 2026-12-13 }
+    steps:
+      - { id: get-image, kind: fetch, artifact: vllm.0.34.0.linux-arm64.cuda }
+    verify:
+      - id: image-runs
+        kind: container
+        image: vllm.0.34.0.linux-arm64.cuda
+        run: { args: ["--help"], gpus: all, remove: true }
+        expect: { exit: 0 }
+    on_failure:
+      image-runs:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-rocm-container
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.container.inside, eq: false }
+        - { fact: os.container.installed, has_any: [docker, podman] }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: amd }
+        - { fact: "gpus[best].compute.amd_gfx", in: [gfx90a, gfx942, gfx950, gfx1100, gfx1101, gfx1150, gfx1151, gfx1200, gfx1201] }
+    priority: 50
+    backend: rocm
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://registry-1.docker.io/v2/vllm/vllm-openai-rocm/manifests/v0.34.0", read: 2026-11-19 }
+        - { url: "https://github.com/vllm-project/vllm/blob/v0.34.0/docs/getting_started/installation/gpu.rocm.inc.md", read: 2026-11-19 }
+    steps:
+      - { id: get-image, kind: fetch, artifact: vllm.0.34.0.linux-x64.rocm }
+    verify:
+      - id: image-runs
+        kind: container
+        image: vllm.0.34.0.linux-x64.rocm
+        run: { args: ["--help"], gpus: none, remove: true, devices: [dri, kfd] }
+        expect: { exit: 0 }
+    on_failure:
+      image-runs:
+        - { alt: stop, do: abort }
+    rollback: auto

@@ -1,0 +1,35 @@
+# Synthetic test fixture (not KB content): invented pins on the reserved example.org domain.
+- id: example.engine.linux-x64
+  kind: engine-archive
+  urls: ["https://example.org/releases/download/b100/example-linux-x64.tar.gz"]
+  bytes: 1048576
+  sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+
+- id: example.engine.linux-arm64
+  kind: engine-archive
+  urls: ["https://example.org/releases/download/b100/example-linux-arm64.tar.gz"]
+  bytes: 1048576
+  sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: tar.gz
+
+- id: example-model-1b.gguf.q4-k-m
+  kind: model-file
+  urls: ["https://example.org/models/example-model-1b/resolve/0123456789abcdef0123456789abcdef01234567/model-q4_k_m.gguf"]
+  bytes: 734003200
+  sha256: "3333333333333333333333333333333333333333333333333333333333333333"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: gguf

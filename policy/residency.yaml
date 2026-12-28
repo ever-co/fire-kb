@@ -1,0 +1,37 @@
+# Which slots stay loaded and which load on demand (K07, D-K07-24; Fire's R-F-M6-18, D-F09-95).
+#
+# The first rule whose `when` holds wins. Each rule names all eight slots, either resident or on
+# demand, and the last holds on every machine, so no plan is left without a residency (check 5:
+# C05_RESIDENCY_SLOTS, C05_RESIDENCY_LAST_RULE). `idle_unload_s` is how long an on-demand model stays
+# loaded after its last request.
+#
+# By memory, not by hardware class: a class spans machines of 8 and of 128 GiB, and what can stay
+# loaded is a question of room, so the rules read the usable model memory the planner sizes by.
+#
+# Why these: text and embeddings are asked for together (a question and the passages it is answered
+# from), so a machine with room keeps both; reranking and speech to text join them on a large
+# machine. The other slots are asked for in bursts and are worth their cold load. A smaller machine
+# keeps only text.
+#
+# PROPOSAL, every figure: no cold load of these slots has been timed. Replaced by Fire's recorded
+# `load` rows and by what people's machines report.
+rules:
+  - id: large
+    when: { fact: summary.usable_model_memory_gib, gte: 48 }
+    resident: [text, embeddings, rerank, stt]
+    on_demand: [tts, image, video, realtime]
+    idle_unload_s: 900
+  - id: medium
+    when: { fact: summary.usable_model_memory_gib, gte: 16 }
+    resident: [text, embeddings]
+    on_demand: [rerank, stt, tts, image, video, realtime]
+    idle_unload_s: 600
+  - id: small
+    when: { fact: memory.total_bytes, exists: true }
+    resident: [text]
+    on_demand: [embeddings, rerank, stt, tts, image, video, realtime]
+    idle_unload_s: 300
+sources:
+  # The planner's usable memory, which the thresholds read.
+  - { url: "https://github.com/ever-co/fire-kb/blob/develop/specs/K07-m6-model-types/spec.md", read: 2026-11-17 }
+reviewed: 2026-11-17

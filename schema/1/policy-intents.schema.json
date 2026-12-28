@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/policy-intents.schema.json",
+  "title": "Intents policy (policy/intents.yaml)",
+  "description": "What each of the five intents means: preference scalar, weights, floors (design §4.11).",
+  "type": "object",
+  "properties": {
+    "intents": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/intent" },
+          "preference": { "type": "number", "minimum": 0, "maximum": 1 },
+          "weights": {
+            "type": "object",
+            "properties": {
+              "quality": { "type": "number", "minimum": 0, "maximum": 1 },
+              "speed": { "type": "number", "minimum": 0, "maximum": 1 },
+              "fidelity": { "type": "number", "minimum": 0, "maximum": 1 }
+            },
+            "additionalProperties": false
+          },
+          "speed_floor_tps": { "type": ["number", "null"], "minimum": 0 },
+          "min_context": { "type": ["integer", "null"], "minimum": 0 },
+          "quant_floors": {
+            "type": "object",
+            "propertyNames": { "enum": ["tiny", "small", "medium", "large", "moe", "xl-moe"] },
+            "additionalProperties": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$" }
+          },
+          "quality_by_task": {
+            "description": "The intent ranks by quality for the workload's task: candidates with a score first, by the score; one without after them (K05, D-K05-4; Fire F06 D-F06-46). Absent: false.",
+            "type": "boolean"
+          },
+          "speed_cap_tps": {
+            "description": "The predicted generation speed at which the speed term is full: a faster candidate counts as this fast (K05, D-K05-4; Fire F06 D-F06-45a). Absent: no cap.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "offload_margin": {
+            "description": "The quality points (on the task's scale, after the basis factor and the retention) a plan that keeps part of the model in system memory beside a card must lead the best plan that runs whole on the device by, to stand before it (K05, D-K05-5).",
+            "type": "number",
+            "minimum": 0
+          },
+          "offload_never_first": {
+            "description": "A plan that keeps part of the model in system memory beside a card never stands before the best plan that runs whole on the device (K05, D-K05-5). Absent: false.",
+            "type": "boolean"
+          },
+          "slots": {
+            "description": "The floor, the cap and the task of each slot but `text` (whose floor and cap are the intent's own), each figure in the slot's own unit and direction: tokens per second for `embeddings` and `rerank`, where more is better; seconds of work per second of audio for `stt` and `tts`, seconds per image and per clip for `image` and `video`, where less is better, so the floor is the largest figure accepted and the cap the figure at which the speed term is full (K07, D-K07-25; Fire's R-F-M6-14).",
+            "type": "object",
+            "propertyNames": { "enum": ["embeddings", "rerank", "stt", "tts", "image", "video", "realtime"] },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "speed_floor": { "type": "number", "exclusiveMinimum": 0 },
+                "speed_cap": { "type": "number", "exclusiveMinimum": 0 },
+                "task": { "$ref": "common.schema.json#/$defs/slug" }
+              },
+              "minProperties": 1,
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["id", "preference"],
+        "additionalProperties": false
+      }
+    },
+    "quant_ladder": {
+      "description": "The quantisation labels in order, best first. `quant_floors` are read against it: a build is at or above a floor when its label stands at or before the floor's label. Every label a floor names and every `quant` a model entry's artifact names stands here (check 5); a file that names floors carries a ladder.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "maxLength": 32 },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "workloads": {
+      "description": "What a model is for (K05, D-K05-1). Each names the task its quality is judged on and the floor every plan for it keeps, whatever the intent; the larger of the intent's and the workload's `min_context` applies. Ids are unique and exactly one is `default` (check 5).",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/slug" },
+          "task": { "$ref": "common.schema.json#/$defs/slug" },
+          "default": { "type": "boolean" },
+          "min_context": { "type": "integer", "minimum": 0 },
+          "sequences": { "type": "integer", "minimum": 1, "maximum": 64 },
+          "requires_tools": { "type": "boolean" },
+          "title": {
+            "description": "What a person reads to choose it, in a few plain words. Every workload states one: the validator requires it (K05, D-K05-9; Fire F13, D-F13-38).",
+            "type": "string", "minLength": 1, "maxLength": 40
+          },
+          "summary": {
+            "description": "One plain sentence for a person on what it is for, with no figure. Every workload states one: the validator requires it (K05, D-K05-9).",
+            "type": "string", "minLength": 1, "maxLength": 200
+          },
+          "slot": {
+            "description": "The slot the workload is for. Absent: `text` (K07, D-K07-27; Fire's R-F-M6-20).",
+            "$ref": "common.schema.json#/$defs/slot"
+          }
+        },
+        "required": ["id"],
+        "additionalProperties": false
+      }
+    },
+    "quality": {
+      "description": "How a quality score is compared and adjusted (K05, D-K05-2): the one metric per task, the factor a score is taken at by its basis, and the build-row metrics that are a retention.",
+      "type": "object",
+      "properties": {
+        "metrics": {
+          "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/slug" },
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 48 }
+        },
+        "basis_factors": {
+          "type": "object",
+          "propertyNames": { "enum": ["publisher", "third_party", "measured"] },
+          "additionalProperties": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+        },
+        "metric_kinds": {
+          "description": "For each metric of `metrics`, how its rows are scored (K07, D-K07-26; Fire's R-F-M6-15): `higher`, the published figure is the score; `complement_of_100`, the published figure is an error rate in per cent kept in the row's `value`, and the row's `score` is 100 less it. So every score is higher-is-better.",
+          "type": "object",
+          "propertyNames": { "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 48 },
+          "additionalProperties": { "enum": ["higher", "complement_of_100"] }
+        },
+        "retention_metrics": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9_]+$", "maxLength": 48 },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" }
+  },
+  "required": ["intents", "sources", "reviewed"],
+  "additionalProperties": false
+}

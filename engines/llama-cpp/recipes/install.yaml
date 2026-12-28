@@ -1,0 +1,1468 @@
+schema: ever-fire/recipe@1
+id: engine.llama-cpp/install
+subject: engine.llama-cpp
+verb: install
+summary: Download and unpack the pinned build of the engine for this platform and device into Fire's own folder, then prove it starts and finds its device. Nothing outside that folder changes.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/llama-cpp/{pin.build}"
+    from: plan
+    describe: Folder for this engine build.
+
+# No disk precondition here. What the archive becomes is stated on its pin (`unpacked_bytes`) where it
+# is known, so the room it needs is counted with the rest of the plan's downloads and not a second
+# time.
+#
+# ONE VARIANT PER PLATFORM AND DEVICE (specs/K01-m4-families/spec.md §3). Which archive serves which
+# family, and why the HIP and SYCL archives are not among them, is the spec's §2 and DECISIONS.md
+# K-21; the CUDA builds on Windows, from two archives each, are K-24. Every variant asks for:
+#
+# - the operating system and the processor architecture, which choose the archive;
+# - where the model runs: `summary.best_device_id eq cpu` for a processor build, which keeps it off a
+#   machine whose plan puts layers on a card (a processor build there would run something other than
+#   the plan); a card for a GPU build;
+# - for a Vulkan build, the probe's own statement that the Vulkan loader enumerated the card
+#   (`gpus[best].backends.vulkan eq ok`). `unknown` is not a yes, as Fire's own choice of a backend
+#   does not take it for one; until the probe reports the status, such a machine has no variant.
+#   THE DRIVER'S FLOOR (specs/K15-driver-recipes-proofs D-K15-10): the backend asks the loader for
+#   Vulkan 1.2 and ends its start with a line in the log where the instance is older, and it drops
+#   without a word a device that has no 16-bit storage buffers (ggml/src/ggml-vulkan/ggml-vulkan.cpp:
+#   the instance version against `VK_API_VERSION_1_2`, `storageBuffer16BitAccess`). A variant that
+#   asks for the card's Vulkan status asks for its Vulkan version too: `gpus[best].driver.vulkan_api`
+#   at 1.2 or newer, which the probe states wherever it states the status `ok` (Fire's D-F02-78,
+#   R-K15-5). A loader twin cannot ask it: the probe states no version until the loader
+#   is in place. There, and for the 16-bit storage buffers everywhere, the device listing below
+#   holds the floor;
+# - for a CUDA build, the same statement of CUDA, a card the build has code for, and a driver new
+#   enough for the build's toolkit (K-24).
+#
+# Every variant states the `backend` its build runs a model on. Fire ranks the engine's candidates on
+# that backend on a machine that selects the variant (K01, R-K01-4), so the estimate is the estimate of
+# what is installed; the article's `platforms` list is read only where no variant is selected.
+#
+# Every variant's last verification step lists the engine's devices. That loads the backend
+# libraries, so a build this machine cannot run stops there, before any model is fetched; a GPU build
+# must also list a device of its own backend (`Vulkan0:`, `MTL0:`), because a backend library that
+# fails to load is skipped without an error and the engine would run on the processor.
+#
+# The system each build asks for is a condition where the probe states it (K02): the C library at 2.34
+# or newer on Linux x86-64 and 2.38 on 64-bit ARM (`os.libc_version`, the highest symbol version the
+# archives' libraries ask for), macOS 13.3 or newer (`os.version`, the minimum the binaries state).
+#
+# THE SYSTEM'S RUNTIMES (specs/K06-m4-workloads-serve D-K06-4, D-K06-5). Every Windows archive imports
+# the Visual C++ runtime from the system folder, and every Linux Vulkan build the system's
+# `libvulkan.so.1`; no archive carries either. Where the probe says one is `missing`
+# (`os.runtimes.*.status`), a twin of the variant puts it in place first, as an administrator, and
+# states why (`why_elevated`): on Windows Microsoft's redistributable (`<id>-vcrt`, one priority
+# above its plain variant, so that it is selected where both match), on Linux the distribution's
+# loader package (`<id>-loader-<release>`, which the loader's absence keeps apart from the plain
+# variant). Where the runtime is present, or the probe does not say, nothing changes. Each twin is
+# S3: without a grant above S2 Fire selects the plain variant and its review offers the grant.
+#
+# Linux and macOS: Fire unpacks the links every Linux and macOS archive of the release holds (10 to
+# 18, from a library's name to its versioned file; R-K01-0), and the service definition names the
+# server's path on each system (R-K01-1), so a plan there is whole. Nothing of it has run on macOS
+# yet; on Linux only the processor build has.
+variants:
+  # 64-bit Windows, the processor as the device the model runs on.
+  #
+  # ONE ARCHIVE FOR EVERY x86-64 PROCESSOR. The publisher's release has exactly one processor
+  # archive for 64-bit Windows, and it is not built for one instruction set. Its release workflow
+  # builds it with the native tuning off and every processor variant on, and the build files then
+  # make one processor library per level: plain x86-64, SSE4.2, AVX, AVX with F16C, AVX with F16C
+  # and FMA, AVX2, and the AVX-512 levels. When the engine starts it asks each library whether this
+  # processor has what it was built for and loads the best that says yes. The archive holds all of
+  # them (fourteen `ggml-cpu-*.dll`), so a processor with AVX and F16C and neither AVX2 nor FMA
+  # gets the library built for exactly that, and no condition on `cpu.isa` is needed or written.
+  # That is read from the publisher's sources and from the archive's own listing. The recorded run
+  # is on a processor with AVX2 and FMA; none is on one without them yet.
+  #
+  # The archive is the file the local brain's sidecar already pins. A pin is a file, so the engine
+  # names that pin instead of a second one for the same bytes; the two installs are separate
+  # folders.
+  - id: windows-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.m, os: "windows server 2025", date: 2026-12-14, evidence: "run:run_01M9V35Q6G08A6HJGZ49DVS4E7-1" }
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/cmake/x64-windows-llvm.cmake", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/CMakeLists.txt", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cpu/CMakeLists.txt", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cpu/arch/x86/cpu-feats.cpp", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-backend-reg.cpp", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-14 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-server-sidecar.b12287.win-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: llama-server-sidecar.b12287.win-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      # Listing its devices makes the engine load its libraries, the processor one among them: a
+      # build this processor cannot run ends here, with the system's own exit code, and not later
+      # with a model half loaded.
+      - { id: loads, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4): Microsoft's
+  # redistributable for x64 first, as an administrator, then the archive as above. One
+  # priority above, so that it is the one selected where both match; nothing changes where the
+  # runtime is present or not reported. Not undone: other programs come to rely on it.
+  - id: windows-x64-cpu-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 51
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/cmake/x64-windows-llvm.cmake", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/CMakeLists.txt", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cpu/CMakeLists.txt", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cpu/arch/x86/cpu-feats.cpp", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-backend-reg.cpp", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-14 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/windows/win32/msi/error-codes", read: 2026-11-16 }
+        - { url: "https://github.com/microsoft/winget-pkgs/blob/f4ca2b2c028ab30018a6f7a53e62286005487c57/manifests/m/Microsoft/VCRedist/2015%2B/x64/14.52.37029.0/Microsoft.VCRedist.2015%2B.x64.installer.yaml", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-x64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-x64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: llama-server-sidecar.b12287.win-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: llama-server-sidecar.b12287.win-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      # Listing its devices makes the engine load its libraries, the processor one among them: a
+      # build this processor cannot run ends here, with the system's own exit code, and not later
+      # with a model half loaded.
+      - { id: loads, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows on ARM, the processor as the device. The release's one processor archive for the
+  # platform, the sidecar's pin, with `llama-server.exe` at its root as on x86-64, so the one service
+  # definition serves it. Unlike x86-64 it holds ONE processor library, compiled for ARMv8.7-A
+  # (`cmake/arm64-windows-llvm.cmake`), and the engine uses the 8-bit matrix instructions whenever
+  # it was compiled with them, without asking the processor. So a processor without them (the
+  # ARMv8.2 chips of earlier Windows laptops) would stop on its first matrix product, after the model
+  # was fetched. The condition on `i8mm` keeps the build off such a processor; where the probe
+  # cannot tell, the variant is not offered.
+  - id: windows-arm64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: cpu.isa, has: i8mm }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release-publish.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/cmake/arm64-windows-llvm.cmake", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cpu/ggml-cpu.c", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cpu/arch/arm/quants.c", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-server-sidecar.b12287.win-arm64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: llama-server-sidecar.b12287.win-arm64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      - { id: loads, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4): Microsoft's
+  # redistributable for 64-bit ARM first, as an administrator, then the archive as above. One
+  # priority above, so that it is the one selected where both match; nothing changes where the
+  # runtime is present or not reported. Not undone: other programs come to rely on it.
+  - id: windows-arm64-cpu-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: cpu.isa, has: i8mm }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 51
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release-publish.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/cmake/arm64-windows-llvm.cmake", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cpu/ggml-cpu.c", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cpu/arch/arm/quants.c", read: 2026-11-15 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/windows/win32/msi/error-codes", read: 2026-11-16 }
+        - { url: "https://github.com/microsoft/winget-pkgs/blob/c559e5b557028ea8ab730b778d3b360cc856691c/manifests/m/Microsoft/VCRedist/2015%2B/arm64/14.52.37029.0/Microsoft.VCRedist.2015%2B.arm64.installer.yaml", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-arm64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-arm64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: llama-server-sidecar.b12287.win-arm64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: llama-server-sidecar.b12287.win-arm64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      - { id: loads, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows, a card of any of the three vendors as the device, through Vulkan. The release
+  # adds the Vulkan backend library to the whole processor archive, so the program, its path and the
+  # processor libraries are those of the processor build, and the one service definition serves
+  # both. Every current NVIDIA, AMD and Intel driver installs the Vulkan loader in the system folder,
+  # which is the one library outside the archive the backend imports. The vendors' own compute
+  # builds are not offered: their backend libraries need libraries the archive does not hold (spec
+  # K01, D-K01-2).
+  - id: windows-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+        - { fact: "gpus[best].driver.vulkan_api", ver_gte: "1.2" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      # Fire classified this Windows Radeon as amd-rocm.l. The tested backend was Vulkan.
+      status: verified
+      verified_on:
+        - { class: amd-rocm.l, os: "windows 11", date: 2026-12-15, evidence: "run:run_01M9XYQFSQET2EE56YNW2CKF51-1" }
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release-publish.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/include/ggml-vulkan.h", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-vulkan/ggml-vulkan.cpp", read: 2026-11-21 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.win-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.win-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      # The listing names each device as its backend and a number. No Vulkan device means the
+      # backend library did not load, or the loader found no driver for the card: the engine would
+      # then run on the processor, which is not the plan.
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-server.exe"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4): Microsoft's
+  # redistributable for x64 first, as an administrator, then the archive as above. One
+  # priority above, so that it is the one selected where both match; nothing changes where the
+  # runtime is present or not reported. Not undone: other programs come to rely on it.
+  - id: windows-x64-vulkan-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+        - { fact: "gpus[best].driver.vulkan_api", ver_gte: "1.2" }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 61
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release-publish.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/include/ggml-vulkan.h", read: 2026-11-15 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/windows/win32/msi/error-codes", read: 2026-11-16 }
+        - { url: "https://github.com/microsoft/winget-pkgs/blob/f4ca2b2c028ab30018a6f7a53e62286005487c57/manifests/m/Microsoft/VCRedist/2015%2B/x64/14.52.37029.0/Microsoft.VCRedist.2015%2B.x64.installer.yaml", read: 2026-11-16 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-vulkan/ggml-vulkan.cpp", read: 2026-11-21 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-x64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-x64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.win-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.win-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      # The listing names each device as its backend and a number. No Vulkan device means the
+      # backend library did not load, or the loader found no driver for the card: the engine would
+      # then run on the processor, which is not the plan.
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-server.exe"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows, an NVIDIA card through CUDA 13: the build the vendor's own compute stack runs,
+  # faster at prompt processing than Vulkan on the same card, so it is preferred where it applies
+  # (priority 70 over Vulkan's 60). TWO ARCHIVES (K-24): the engine archive holds `llama-server.exe`
+  # at its root beside `ggml-cuda.dll`, which imports the toolkit's `cudart64_13.dll`,
+  # `cublas64_13.dll` and `cublasLt64_13.dll`; the release packs those into a second archive with no
+  # folder of its own, meant to be unpacked beside the program, which is what `also` does. Fire
+  # unpacks both into one folder as one step, and refuses it if the two archives share a name.
+  #
+  # The conditions, each from the release's own build: the CUDA 13.5 build has code for compute
+  # capability 7.5 and newer (`75-virtual` up, ggml/src/ggml-cuda/CMakeLists.txt), the floor of the
+  # `nvidia` class; part of it is PTX that the driver compiles when it loads, which needs a driver
+  # that supports the toolkit it was built with, so the driver's CUDA version is 13.5 or newer (the
+  # vendor's compatibility guide). The probe's statement that CUDA enumerated the card is asked as
+  # Vulkan's is: `unknown` is not a yes. The last verification step lists the devices and requires a
+  # CUDA one (`CUDA0:`): a backend library that fails to load is skipped without an error, and the
+  # engine would run on the processor.
+  - id: windows-x64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+    priority: 70
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release-publish.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cuda/CMakeLists.txt", read: 2026-11-15 }
+        - { url: "https://docs.nvidia.com/deploy/cuda-compatibility/index.html", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.win-x64.cuda13 }
+      - { id: get-runtime, kind: fetch, artifact: llama-cpp.b12287.win-x64.cudart13 }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.win-x64.cuda13, also: [llama-cpp.b12287.win-x64.cudart13], dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-server.exe"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { cuda_listed: { matches: "CUDA[0-9]+: ", type: present } }
+          assert: { captured: cuda_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4): Microsoft's
+  # redistributable for x64 first, as an administrator, then the archive as above. One
+  # priority above, so that it is the one selected where both match; nothing changes where the
+  # runtime is present or not reported. Not undone: other programs come to rely on it.
+  - id: windows-x64-cuda13-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 71
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release-publish.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cuda/CMakeLists.txt", read: 2026-11-15 }
+        - { url: "https://docs.nvidia.com/deploy/cuda-compatibility/index.html", read: 2026-11-15 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/windows/win32/msi/error-codes", read: 2026-11-16 }
+        - { url: "https://github.com/microsoft/winget-pkgs/blob/f4ca2b2c028ab30018a6f7a53e62286005487c57/manifests/m/Microsoft/VCRedist/2015%2B/x64/14.52.37029.0/Microsoft.VCRedist.2015%2B.x64.installer.yaml", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-x64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-x64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.win-x64.cuda13 }
+      - { id: get-runtime, kind: fetch, artifact: llama-cpp.b12287.win-x64.cudart13 }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.win-x64.cuda13, also: [llama-cpp.b12287.win-x64.cudart13], dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-server.exe"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { cuda_listed: { matches: "CUDA[0-9]+: ", type: present } }
+          assert: { captured: cuda_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows, an older NVIDIA card through CUDA 12: compute capability below 7.5 (the
+  # `nvidia-legacy` class), which CUDA 13 dropped. The CUDA 12.4 build has code for 5.0 and up, all of
+  # it below 7.5 as PTX the driver compiles (`50-virtual`, `61-virtual`, `70-virtual`), so the driver
+  # supports CUDA 12.4 or newer. Two archives, as above. A newer card is not offered this build: it is
+  # the CUDA 13 build's, and the class article says why an old build on a new card is not trusted.
+  - id: windows-x64-cuda12
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.4" }
+    priority: 70
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cuda/CMakeLists.txt", read: 2026-11-15 }
+        - { url: "https://docs.nvidia.com/deploy/cuda-compatibility/index.html", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.win-x64.cuda12 }
+      - { id: get-runtime, kind: fetch, artifact: llama-cpp.b12287.win-x64.cudart12 }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.win-x64.cuda12, also: [llama-cpp.b12287.win-x64.cudart12], dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-server.exe"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { cuda_listed: { matches: "CUDA[0-9]+: ", type: present } }
+          assert: { captured: cuda_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the Visual C++ runtime is missing (K06, D-K06-4): Microsoft's
+  # redistributable for x64 first, as an administrator, then the archive as above. One
+  # priority above, so that it is the one selected where both match; nothing changes where the
+  # runtime is present or not reported. Not undone: other programs come to rely on it.
+  - id: windows-x64-cuda12-vcrt
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.4" }
+        - { fact: os.runtimes.vc_runtime.status, eq: missing }
+    priority: 71
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cuda/CMakeLists.txt", read: 2026-11-15 }
+        - { url: "https://docs.nvidia.com/deploy/cuda-compatibility/index.html", read: 2026-11-15 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/redistributing-visual-cpp-files", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist", read: 2026-11-16 }
+        - { url: "https://learn.microsoft.com/en-us/windows/win32/msi/error-codes", read: 2026-11-16 }
+        - { url: "https://github.com/microsoft/winget-pkgs/blob/f4ca2b2c028ab30018a6f7a53e62286005487c57/manifests/m/Microsoft/VCRedist/2015%2B/x64/14.52.37029.0/Microsoft.VCRedist.2015%2B.x64.installer.yaml", read: 2026-11-16 }
+    steps:
+      - { id: get-vc-runtime, kind: fetch, artifact: vc-redist.14.52.37029.win-x64 }
+      - id: install-vc-runtime
+        kind: installer
+        artifact: vc-redist.14.52.37029.win-x64
+        args: ["/install", "/quiet", "/norestart"]
+        exit_codes: { ok: [0, 1638], reboot_required: [3010] }
+        irreversible: true
+        note: Microsoft's runtime for the whole machine. An undo leaves it in place, because other programs come to rely on it.
+        why_elevated: reason.vc-runtime-system-wide
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.win-x64.cuda12 }
+      - { id: get-runtime, kind: fetch, artifact: llama-cpp.b12287.win-x64.cudart12 }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.win-x64.cuda12, also: [llama-cpp.b12287.win-x64.cudart12], dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-server.exe"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { cuda_listed: { matches: "CUDA[0-9]+: ", type: present } }
+          assert: { captured: cuda_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Linux on x86-64, the processor as the device. The archive holds one folder named after the build;
+  # every library is found through the run path `$ORIGIN`. Built like the Windows one: every
+  # processor level in the archive, the best chosen when the engine starts. The archive holds 10
+  # links. Fetched under the engine's own pin, the same file as the sidecar's (spec K16, D-K16-14).
+  - id: linux-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.s, os: "linux ubuntu 24.04", date: 2026-12-16, evidence: "run:run_01M9Z6ZCENPHDN2ZNE42Y75BNR-1" }
+        - { class: cpu.s, os: "linux ubuntu 24.04", date: 2026-12-16, evidence: "run:run_01M9Y572FPD6MTZ487ECN84FBB-1" }
+        - { class: cpu.xl, os: "linux ubuntu 24.04", date: 2026-11-21, evidence: "run:run_01M7ZBR0Y2YJ5TBRTXVKFEJDM0-1" }
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - { id: loads, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Linux on 64-bit ARM, the processor as the device. As above; the processor libraries cover the
+  # ARMv8.0 baseline up to the newer extension levels.
+  - id: linux-arm64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-server-sidecar.b12287.linux-arm64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: llama-server-sidecar.b12287.linux-arm64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - { id: loads, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Linux on x86-64, a card of any of the three vendors, through Vulkan: the NVIDIA driver's own
+  # Vulkan driver, or the Mesa drivers for AMD and Intel, behind the system's `libvulkan.so.1`.
+  - id: linux-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+        - { fact: "gpus[best].driver.vulkan_api", ver_gte: "1.2" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-vulkan/ggml-vulkan.cpp", read: 2026-11-21 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the system has no Vulkan loader (K06, D-K06-5): the probe then says the
+  # loader is `missing` and so is every card's Vulkan status, which keeps these apart from the
+  # variant above. One per distribution release, with the loader at the version of that
+  # release's own repository (frozen at release), through its package manager as an
+  # administrator; the package is Apache-2.0 (Khronos' Vulkan-Loader). A release not listed has
+  # no variant. The card still needs its vendor's Vulkan driver (NVIDIA's ships one; AMD and
+  # Intel use Mesa's): the device listing below stops the install where there is none, before any
+  # model is fetched, and an undo removes the loader again (a package is undone as one).
+  - id: linux-x64-vulkan-loader-ubuntu2204
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: apt }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "22.04" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://api.launchpad.net/1.0/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=vulkan-loader&exact_match=true&distro_series=https://api.launchpad.net/1.0/ubuntu/jammy", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: apt
+        packages: [{ name: libvulkan1, version: "1.3.204.1-2" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-vulkan-loader-ubuntu2404
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: apt }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "24.04" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://api.launchpad.net/1.0/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=vulkan-loader&exact_match=true&distro_series=https://api.launchpad.net/1.0/ubuntu/noble", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: apt
+        packages: [{ name: libvulkan1, version: "1.3.275.0-1build1" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-vulkan-loader-ubuntu2604
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: apt }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "26.04" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://api.launchpad.net/1.0/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=vulkan-loader&exact_match=true&distro_series=https://api.launchpad.net/1.0/ubuntu/resolute", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: apt
+        packages: [{ name: libvulkan1, version: "1.4.341.0-1" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-vulkan-loader-debian12
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: apt }
+        - { fact: os.distro, eq: debian }
+        - { fact: os.distro_version, eq: "12" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://qa.debian.org/madison.php?package=libvulkan1&text=on", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: apt
+        packages: [{ name: libvulkan1, version: "1.3.239.0-1" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-vulkan-loader-debian13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: apt }
+        - { fact: os.distro, eq: debian }
+        - { fact: os.distro_version, eq: "13" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://qa.debian.org/madison.php?package=libvulkan1&text=on", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: apt
+        packages: [{ name: libvulkan1, version: "1.4.309.0-1" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-vulkan-loader-fedora44
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: dnf }
+        - { fact: os.distro, eq: fedora }
+        - { fact: os.distro_version, eq: "44" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Everything/x86_64/os/Packages/v/", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: dnf
+        packages: [{ name: vulkan-loader, version: "1.4.341.0-1.fc44" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-vulkan-loader-fedora45
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: dnf }
+        - { fact: os.distro, eq: fedora }
+        - { fact: os.distro_version, eq: "45" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/Packages/v/", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: dnf
+        packages: [{ name: vulkan-loader, version: "1.4.350.0-2.fc45" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Linux on 64-bit ARM with a card, through Vulkan.
+  - id: linux-arm64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+        - { fact: "gpus[best].driver.vulkan_api", ver_gte: "1.2" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-vulkan/ggml-vulkan.cpp", read: 2026-11-21 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-arm64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-arm64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same build where the system has no Vulkan loader (K06, D-K06-5): the probe then says the
+  # loader is `missing` and so is every card's Vulkan status, which keeps these apart from the
+  # variant above. One per distribution release, with the loader at the version of that
+  # release's own repository (frozen at release), through its package manager as an
+  # administrator; the package is Apache-2.0 (Khronos' Vulkan-Loader). A release not listed has
+  # no variant. The card still needs its vendor's Vulkan driver (NVIDIA's ships one; AMD and
+  # Intel use Mesa's): the device listing below stops the install where there is none, before any
+  # model is fetched, and an undo removes the loader again (a package is undone as one).
+  - id: linux-arm64-vulkan-loader-ubuntu2404
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: apt }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "24.04" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://api.launchpad.net/1.0/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=vulkan-loader&exact_match=true&distro_series=https://api.launchpad.net/1.0/ubuntu/noble", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: apt
+        packages: [{ name: libvulkan1, version: "1.3.275.0-1build1" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-arm64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-arm64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-vulkan-loader-ubuntu2604
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: apt }
+        - { fact: os.distro, eq: ubuntu }
+        - { fact: os.distro_version, eq: "26.04" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://api.launchpad.net/1.0/ubuntu/+archive/primary?ws.op=getPublishedSources&source_name=vulkan-loader&exact_match=true&distro_series=https://api.launchpad.net/1.0/ubuntu/resolute", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: apt
+        packages: [{ name: libvulkan1, version: "1.4.341.0-1" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-arm64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-arm64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-vulkan-loader-debian13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: apt }
+        - { fact: os.distro, eq: debian }
+        - { fact: os.distro_version, eq: "13" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://qa.debian.org/madison.php?package=libvulkan1&text=on", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: apt
+        packages: [{ name: libvulkan1, version: "1.4.309.0-1" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-arm64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-arm64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-vulkan-loader-fedora44
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: dnf }
+        - { fact: os.distro, eq: fedora }
+        - { fact: os.distro_version, eq: "44" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://dl.fedoraproject.org/pub/fedora/linux/releases/44/Everything/aarch64/os/Packages/v/", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: dnf
+        packages: [{ name: vulkan-loader, version: "1.4.341.0-1.fc44" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-arm64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-arm64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-vulkan-loader-fedora45
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+        - { fact: os.package_managers, has: dnf }
+        - { fact: os.distro, eq: fedora }
+        - { fact: os.distro_version, eq: "45" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://dl.fedoraproject.org/pub/fedora/linux/releases/45/Everything/aarch64/os/Packages/v/", read: 2026-11-16 }
+    steps:
+      - id: install-vulkan-loader
+        kind: pkg
+        manager: dnf
+        packages: [{ name: vulkan-loader, version: "1.4.350.0-2.fc45" }]
+        why_elevated: reason.vulkan-loader-system-package
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-arm64.vulkan }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-arm64.vulkan, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Linux, an NVIDIA card through CUDA: TWO ARCHIVES, as on Windows, but the runtime archive keeps its
+  # three libraries in a folder named after itself (`cudart-llama-<build>-bin-ubuntu-cuda-<v>-<arch>/`),
+  # while the backend library finds them by its run path `$ORIGIN`, which is the engine's folder
+  # `llama-<build>/`. So the install unpacks the runtime archive's one folder into the engine's
+  # (`also_into`, Fire's D-F04-120; K03, D-K03-5): one step, both archives, one folder.
+  #
+  # The conditions (K03, D-K03-6). CUDA 13.5 for compute capability 7.5 and newer with a driver for
+  # 13.5 or newer, as on Windows. CUDA 12.8, unlike Windows' 12.4, carries device code for 8.6, 8.9 and
+  # 12.0 and code the driver compiles for 5.0 to 9.0 (the default list of
+  # ggml/src/ggml-cuda/CMakeLists.txt for a toolkit from 12.8), nothing for 12.1: it serves 5.0 up to
+  # 12.1 with a driver for 12.8 or newer, at priority 65 so that the CUDA 13 build stays first where
+  # both apply. C library 2.39: the build image is Ubuntu 24.04, whose C library is 2.39; these
+  # archives were not read, so the floor is the image's own and the first recorded install may lower
+  # it. The last verification step lists the devices and requires a CUDA one: a backend that fails to
+  # load is skipped without an error, and the engine would run on the processor.
+  - id: linux-x64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+    priority: 70
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cuda/CMakeLists.txt", read: 2026-11-15 }
+        - { url: "https://docs.nvidia.com/deploy/cuda-compatibility/index.html", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.cuda13 }
+      - { id: get-runtime, kind: fetch, artifact: llama-cpp.b12287.linux-x64.cudart13 }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.cuda13, also: [llama-cpp.b12287.linux-x64.cudart13], also_into: "{engine_dir}/llama-{pin.build}", dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { cuda_listed: { matches: "CUDA[0-9]+: ", type: present } }
+          assert: { captured: cuda_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-cuda12
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "12.1" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.8" }
+    priority: 65
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cuda/CMakeLists.txt", read: 2026-11-15 }
+        - { url: "https://docs.nvidia.com/deploy/cuda-compatibility/index.html", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-x64.cuda12 }
+      - { id: get-runtime, kind: fetch, artifact: llama-cpp.b12287.linux-x64.cudart12 }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-x64.cuda12, also: [llama-cpp.b12287.linux-x64.cudart12], also_into: "{engine_dir}/llama-{pin.build}", dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { cuda_listed: { matches: "CUDA[0-9]+: ", type: present } }
+          assert: { captured: cuda_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+    priority: 70
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-cuda/CMakeLists.txt", read: 2026-11-15 }
+        - { url: "https://docs.nvidia.com/deploy/cuda-compatibility/index.html", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-cpp.b12287.linux-arm64.cuda13 }
+      - { id: get-runtime, kind: fetch, artifact: llama-cpp.b12287.linux-arm64.cudart13 }
+      - { id: unpack-engine, kind: unpack, artifact: llama-cpp.b12287.linux-arm64.cuda13, also: [llama-cpp.b12287.linux-arm64.cudart13], also_into: "{engine_dir}/llama-{pin.build}", dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { cuda_listed: { matches: "CUDA[0-9]+: ", type: present } }
+          assert: { captured: cuda_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Apple silicon: the publisher's one archive for the platform, built with the Metal backend and its
+  # shader library embedded. Metal is part of the system, so no fact about a driver is asked; the
+  # card is the unified device the class rules chose. Libraries are found through `@loader_path`.
+  # The archive holds 18 links.
+  - id: macos-arm64-metal
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.version, ver_gte: "13.3" }
+        - { fact: summary.best_device_rule, eq: unified }
+        - { fact: "gpus[best].vendor", eq: apple }
+    priority: 60
+    backend: metal
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-server-sidecar.b12287.macos-arm64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: llama-server-sidecar.b12287.macos-arm64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: loads
+        kind: run
+        bin: "{engine_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { metal_listed: { matches: "MTL[0-9]+: ", type: present } }
+          assert: { captured: metal_listed, eq: true }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # An Intel Mac, the processor as the device: the publisher's archive for the platform is built with
+  # the Metal backend off. It holds 16 links.
+  - id: macos-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.version, ver_gte: "13.3" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: llama-server-sidecar.b12287.macos-x64.cpu }
+      - { id: unpack-engine, kind: unpack, artifact: llama-server-sidecar.b12287.macos-x64.cpu, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - { id: loads, kind: run, bin: "{engine_dir}/llama-{pin.build}/llama-server", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      loads:
+        - { alt: stop, do: abort }
+    rollback: auto

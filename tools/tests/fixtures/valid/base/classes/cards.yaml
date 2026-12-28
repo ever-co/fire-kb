@@ -1,0 +1,39 @@
+# Synthetic test fixture (not KB content): a tiny table of rated bandwidth per card. One row of
+# every basis; one id that two rows share by memory size; one id a desktop and a laptop part share.
+cards_version: 1
+cards:
+  - pci: { vendor_id: "ffff", device_ids: ["0001", "0002"] }
+    name: Example Card 16
+    form: desktop
+    memory: { type: gddr6, bus_bits: 256 }
+    rated_bandwidth_gbps: 512
+    basis: published
+    sources: [{ url: "https://example.org/cards/16", read: 2026-11-01 }]
+  - pci: { vendor_id: "ffff", device_ids: ["0003"] }
+    vram_gib: { min: 7, max: 9 }
+    name: Example Card 8
+    form: desktop
+    memory: { type: gddr6, bus_bits: 128, gbps_per_pin: 14 }
+    rated_bandwidth_gbps: 224
+    basis: computed
+    sources: [{ url: "https://example.org/cards/8", read: 2026-11-01 }]
+  - pci: { vendor_id: "ffff", device_ids: ["0003"] }
+    vram_gib: { min: 9, max: 14 }
+    name: Example Card 12
+    form: workstation
+    memory: { type: gddr6x, bus_bits: 192, gbps_per_pin: 19.5 }
+    rated_bandwidth_gbps: 468
+    basis: reported
+    sources:
+      - { url: "https://example.org/cards/12", read: 2026-11-01 }
+      - { url: "https://example.org/boards/12", read: 2026-11-01 }
+    note: The width is the maker's; the data rate is an invented board maker's.
+  - pci: { vendor_id: "ffff", device_ids: ["0001"] }
+    name: Example Card 16 Mobile
+    form: laptop
+    rated_bandwidth_gbps: 256
+    basis: published
+    sources: [{ url: "https://example.org/cards/16m", read: 2026-11-01 }]
+sources:
+  - { url: "https://example.org/pci-ids", read: 2026-11-01 }
+reviewed: 2026-11-01

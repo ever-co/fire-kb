@@ -1,0 +1,2 @@
+# Synthetic test fixture: a workload id defined twice. Overlay on valid/base; not KB content.
+codes: [C05_WORKLOAD_DUPLICATE]

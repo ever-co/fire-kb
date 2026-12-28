@@ -1,0 +1,193 @@
+schema: ever-fire/recipe@1
+id: runtime.llama-server-sidecar/install
+subject: runtime.llama-server-sidecar
+verb: install
+summary: Verify and unpack the pinned setup server for this platform, then check its binary. Linux x86-64 can use Vulkan with a processor fallback.
+
+params:
+  sidecar_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/llama-server-sidecar/{pin.build}"
+    from: plan
+    describe: Folder for this sidecar build.
+
+requires:
+  # Room for the archive and for what it unpacks to. The Windows x64 archive is 25.1 MB and unpacks
+  # to 64.5 MB, counted from the archive: 3.6 times its size for the two together. Three was a
+  # guess and was too low for it; four covers it. The other five archives have not been counted.
+  - { fact: "storage[state_root].free_bytes", gte: { artifacts_total: 4.0 } }
+
+variants:
+  # The Windows zips hold the binaries at the archive root; the Linux and macOS tarballs hold them
+  # under one folder named after the release tag, which is why the two shapes differ in `bin`.
+  # Six processor variants at one priority. On a supported Linux x86-64 machine the
+  # higher-priority Vulkan variant is tried first. K21 keeps the processor build on hand.
+  - id: windows-x64
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-13 }
+    steps:
+      - { id: get-sidecar, kind: fetch, artifact: llama-server-sidecar.b12287.win-x64.cpu }
+      - { id: unpack-sidecar, kind: unpack, artifact: llama-server-sidecar.b12287.win-x64.cpu, dest: "{sidecar_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{sidecar_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      - { id: enumerates, kind: run, bin: "{sidecar_dir}/llama-server.exe", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      enumerates:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: windows-arm64
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-13 }
+    steps:
+      - { id: get-sidecar, kind: fetch, artifact: llama-server-sidecar.b12287.win-arm64.cpu }
+      - { id: unpack-sidecar, kind: unpack, artifact: llama-server-sidecar.b12287.win-arm64.cpu, dest: "{sidecar_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{sidecar_dir}/llama-server.exe", args: ["--version"], expect: { exit: 0 } }
+      - { id: enumerates, kind: run, bin: "{sidecar_dir}/llama-server.exe", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      enumerates:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+        - { fact: "gpus[best].driver.vulkan_api", ver_gte: "1.2" }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/releases/tag/b12287", read: 2026-12-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-12-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/src/ggml-vulkan/ggml-vulkan.cpp", read: 2026-12-15 }
+    steps:
+      - { id: get-sidecar, kind: fetch, artifact: llama-cpp.b12287.linux-x64.vulkan }
+      - { id: unpack-sidecar, kind: unpack, artifact: llama-cpp.b12287.linux-x64.vulkan, dest: "{sidecar_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - id: enumerates
+        kind: run
+        bin: "{sidecar_dir}/llama-{pin.build}/llama-server"
+        args: ["--list-devices"]
+        expect:
+          exit: 0
+          capture: { vulkan_listed: { matches: "Vulkan[0-9]+: ", type: present } }
+          assert: { captured: vulkan_listed, eq: true }
+    on_failure:
+      enumerates:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-13 }
+    steps:
+      - { id: get-sidecar, kind: fetch, artifact: llama-server-sidecar.b12287.linux-x64.cpu }
+      - { id: unpack-sidecar, kind: unpack, artifact: llama-server-sidecar.b12287.linux-x64.cpu, dest: "{sidecar_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - { id: enumerates, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      enumerates:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-13 }
+    steps:
+      - { id: get-sidecar, kind: fetch, artifact: llama-server-sidecar.b12287.linux-arm64.cpu }
+      - { id: unpack-sidecar, kind: unpack, artifact: llama-server-sidecar.b12287.linux-arm64.cpu, dest: "{sidecar_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - { id: enumerates, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      enumerates:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: macos-arm64
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: arm64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-13 }
+    steps:
+      - { id: get-sidecar, kind: fetch, artifact: llama-server-sidecar.b12287.macos-arm64.cpu }
+      - { id: unpack-sidecar, kind: unpack, artifact: llama-server-sidecar.b12287.macos-arm64.cpu, dest: "{sidecar_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - { id: enumerates, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      enumerates:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: macos-x64
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: x86_64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ggml-org/llama.cpp/releases/tags/b12287", read: 2026-11-13 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-13 }
+    steps:
+      - { id: get-sidecar, kind: fetch, artifact: llama-server-sidecar.b12287.macos-x64.cpu }
+      - { id: unpack-sidecar, kind: unpack, artifact: llama-server-sidecar.b12287.macos-x64.cpu, dest: "{sidecar_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--version"], expect: { exit: 0 } }
+      - { id: enumerates, kind: run, bin: "{sidecar_dir}/llama-{pin.build}/llama-server", args: ["--list-devices"], expect: { exit: 0 } }
+    on_failure:
+      enumerates:
+        - { alt: stop, do: abort }
+    rollback: auto

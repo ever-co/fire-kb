@@ -1,0 +1,798 @@
+{
+  "schema": "ever-fire/machine-profile",
+  "schema_version": 1,
+  "captured_at": "2026-11-13T09:10:00.000Z",
+  "probe_version": "0.1.0",
+  "depth": "fast",
+  "profile_hash": "876c86f0aaf8f27028388b0726b99bae7a4a86a6d8f4643547fedf04cab34490",
+  "os": {
+    "family": "windows",
+    "version": "11",
+    "build": "26100",
+    "arch": "x86_64",
+    "kernel": null,
+    "distro": null,
+    "distro_version": null,
+    "libc": null,
+    "libc_version": null,
+    "is_vm": false,
+    "hypervisor_present": false,
+    "hypervisor_vendor": null,
+    "is_cloud": false,
+    "cloud_provider": null,
+    "secure_boot": true,
+    "user_in_render_group": null,
+    "translated": false,
+    "wsl": {
+      "inside": false,
+      "available": false,
+      "guests": []
+    },
+    "container": {
+      "inside": false,
+      "runtime": null
+    },
+    "sources": {
+      "arch": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "build": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "container.inside": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "family": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "hypervisor_present": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "is_cloud": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "is_vm": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "secure_boot": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "translated": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "version": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "wsl.available": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "wsl.guests": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "wsl.inside": {
+        "source": "api",
+        "confidence": "high"
+      }
+    }
+  },
+  "cpu": {
+    "vendor": "intel",
+    "model": "Intel(R) Core(TM) i5-1235U",
+    "sockets": null,
+    "cores": {
+      "performance": 2,
+      "efficiency": 8,
+      "physical": 10,
+      "logical": 12,
+      "smt": true
+    },
+    "isa": {
+      "avx2": true,
+      "fma": true,
+      "f16c": true,
+      "avx512f": false,
+      "avx512bw": false,
+      "avx512vl": false,
+      "avx512vnni": false,
+      "avx512bf16": false,
+      "avx512fp16": false,
+      "avx_vnni": true,
+      "amx_tile": false,
+      "amx_int8": false,
+      "amx_bf16": false,
+      "neon": null,
+      "dotprod": null,
+      "i8mm": null,
+      "bf16": null,
+      "fp16": null,
+      "sve": null,
+      "sve2": null,
+      "sme": null
+    },
+    "cache": {
+      "l2_bytes": 7077888,
+      "l3_bytes": 12582912
+    },
+    "numa_nodes": null,
+    "emulated": false,
+    "sources": {
+      "cache.l2_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cache.l3_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.efficiency": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.logical": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.performance": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.physical": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "cores.smt": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "emulated": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.amx_bf16": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.amx_int8": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.amx_tile": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx2": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512bf16": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512bw": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512f": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512fp16": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512vl": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx512vnni": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.avx_vnni": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.f16c": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "isa.fma": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "model": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "vendor": {
+        "source": "api",
+        "confidence": "high"
+      }
+    }
+  },
+  "memory": {
+    "total_bytes": 8589934592,
+    "available_bytes": 2147483648,
+    "kind": "lpddr4x",
+    "configured_mts": 4267,
+    "rated_mts": 4267,
+    "bus_width_bits": 128,
+    "modules": 8,
+    "swap_total_bytes": 8589934592,
+    "cgroup_limit_bytes": null,
+    "unified": null,
+    "gpu_wired_limit_bytes": null,
+    "theoretical_bandwidth_gbps": 68.272,
+    "measured_bandwidth_gbps": null,
+    "pressure": null,
+    "commit_limit_bytes": null,
+    "commit_used_bytes": null,
+    "sources": {
+      "available_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "bus_width_bits": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "configured_mts": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "kind": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "modules": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "rated_mts": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "swap_total_bytes": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "theoretical_bandwidth_gbps": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "total_bytes": {
+        "source": "api",
+        "confidence": "high"
+      }
+    }
+  },
+  "gpus": [
+    {
+      "id": "gpu:pciid:8086:46a8",
+      "vendor": "intel",
+      "pci": {
+        "vendor_id": "8086",
+        "device_id": "46a8",
+        "address": null
+      },
+      "name": "Intel(R) Iris(R) Xe Graphics",
+      "kind": "integrated",
+      "vram_total_bytes": null,
+      "vram_free_bytes": null,
+      "shared_memory_bytes": 4294967296,
+      "uuid": null,
+      "driver": {
+        "version": "31.0.101.5186",
+        "raw_version": "31.0.101.5186",
+        "date": "2024-06-18",
+        "max_cuda": null,
+        "model": null,
+        "vulkan_api": null,
+        "kernel_module": null
+      },
+      "compute": {
+        "cuda_cc": null,
+        "amd_gfx": null,
+        "metal_family": null,
+        "core_count": null,
+        "apple_generation": null
+      },
+      "pcie": {
+        "gen_current": null,
+        "gen_max": null,
+        "width_current": null,
+        "width_max": null
+      },
+      "power_limit_watts": null,
+      "drives_display": null,
+      "removable": null,
+      "partitioned": null,
+      "recommended_working_set_bytes": null,
+      "memory_heaps": [],
+      "links": [],
+      "processes": null,
+      "compute_mode": null,
+      "mig_enabled": null,
+      "mig_pending": null,
+      "luid": null,
+      "vulkan_uuid": null,
+      "backends": {
+        "cuda": "not_applicable",
+        "rocm": "not_applicable",
+        "vulkan": "unknown",
+        "sycl": "unknown",
+        "metal": "not_applicable",
+        "directml": "unknown"
+      },
+      "sources": {
+        "backends.cuda": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "backends.directml": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "backends.metal": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "backends.rocm": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "backends.sycl": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "backends.vulkan": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "driver.date": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "driver.raw_version": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "driver.version": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "id": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "kind": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "name": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "pci.device_id": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "pci.vendor_id": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "shared_memory_bytes": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "vendor": {
+          "source": "api",
+          "confidence": "high"
+        }
+      }
+    }
+  ],
+  "ignored_adapters": [
+    {
+      "name": "Microsoft Basic Render Driver",
+      "reason": "software_renderer"
+    }
+  ],
+  "accelerators": [],
+  "storage": [
+    {
+      "id": "storage:C:\\",
+      "mount": "C:\\",
+      "filesystem": "NTFS",
+      "total_bytes": 255550554112,
+      "free_bytes": 33285996544,
+      "media": "ssd",
+      "bus": "unknown",
+      "holds": [
+        "system",
+        "state_root",
+        "model_store",
+        "temp"
+      ],
+      "read_only": false,
+      "removable": false,
+      "seq_read_mbps": null,
+      "rand_read_4k_iops": null,
+      "rand_read_64k_mbps": null,
+      "sources": {
+        "bus": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "filesystem": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "free_bytes": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "holds": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "id": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "media": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "mount": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "read_only": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "removable": {
+          "source": "api",
+          "confidence": "high"
+        },
+        "total_bytes": {
+          "source": "api",
+          "confidence": "high"
+        }
+      }
+    }
+  ],
+  "power": {
+    "form_factor": "laptop",
+    "ac_online": true,
+    "battery_present": true,
+    "battery_percent": 100,
+    "battery_saver": false,
+    "plan": null,
+    "thermal_state": null,
+    "sources": {
+      "ac_online": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "battery_percent": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "battery_present": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "battery_saver": {
+        "source": "api",
+        "confidence": "high"
+      },
+      "form_factor": {
+        "source": "api",
+        "confidence": "high"
+      }
+    }
+  },
+  "network": {
+    "online": null,
+    "metered": null,
+    "proxy": false,
+    "download_mbps": null,
+    "sources": {
+      "proxy": {
+        "source": "api",
+        "confidence": "high"
+      }
+    }
+  },
+  "engines": [],
+  "model_stores": [],
+  "scan_spec_source": "fallback",
+  "unknown": [
+    {
+      "fact": "os.kernel",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.distro",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.distro_version",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.hypervisor_vendor",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.cloud_provider",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.user_in_render_group",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.container.runtime",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "cpu.sockets",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "cpu.isa.neon",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "cpu.isa.dotprod",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "cpu.isa.i8mm",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "cpu.isa.bf16",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "cpu.isa.fp16",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "cpu.isa.sve",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "cpu.isa.sve2",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "cpu.isa.sme",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "cpu.numa_nodes",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "memory.cgroup_limit_bytes",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "memory.unified",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "memory.gpu_wired_limit_bytes",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "memory.measured_bandwidth_gbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "power.plan",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "power.thermal_state",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "network.online",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "network.metered",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "network.download_mbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "gpus[0].pci.address",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].vram_total_bytes",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].vram_free_bytes",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].uuid",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].driver.max_cuda",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].driver.model",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].compute.cuda_cc",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].compute.amd_gfx",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].compute.metal_family",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].pcie.gen_current",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].pcie.gen_max",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].pcie.width_current",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].pcie.width_max",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].power_limit_watts",
+      "reason": "api_failed"
+    },
+    {
+      "fact": "gpus[0].drives_display",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].removable",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "gpus[0].partitioned",
+      "reason": "not_implemented_on_platform"
+    },
+    {
+      "fact": "storage[0].seq_read_mbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "storage[0].rand_read_4k_iops",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "storage[0].rand_read_64k_mbps",
+      "reason": "not_measured"
+    },
+    {
+      "fact": "os.libc",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "os.libc_version",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].driver.vulkan_api",
+      "reason": "library_absent",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    },
+    {
+      "fact": "gpus[0].memory_heaps",
+      "reason": "library_absent",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    },
+    {
+      "fact": "gpus[0].driver.kernel_module",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].compute.core_count",
+      "reason": "not_implemented_on_platform",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    },
+    {
+      "fact": "gpus[0].compute.apple_generation",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].recommended_working_set_bytes",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].links",
+      "reason": "not_implemented_on_platform",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    },
+    {
+      "fact": "memory.pressure",
+      "reason": "not_implemented_on_platform",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    },
+    {
+      "fact": "memory.commit_limit_bytes",
+      "reason": "not_implemented_on_platform",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    },
+    {
+      "fact": "memory.commit_used_bytes",
+      "reason": "not_implemented_on_platform",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    },
+    {
+      "fact": "gpus[0].processes",
+      "reason": "not_implemented_on_platform",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    },
+    {
+      "fact": "gpus[0].compute_mode",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].mig_enabled",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].mig_pending",
+      "reason": "not_applicable"
+    },
+    {
+      "fact": "gpus[0].luid",
+      "reason": "not_implemented_on_platform",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    },
+    {
+      "fact": "gpus[0].vulkan_uuid",
+      "reason": "library_absent",
+      "detail": "written profile: the reader that fills this was added after it was written"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "DISPLAY_ADAPTER_IGNORED",
+      "detail": "1 adapter(s) are not graphics processors"
+    }
+  ]
+}

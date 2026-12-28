@@ -1,0 +1,2 @@
+# Synthetic test fixture: an engine article that states `hardening.network`, which a service definition states. Overlay on valid/base; not KB content.
+codes: [C01_FRONTMATTER_SCHEMA]

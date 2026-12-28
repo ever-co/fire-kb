@@ -1,0 +1,28 @@
+# The server of an install a person made, on Windows and macOS: it runs in the signed-in user's
+# session, started by the publisher's application, and Fire does not start it. `external`, scope
+# `user`: controlling it touches that session only.
+#
+# There is no `exec`: nothing here is Fire's to start. The address is not here either. A managed
+# definition listens where Fire tells it (`{port}`); this server listens where its owner set it,
+# which `scan.ollama` states (`liveness`: port 11434 of the loopback address unless `OLLAMA_HOST`
+# says otherwise). How Fire finds that address when it registers the definition is
+# specs/K12-mainstream-engines `R-K12-1`.
+#
+# `ready` is the server's own version route, which answers as soon as the server listens and needs
+# no model (docs/api.md at tag v0.40.16). No `proof`: a real request needs a model's name in the
+# store (`R-K12-4`).
+#
+# `auth: none`: the server takes no credential on the loopback address, so every program of the
+# machine can reach it. That is the install's own state, not something Fire chose.
+service:
+  id: ollama
+  lifecycle: external
+  scope: user
+  ready:
+    - http: { method: GET, path: /api/version }
+      expect: { status: 200, json: { path: version, non_empty: true } }
+      timeout_s: 30
+  api:
+    adapter: passthrough
+    routes: [chat, completions, embeddings]
+    auth: none

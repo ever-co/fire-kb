@@ -1,0 +1,2 @@
+# Synthetic test fixture: a row's coefficients name the prior of a coefficient they do not state. Overlay on valid/base; not KB content.
+codes: [C01_DATA_SCHEMA]

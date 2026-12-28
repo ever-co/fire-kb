@@ -1,0 +1,2 @@
+# Synthetic test fixture: a service that says a request presents a credential and is handed none. Overlay on valid/base; not KB content.
+codes: [C02_SERVICE_AUTH]

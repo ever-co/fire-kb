@@ -1,0 +1,88 @@
+# stable-diffusion.cpp's archives (K07, D-K07-5, D-K07-35). Size and digest from the GitHub releases
+# API for master-1106-532d2c1 (2026-11-16); the entry count and the unpacked size from the archive's
+# own central directory, read by range requests (nothing downloaded whole).
+- id: sd-cpp.master-1106.win-x64.cpu
+  kind: engine-archive
+  urls: ["https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-win-cpu-x64.zip"]
+  bytes: 18358541
+  sha256: "abef332cfca7861cc567910e79bedb70bfb2920bb4eedac97fcbb6db477f1596"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: zip
+  unpacked_bytes: 49531473
+  entries: 22
+  note: sd-master-532d2c1-bin-win-cpu-x64.zip; sd-server.exe at the root, one processor library per instruction set.
+
+# More builds of master-1106-532d2c1 (DECISIONS.md K-37), read on 2026-11-19. Size and
+# digest from the release API; entry counts and unpacked sizes from each archive's central directory
+# by range requests. The Linux and macOS archives were also read once into memory for what their
+# programs ask of the system; none was unpacked or run.
+#
+# NOT PINNED, because no variant uses them: the CUDA 12 build for Windows
+# (`sd-master-532d2c1-bin-win-cuda12-x64.zip`, 412,365,497 bytes, digest
+# b087219145a382cc1b1e826318289e1f672b9bb6965977734ef0deb85fe2d03a) with its runtime archive
+# (`cudart-sd-bin-win-cu12-x64.zip`, 563,452,046 bytes, digest
+# fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d), and the two ROCm 10.1 builds.
+
+- id: sd-cpp.master-1106.win-x64.vulkan
+  kind: engine-archive
+  urls: ["https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-win-vulkan-x64.zip"]
+  bytes: 30312081
+  sha256: "3e66222c87ca27074e1fd8ce79706eef17a8aaf39949906aa1bee7e060f22ecc"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: zip
+  unpacked_bytes: 90506833
+  entries: 23
+  note: sd-master-532d2c1-bin-win-vulkan-x64.zip; the processor build with the Vulkan backend library, sd-server.exe at the root.
+
+- id: sd-cpp.master-1106.linux-x64.cpu
+  kind: engine-archive
+  urls: ["https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-Linux-Ubuntu-26.04-x86_64.zip"]
+  bytes: 29124086
+  sha256: "0a02f7f51feb0691128f60cf6ff1c686ec23089561cfe7c3b72645f446646e13"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: zip
+  unpacked_bytes: 74092720
+  entries: 37
+  note: sd-master-532d2c1-bin-Linux-Ubuntu-26.04-x86_64.zip; sd-server at the root, one processor library per instruction set.
+
+- id: sd-cpp.master-1106.linux-x64.vulkan
+  kind: engine-archive
+  urls: ["https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip"]
+  bytes: 42212329
+  sha256: "ca30fe17f1735cdfb4c8561b75799070c25cc86a9e5438f4c0e1b163baae4e12"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: zip
+  unpacked_bytes: 116097136
+  entries: 38
+  note: sd-master-532d2c1-bin-Linux-Ubuntu-26.04-x86_64-vulkan.zip; the Linux build with the Vulkan backend library.
+
+- id: sd-cpp.master-1106.macos-arm64.metal
+  kind: engine-archive
+  urls: ["https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1106-532d2c1/sd-master-532d2c1-bin-Darwin-macOS-26.7.2-arm64.zip"]
+  bytes: 38331254
+  sha256: "8146d6ffc75f8ff8f64b62a80fffee8fb714ab65e368e202084135fa07cc6f36"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: zip
+  unpacked_bytes: 105527856
+  entries: 7
+  note: sd-master-532d2c1-bin-Darwin-macOS-26.7.2-arm64.zip; sd-server and one library, Metal, built for macOS 26.

@@ -1,0 +1,2 @@
+# Synthetic test fixture: a step that uses an undeclared parameter. Overlay on valid/base; not KB content.
+codes: [C02_UNTYPED_PARAM]

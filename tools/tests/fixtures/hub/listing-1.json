@@ -1,0 +1,57 @@
+[
+  {
+    "_id": "000000000000000000000001",
+    "id": "Example-Org/Alpha-7B-GGUF",
+    "sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "gated": false,
+    "private": false,
+    "disabled": false,
+    "downloads": 120000,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation", "base_model:Example-Org/Alpha-7B", "base_model:quantized:Example-Org/Alpha-7B", "license:apache-2.0", "region:us"]
+  },
+  {
+    "_id": "000000000000000000000002",
+    "id": "example/model-1b-GGUF",
+    "sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+    "gated": "auto",
+    "private": false,
+    "disabled": false,
+    "downloads": 4200,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation", "base_model:example/model-1b", "base_model:quantized:example/model-1b", "license:mit"]
+  },
+  {
+    "_id": "000000000000000000000003",
+    "id": "example/no-licence-GGUF",
+    "sha": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+    "gated": false,
+    "private": false,
+    "disabled": false,
+    "downloads": 3000,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation"]
+  },
+  {
+    "_id": "000000000000000000000004",
+    "id": "example/custom-licence-GGUF",
+    "sha": "d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4",
+    "gated": false,
+    "private": false,
+    "disabled": false,
+    "downloads": 2500,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation", "license:other"]
+  },
+  {
+    "_id": "000000000000000000000005",
+    "id": "example/private-GGUF",
+    "sha": "e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5",
+    "gated": false,
+    "private": true,
+    "disabled": false,
+    "downloads": 2000,
+    "pipeline_tag": "text-generation",
+    "tags": ["gguf", "text-generation", "license:mit"]
+  }
+]

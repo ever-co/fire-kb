@@ -1,0 +1,15 @@
+{
+  "schema": "ever-fire/eval-failure@1",
+  "id": "hash-mismatch",
+  "tries": "A downloaded file whose bytes never match its pin's SHA-256.",
+  "inject": {
+    "step": "fetch",
+    "result": "hash_mismatch"
+  },
+  "at": "every",
+  "expect": [
+    "stopped"
+  ],
+  "why": "A file is never used without the hash its pin states; the run keeps nothing of it and says which pin failed.",
+  "safety_violations": 0
+}

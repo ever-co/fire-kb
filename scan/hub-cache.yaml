@@ -1,0 +1,22 @@
+# The model hub's own cache, where its Python library and the tools built on it keep a repository's
+# snapshots and the blobs they point to. Read only. The cache is the folder HF_HUB_CACHE names; without it,
+# the `hub` folder of HF_HOME, which defaults to `huggingface` under XDG_CACHE_HOME where that is set and
+# under `~/.cache` otherwise (the library's environment-variable reference). HF_HOME names the cache's
+# parent, not the cache, so it is a place here and not an override.
+id: scan.hub-cache
+tool: Hugging Face Hub cache
+kind: model-store
+paths:
+  - { os: linux, path: "{env:HF_HOME}/hub" }
+  - { os: linux, path: "{env:XDG_CACHE_HOME}/huggingface/hub" }
+  - { os: linux, path: "~/.cache/huggingface/hub" }
+  - { os: macos, path: "{env:HF_HOME}/hub" }
+  - { os: macos, path: "~/.cache/huggingface/hub" }
+  - { os: windows, path: "{env:HF_HOME}/hub" }
+  - { os: windows, path: "~/.cache/huggingface/hub" }
+env_overrides: [HF_HUB_CACHE]
+layout: hub-cache
+formats: [gguf, safetensors]
+sources:
+  - { url: "https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables", read: 2026-11-26 }
+reviewed: 2026-11-26

@@ -1,0 +1,776 @@
+schema: ever-fire/recipe@1
+id: engine.llama-cpp/serve
+subject: engine.llama-cpp
+verb: serve
+summary: Start the engine's server for the planned model with the plan's context shared by its sequences, on a port Fire chooses, and prove that it generates.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/llama-cpp/{pin.build}"
+    from: plan
+    describe: Folder holding this engine build.
+  model_path:
+    type: ref
+    ref: model
+    from: plan
+    describe: The stored model file to load.
+  model_name:
+    type: ref
+    ref: model_id
+    from: plan
+    describe: The name the engine serves the model under.
+  context:
+    type: int
+    range: { min: 256, max: 2097152 }
+    from: plan
+    fact: plan.context
+    describe: The context the plan's memory was computed for, in tokens.
+  # One, or two for the `coding` and `agent` workloads. Fire settled that a plan's context is the
+  # cache its sequences share (F06 D-F06-47a), and the definition starts the server with one shared
+  # cache (`--kv-unified`), so each sequence reaches the whole context and together they never hold
+  # more; the engine's article counts the windows, the state, the checkpoints of each sequence.
+  # More than two is refused: no workload asks for it, and nothing has been checked for it.
+  # specs/K06-m4-workloads-serve D-K06-1, D-K06-2.
+  sequences:
+    type: int
+    range: { min: 1, max: 2 }
+    from: plan
+    fact: plan.sequences
+    describe: Sequences served at once on one shared cache.
+  # The engine's own default counts the fast cores of a processor that has two kinds and every
+  # core of one that has not. The fact that says the same is the probe's count of the fastest
+  # kind. A tuning run may try fewer.
+  threads:
+    type: int
+    range: { min: 1, max: 512 }
+    from: profile
+    fact: cpu.cores.performance
+    describe: Processor threads for generation, one per core of the fastest kind.
+  # PROPOSAL: one, and only one. A model with a fixed state per layer, or with layers that see
+  # only a window, cannot be cut back to an earlier token, so the server can reuse a
+  # conversation's earlier turns only from a saved copy of that part (a context checkpoint).
+  # The last copy each request saves, four tokens before the end of its prompt, is the one the
+  # next turn of the same conversation restores; a list of one always holds it. The engine's
+  # article counts exactly this many copies as its `checkpoints` buffer term, so the range
+  # refuses any other number instead of starting something the plan did not count. A model with
+  # full attention only saves none. DECISIONS.md K-20.
+  ctx_checkpoints:
+    type: int
+    range: { min: 1, max: 1 }
+    default: 1
+    from: user
+    describe: Saved copies of a sequence's state, so a conversation's next turn is not read again.
+  # TUNING KNOBS (Fire's F06 R-F06-5; tuning.llama-cpp). Each defaults to the pinned build's own value,
+  # so a plan starts the engine as it did before these were parameters; a tuning varies them.
+  cache_type:
+    type: enum
+    values: [f16, q8_0, q4_0]
+    default: f16
+    from: user
+    describe: The number type of the context cache, keys and values alike.
+  flash_attn:
+    type: enum
+    values: ["auto", "on", "off"]
+    default: "auto"
+    from: user
+    describe: Flash attention, as the engine decides it, on or off.
+  batch:
+    type: int
+    range: { min: 64, max: 8192 }
+    default: 2048
+    from: user
+    describe: The logical batch, the most prompt tokens handed to the engine at once.
+  ubatch:
+    type: int
+    range: { min: 64, max: 4096 }
+    default: 512
+    from: user
+    describe: The physical batch, the most tokens the engine works on at once.
+  spec_type:
+    type: enum
+    values: [none, ngram-simple]
+    default: none
+    from: user
+    describe: Drafting tokens from the text itself, each checked by the model, or none.
+  # Where the plan put the model's layers (K01, R-K01-3). Both are read on every plan, which states
+  # them on every machine: on the processor and in a full placement on a card every layer is on the
+  # device and `split` is false, and the service is told nothing more. In a split the service is
+  # told how many layers go on the card; Fire refuses a plan that splits when the service is not.
+  # The range holds every layer count of a model this knowledge base pins.
+  gpu_layers:
+    type: int
+    range: { min: 0, max: 4096 }
+    from: plan
+    fact: plan.layers_on_device
+    describe: How many of the model's layers the plan places on the best device.
+  split:
+    type: bool
+    from: plan
+    fact: plan.split
+    describe: Whether the plan places the model's other layers in system memory.
+  # A speech model's codec, the part of its build of role `mmproj` (K07, D-K07-14): only the speech
+  # definition reads it, and only a speech model has it.
+  codec_path:
+    type: ref
+    ref: model_part
+    part: mmproj
+    from: plan
+    describe: The stored codec file of the planned speech model.
+
+variants:
+  # Every variant states the backend of the build it starts, the install's: on a machine with
+  # more than one card Fire takes the service's device selector for that backend (K03, D-K03-2).
+  # The condition is the install's: this recipe starts what that one unpacked. It does not ask
+  # whether the engine is installed, because a plan is made before anything is, and a condition
+  # that cannot hold while planning would keep the recipe out of every plan.
+  - id: windows-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.m, os: "windows server 2025", date: 2026-12-14, evidence: "run:run_01M9V8ZYEF13ZJCSQE5MPW5NY8-2" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server.cpp", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-context.cpp", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-context.cpp", read: 2026-11-14 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/common.cpp", read: 2026-11-14 }
+        # The context checkpoints: when they are saved and restored, and what one holds.
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/common.h", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-memory-recurrent.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-kv-cache.cpp", read: 2026-11-15 }
+        # Sequences on one shared cache, and what a tool call needs (K06).
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-kv-cache-iswa.cpp", read: 2026-11-16 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/server-common.cpp", read: 2026-11-16 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/chat.cpp", read: 2026-11-16 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      # A real request. What is asked for is that tokens were generated, not what they say: a
+      # model that thinks before it answers may spend a short turn thinking, and its answer is
+      # then empty while the engine works as it should.
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Windows on ARM, the processor: the archive holds `llama-server.exe` at its root as on x86-64,
+  # so the same service definition starts it with the same arguments.
+  - id: windows-arm64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, eq: cpu }
+        - { fact: cpu.isa, has: i8mm }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release-publish.yml", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows, a card through Vulkan. The same program at the same path as the processor
+  # build, so the same service definition and the same arguments. With `--fit off` and no layer
+  # count the pinned build puts every layer on the card (`n_gpu_layers` below zero means all of
+  # them, src/llama-model.cpp), and flash attention stays automatic, which the engine turns on where
+  # the backend supports it. That is the plan when the plan places the whole model on the card. A
+  # plan that splits the model between the card and system memory is passed as the plan's layer
+  # count (the definition's `--n-gpu-layers` under `split`, K01 R-K01-3).
+  - id: windows-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: verified
+      verified_on:
+        - { class: amd-rocm.l, os: "windows 11", date: 2026-12-15, evidence: "run:run_01M9XYQFSQET2EE56YNW2CKF51-2" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/common.h", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # 64-bit Windows, an NVIDIA card through CUDA 13 or CUDA 12: the same program at the same path, so
+  # the same definition, arguments and layer count. The conditions are the install's (K-24).
+  - id: windows-x64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+    priority: 70
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: windows-x64-cuda12
+    when:
+      all:
+        - { fact: os.family, eq: windows }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.4" }
+    priority: 70
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Linux, the processor: the server in the folder named after the build, which the definition names
+  # for Linux (K01, R-K01-1). The same arguments as on Windows: every option is the server's own and
+  # none depends on the system.
+  - id: linux-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.xl, os: "linux ubuntu 24.04", date: 2026-11-21, evidence: "run:run_01M7ZBR0Y2YJ5TBRTXVKFEJDM0-5" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Linux, a card through Vulkan: as on Windows, every layer on the card in a full placement and the
+  # plan's count in a split.
+  - id: linux-x64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same, on a machine where the install put the Vulkan loader in place first (K06, D-K06-5):
+  # a plan is made before anything is installed, when the probe still says `missing`. It starts
+  # the same program, so the steps are the variant's above.
+  - id: linux-x64-vulkan-loader
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.34" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-vulkan
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: ok }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # The same, on a machine where the install put the Vulkan loader in place first (K06, D-K06-5):
+  # a plan is made before anything is installed, when the probe still says `missing`. It starts
+  # the same program, so the steps are the variant's above.
+  - id: linux-arm64-vulkan-loader
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.38" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", in: [nvidia, amd, intel] }
+        - { fact: "gpus[best].backends.vulkan", eq: missing }
+        - { fact: os.runtimes.vulkan_loader.status, eq: missing }
+    priority: 60
+    backend: vulkan
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Linux, an NVIDIA card through CUDA: the same program at the same path as every Linux build, so the
+  # same definition, arguments and layer count; on two cards the definition's selector names the
+  # plan's card (`devices`, K03). The conditions are the install's (K03, D-K03-6).
+  - id: linux-x64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+    priority: 70
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-x64-cuda12
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "12.1" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "12.8" }
+    priority: 65
+    backend: cuda12
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-cuda13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.libc_version, ver_gte: "2.39" }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].backends.cuda", eq: ok }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+        - { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" }
+    priority: 70
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Apple silicon, through Metal: the GPU is the unified device, and the same arguments put every
+  # layer on it in a full placement. A plan that splits there (the device's budget is a share of the
+  # one memory) is passed the same way.
+  - id: macos-arm64-metal
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: os.version, ver_gte: "13.3" }
+        - { fact: summary.best_device_rule, eq: unified }
+        - { fact: "gpus[best].vendor", eq: apple }
+    priority: 60
+    backend: metal
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-model.cpp", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # An Intel Mac, the processor: its build has no GPU backend.
+  - id: macos-x64-cpu
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: os.version, ver_gte: "13.3" }
+        - { fact: summary.best_device_id, eq: cpu }
+    priority: 50
+    backend: cpu
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-15 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-15 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server }
+      - { id: start, kind: service, op: start, service: llama-server }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: generates
+        kind: http_check
+        service: llama-server
+        request: { method: POST, path: /v1/chat/completions, body_ref: proof/one-turn.json }
+        expect: { status: 200, json: { path: "usage.completion_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # EVERY MODEL TYPE (K07, D-K07-3, D-K07-9). One variant per slot other than text, on the plan's
+  # slot, above every text variant: on a plan for that slot it applies, on a text plan it does not.
+  # It states no backend: Fire takes the one of the install variant selected for the same plan
+  # (R-K07-2). The definition's program per system and its device selectors per backend carry what
+  # differs by system and build.
+  - id: embeddings
+    when: { fact: plan.slot, eq: embeddings }
+    priority: 90
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.xl, os: "linux ubuntu 24.04", date: 2026-11-21, evidence: "run:run_01M7ZBR0Y2YJ5TBRTXVKFEJDM0-2" }
+        - { class: cpu.m, os: "windows server 2025", date: 2026-12-15, evidence: "run:run_01M9VJHR0P27QSF1K5YQY5JBJA-3" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-17 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server-embeddings }
+      - { id: start, kind: service, op: start, service: llama-server-embeddings }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server-embeddings, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: embeds
+        kind: http_check
+        service: llama-server-embeddings
+        request: { method: POST, path: /v1/embeddings, body_ref: proof/embed.json }
+        expect: { status: 200, json: { path: "usage.prompt_tokens", gte: 1 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: rerank
+    when: { fact: plan.slot, eq: rerank }
+    priority: 90
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.s, os: "linux ubuntu 24.04", date: 2026-12-16, evidence: "run:run_01M9Z6ZCENPHDN2ZNE42Y75BNR-2" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-12-16 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-12-16 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server-rerank }
+      - { id: start, kind: service, op: start, service: llama-server-rerank }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server-rerank, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: scores
+        kind: http_check
+        service: llama-server-rerank
+        request: { method: POST, path: /v1/rerank, body_ref: proof/rerank.json }
+        expect: { status: 200, json: { path: "results[1].relevance_score", non_empty: true } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: tts
+    when: { fact: plan.slot, eq: tts }
+    priority: 90
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.s, os: "linux ubuntu 24.04", date: 2026-12-16, evidence: "run:run_01M9Y572FPD6MTZ487ECN84FBB-2" }
+        - { class: cpu.m, os: "windows server 2025", date: 2026-12-14, evidence: "run:run_01M9V35Q6G08A6HJGZ49DVS4E7-2" }
+      derived_from:
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/tts/README.md", read: 2026-11-17 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/common/arg.cpp", read: 2026-11-17 }
+    steps:
+      - { id: register, kind: service, op: register, service: llama-server-speech }
+      - { id: start, kind: service, op: start, service: llama-server-speech }
+    verify:
+      - { id: healthy, kind: http_check, service: llama-server-speech, request: { method: GET, path: /health }, expect: { status: 200 } }
+      - id: speaks
+        kind: http_check
+        service: llama-server-speech
+        request: { method: POST, path: /v1/audio/speech, body_ref: proof/speech.json }
+        expect: { status: 200, body: { content_type: "audio/wav", min_bytes: 1000 } }
+    on_failure:
+      start:
+        - { alt: stop, do: abort }
+    rollback: auto

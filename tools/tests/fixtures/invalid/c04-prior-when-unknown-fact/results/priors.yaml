@@ -1,0 +1,19 @@
+# Synthetic test fixture (not KB content): `when` names a fact that does not exist
+priors_version: 1
+priors:
+  - id: prior.example-card.pp
+    coefficient: pp_reference_tps
+    reference_params_b: 1.0
+    backends: [vulkan]
+    when: { fact: "gpus[best].colour", eq: other }
+    value: 500
+    low: 200
+    high: 900
+    spread: p10-p90
+    rows: 6
+    basis: derived
+    derived: 2026-11-01
+    sources: [{ url: "https://example.org/benchmarks", read: 2026-11-01 }]
+sources:
+  - { url: "https://example.org/benchmarks", read: 2026-11-01 }
+reviewed: 2026-11-01

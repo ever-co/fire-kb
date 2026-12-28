@@ -1,0 +1,104 @@
+{
+  "Example-Org/Alpha-7B-GGUF": {
+    "status": 200,
+    "body": {
+      "_id": "000000000000000000000001",
+      "id": "Example-Org/Alpha-7B-GGUF",
+      "sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "gated": false,
+      "private": false,
+      "disabled": false,
+      "pipeline_tag": "text-generation",
+      "tags": ["gguf", "text-generation", "license:apache-2.0"],
+      "gguf": {
+        "total": 7241732096,
+        "architecture": "llama",
+        "context_length": 32768,
+        "chat_template": "{{ a long template the cache does not keep }}",
+        "eos_token": "</s>"
+      },
+      "siblings": [
+        { "rfilename": ".gitattributes", "blobId": "0000000000000000000000000000000000000001", "size": 1519 },
+        { "rfilename": "README.md", "blobId": "0000000000000000000000000000000000000002", "size": 4100 },
+        { "rfilename": "pytorch_model.bin", "blobId": "0000000000000000000000000000000000000003", "size": 900, "lfs": { "sha256": "ee00000000000000000000000000000000000000000000000000000000000001", "size": 900, "pointerSize": 130 } },
+        { "rfilename": "Alpha-7B-Q8_0.gguf", "blobId": "0000000000000000000000000000000000000004", "size": 7700000000, "lfs": { "sha256": "aa00000000000000000000000000000000000000000000000000000000000008", "size": 7700000000, "pointerSize": 135 } },
+        { "rfilename": "alt/alpha-7b.Q4_K_M.gguf", "blobId": "0000000000000000000000000000000000000005", "size": 4370000001, "lfs": { "sha256": "aa00000000000000000000000000000000000000000000000000000000000041", "size": 4370000001, "pointerSize": 135 } },
+        { "rfilename": "Alpha-7B-Q4_K_M.gguf", "blobId": "0000000000000000000000000000000000000006", "size": 4370000000, "lfs": { "sha256": "aa00000000000000000000000000000000000000000000000000000000000004", "size": 4370000000, "pointerSize": 135 } },
+        { "rfilename": "Alpha-7B-F16.gguf", "blobId": "0000000000000000000000000000000000000007", "size": 14500000000, "lfs": { "sha256": "aa00000000000000000000000000000000000000000000000000000000000016", "size": 14500000000, "pointerSize": 136 } },
+        { "rfilename": "mmproj-Alpha-7B-Q8_0.gguf", "blobId": "0000000000000000000000000000000000000008", "size": 900000000, "lfs": { "sha256": "aa000000000000000000000000000000000000000000000000000000000000aa", "size": 900000000, "pointerSize": 134 } },
+        { "rfilename": "Alpha-7B-Q3_K_M-00001-of-00002.gguf", "blobId": "0000000000000000000000000000000000000009", "size": 2000000000, "lfs": { "sha256": "aa00000000000000000000000000000000000000000000000000000000000031", "size": 2000000000, "pointerSize": 135 } },
+        { "rfilename": "Alpha-7B-Q3_K_M-00002-of-00002.gguf", "blobId": "000000000000000000000000000000000000000a", "size": 1500000000, "lfs": { "sha256": "aa00000000000000000000000000000000000000000000000000000000000032", "size": 1500000000, "pointerSize": 135 } },
+        { "rfilename": "tiny/Alpha-tiny-Q3_K_M.gguf", "blobId": "000000000000000000000000000000000000000b", "size": 2048 },
+        { "rfilename": "odd name/Alpha-7B-Q3_K_M.gguf", "blobId": "000000000000000000000000000000000000000c", "size": 3500000000, "lfs": { "sha256": "aa00000000000000000000000000000000000000000000000000000000000033", "size": 3500000000, "pointerSize": 135 } }
+      ]
+    }
+  },
+  "example/model-1b-GGUF": {
+    "status": 200,
+    "body": {
+      "_id": "000000000000000000000002",
+      "id": "example/model-1b-GGUF",
+      "sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+      "gated": "auto",
+      "private": false,
+      "disabled": false,
+      "pipeline_tag": "text-generation",
+      "tags": ["gguf", "text-generation", "license:mit"],
+      "gguf": { "total": 1100000000, "architecture": "example-arch", "context_length": 8192 },
+      "siblings": [
+        { "rfilename": "model-1b-Q8_0.gguf", "blobId": "0000000000000000000000000000000000000011", "size": 1200000000, "lfs": { "sha256": "bb00000000000000000000000000000000000000000000000000000000000008", "size": 1200000000, "pointerSize": 135 } },
+        { "rfilename": "model-1b-Q4_K_M.gguf", "blobId": "0000000000000000000000000000000000000012", "size": 700000000, "lfs": { "sha256": "1111111111111111111111111111111111111111111111111111111111111111", "size": 700000000, "pointerSize": 134 } }
+      ]
+    }
+  },
+  "example/gone-GGUF": {
+    "status": 401,
+    "body": { "error": "Invalid username or password." }
+  },
+  "example/only-f16-GGUF": {
+    "status": 200,
+    "body": {
+      "_id": "000000000000000000000007",
+      "id": "example/only-f16-GGUF",
+      "sha": "0707070707070707070707070707070707070707",
+      "gated": false,
+      "private": false,
+      "disabled": false,
+      "tags": ["gguf", "license:apache-2.0"],
+      "siblings": [
+        { "rfilename": "only-F16.gguf", "blobId": "0000000000000000000000000000000000000071", "size": 500000000, "lfs": { "sha256": "0700000000000000000000000000000000000000000000000000000000000016", "size": 500000000, "pointerSize": 134 } }
+      ]
+    }
+  },
+  "example/model-1b-curated-GGUF": {
+    "status": 200,
+    "body": {
+      "_id": "000000000000000000000008",
+      "id": "example/model-1b-curated-GGUF",
+      "sha": "0808080808080808080808080808080808080808",
+      "gated": false,
+      "private": false,
+      "disabled": false,
+      "tags": ["gguf", "license:mit"],
+      "siblings": [
+        { "rfilename": "model-1b-Q4_K_M.gguf", "blobId": "0000000000000000000000000000000000000081", "size": 700000000, "lfs": { "sha256": "2222222222222222222222222222222222222222222222222222222222222222", "size": 700000000, "pointerSize": 134 } }
+      ]
+    }
+  },
+  "example/nc-GGUF": {
+    "status": 200,
+    "body": {
+      "_id": "000000000000000000000009",
+      "id": "example/nc-GGUF",
+      "sha": "0909090909090909090909090909090909090909",
+      "gated": "manual",
+      "private": false,
+      "disabled": false,
+      "tags": ["gguf", "license:cc-by-nc-4.0"],
+      "gguf": { "total": 3000000000, "architecture": "odd arch name", "context_length": 0 },
+      "siblings": [
+        { "rfilename": "nc.Q3_K_M.gguf", "blobId": "0000000000000000000000000000000000000091", "size": 1500000000, "lfs": { "sha256": "0900000000000000000000000000000000000000000000000000000000000003", "size": 1500000000, "pointerSize": 135 } }
+      ]
+    }
+  }
+}

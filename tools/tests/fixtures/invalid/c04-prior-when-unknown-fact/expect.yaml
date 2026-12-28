@@ -1,0 +1,2 @@
+# Synthetic test fixture: a prior keyed on a fact the machine profile does not have. Overlay on valid/base; not KB content.
+codes: [C04_UNKNOWN_FACT]

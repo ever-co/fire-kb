@@ -1,0 +1,70 @@
+# The release archives of TensorFold 1.4.2, the build `engine.tensorfold` pins: one per platform the
+# publisher ships a binary for. Tag `v1.4.2` is an annotated tag on commit
+# 4781e2836f6fe6b01ac423480585fc4cad151317, released 2026-12-09; every value below was read on
+# 2026-12-13.
+#
+# Size and digest of each archive: the value the release API publishes for the asset (`size` and
+# `digest`). Two other statements of the same digest agree with it: the publisher's own checksum
+# file beside each archive, and the SHA-256 of the archive read once into memory. Fire needs
+# neither: a pinned digest is the check. They are recorded so that a reader knows the digest is the
+# publisher's.
+#
+# NOT VERIFIED: the signature beside each checksum file. DECISIONS.md K-40 says what was tried at an
+# earlier release; it was not tried again, and no statement here rests on it.
+#
+# What each archive becomes was counted from its own listing, read as a stream without unpacking it
+# and without running anything in it: one folder named `tensorfold-1.4.2-<platform>`, holding
+# `bin/tensorfold-native`, `lib/` with the grammar library structured output loads, licence and
+# notice files, `VERSION`, `RUNTIME.md` and a `SHA256SUMS` over every file. 37 entries each. The
+# Linux program is about eleven times the macOS one because the GPU code for four NVIDIA card
+# generations is built into it.
+#
+# All three are release assets of an Apache-2.0 project, fetched without an account: none is gated,
+# none needs a licence accepted first. The archives' third-party notices also carry model vendors'
+# licences; the notices name them for configuration fixtures, test files and reference ports of the
+# source tree, not for anything that limits what the archive may be used for, so no pin is
+# restricted. DECISIONS.md K-19 and K-64 say how that was read.
+- id: tensorfold.1.4.2.linux-x64.cuda
+  kind: engine-archive
+  urls: ["https://github.com/ashhart/TensorFold/releases/download/v1.4.2/tensorfold-1.4.2-linux-x86_64.tar.gz"]
+  bytes: 148650425
+  sha256: "0f1a2b8f6acc54a2610e4bd01bebca72c09e828d53473acac52e113d034c4698"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 559196668
+  entries: 37
+  note: Release asset tensorfold-1.4.2-linux-x86_64.tar.gz; size and digest from the release API, matching the publisher's checksum file.
+
+- id: tensorfold.1.4.2.linux-arm64.cuda
+  kind: engine-archive
+  urls: ["https://github.com/ashhart/TensorFold/releases/download/v1.4.2/tensorfold-1.4.2-linux-aarch64.tar.gz"]
+  bytes: 147781549
+  sha256: "f14e25a7c26db823379115b0b23a490da3e302991dce3c6b03144e8cd32211a3"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 554700924
+  entries: 37
+  note: Release asset tensorfold-1.4.2-linux-aarch64.tar.gz; size and digest from the release API, matching the publisher's checksum file.
+
+- id: tensorfold.1.4.2.macos-arm64.metal
+  kind: engine-archive
+  urls: ["https://github.com/ashhart/TensorFold/releases/download/v1.4.2/tensorfold-1.4.2-macos-arm64.tar.gz"]
+  bytes: 16709072
+  sha256: "07cb4a58f1de143aa5a8e353298a2c1648630d819ab54e8f1daacf593fbed9be"
+  licence: Apache-2.0
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: tar.gz
+  unpacked_bytes: 50614991
+  entries: 37
+  note: Release asset tensorfold-1.4.2-macos-arm64.tar.gz; size and digest from the release API, matching the publisher's checksum file.

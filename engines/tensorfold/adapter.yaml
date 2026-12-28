@@ -1,0 +1,12 @@
+# The one statement of this engine's routes that Fire reads (DECISIONS.md K-15, KR-16). Read from
+# the pinned build's documentation on 2026-12-13 (README.md, RUNBOOK.md and docs/api.md at tag
+# v1.4.2): the server answers the common chat and completion request shapes under the same paths
+# Fire serves them on, streams with the usage in a final event when a request asks for it, and
+# names the model by the name it was started with. So nothing is rewritten and there is no prefix.
+#
+# Only the two text routes Fire serves today are listed; the article's `api` says what else the
+# server offers. The routes are a fact of the pinned build and not of any model: a request reaches
+# the engine only for a model whose entry names a folder it loads (DECISIONS.md K-64).
+adapter:
+  kind: passthrough
+  routes: [chat, completions]

@@ -1,0 +1,8 @@
+# Synthetic test fixture (not KB content): a pin no recipe or model uses.
+- id: example.unused.tool
+  kind: tool
+  urls: ["https://example.org/releases/download/t1/tool.zip"]
+  bytes: 10
+  sha256: "4444444444444444444444444444444444444444444444444444444444444444"
+  licence: MIT
+  supply_chain: hashed-archive

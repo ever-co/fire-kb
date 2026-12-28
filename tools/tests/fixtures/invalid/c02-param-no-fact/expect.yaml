@@ -1,0 +1,2 @@
+# Synthetic test fixture: a parameter that reads the plan and does not say which fact. Overlay on valid/base; not KB content.
+codes: [C02_PARAM_NO_FACT]

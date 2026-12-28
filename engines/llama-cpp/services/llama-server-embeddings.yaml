@@ -1,0 +1,42 @@
+# llama.cpp's server for the `embeddings` slot (K07, D-K07-3, D-K07-8, D-K07-13, D-K07-21).
+#
+# One model in embedding mode, pooled as its own file says (the server's default when `--pooling` is
+# not given; Qwen3-Embedding's GGUF states last-token pooling). Fire plans the slot with its text
+# planner at a fixed context, the entry's `serving.max_input_tokens` (its D-F06-65), and the physical
+# batch and the batch are that context too: the server embeds an input in one physical batch, and a
+# longer one is refused rather than cut (server documentation at the pin). No chat template, no
+# context checkpoints, no prompt cache.
+#
+# Every definition of this engine repeats the engine's whole adapter in `api` (D-K07-8).
+service:
+  id: llama-server-embeddings
+  lifecycle: managed
+  exec:
+    bin:
+      windows: "{engine_dir}/llama-server.exe"
+      linux: "{engine_dir}/llama-{pin.build}/llama-server"
+      macos: "{engine_dir}/llama-{pin.build}/llama-server"
+    args: ["--host", "127.0.0.1", "--port", "{port}",
+           "--model", "{model_path}", "--alias", "{model_name}", "--embedding",
+           "--ctx-size", "{context}", "--parallel", "{sequences}", "--kv-unified",
+           "--ubatch-size", "{context}", "--batch-size", "{context}",
+           "--threads", "{threads}", "--fit", "off", "--cache-ram", "0",
+           { if: split, then: "--n-gpu-layers" }, { if: split, then: "{gpu_layers}" },
+           "--no-webui", "--offline"]
+    env: { LLAMA_API_KEY: "{upstream_key}" }
+  ready:
+    - { http: { method: GET, path: /health }, expect: { status: 200 }, timeout_s: 900 }
+  proof:
+    - http: { method: POST, path: /v1/embeddings, body_ref: proof/embed.json }
+      expect: { status: 200, json: { path: "usage.prompt_tokens", gte: 1 } }
+      timeout_s: 300
+  stop: { signal: term, grace_s: 10 }
+  restart: { policy: on-failure, max_in_10_min: 3 }
+  memory_claim: planner
+  devices:
+    cuda13: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+    cuda12: { order: runtime, identifier: uuid, env: CUDA_VISIBLE_DEVICES }
+    vulkan: { order: loader, identifier: vulkan_index, env: GGML_VK_VISIBLE_DEVICES }
+    metal: { order: single }
+  hardening: { self_update: off, usage_stats: off, cloud_features: off, network: none }
+  api: { adapter: passthrough, routes: [chat, completions, embeddings, rerank, audio_speech], auth: bearer }

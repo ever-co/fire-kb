@@ -1,0 +1,3 @@
+# Synthetic test fixture: an engine with a service definition and no adapter file. Overlay on valid/base; not KB content.
+codes: [C05_NO_ADAPTER]
+remove: ["engines/example/adapter.yaml"]

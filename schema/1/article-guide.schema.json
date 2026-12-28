@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/article-guide.schema.json",
+  "title": "Decision guide frontmatter (guides/<topic>.md)",
+  "description": "Explains a choice and, where it decides one, carries it as rules the filter applies (design §4.7).",
+  "type": "object",
+  "properties": {
+    "id": { "type": "string", "pattern": "^guide\\.[a-z0-9]+([.-][a-z0-9]+)*$" },
+    "type": { "const": "guide" },
+    "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "brief": { "type": "string", "minLength": 1, "maxLength": 400 },
+    "aliases": { "$ref": "common.schema.json#/$defs/aliases" },
+    "applies_to": { "$ref": "predicate.schema.json" },
+    "slots": { "$ref": "common.schema.json#/$defs/slots" },
+    "status": { "$ref": "common.schema.json#/$defs/status" },
+    "superseded_by": { "anyOf": [{ "$ref": "common.schema.json#/$defs/article_id" }, { "type": "null" }] },
+    "sources": { "$ref": "common.schema.json#/$defs/sources" },
+    "reviewed": { "$ref": "common.schema.json#/$defs/date" },
+
+    "decides": { "enum": ["engine", "model", "quant", "backend", "residency", "decline"] },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "when": { "$ref": "predicate.schema.json" },
+          "prefer": { "$ref": "#/$defs/choice_list" },
+          "avoid": { "$ref": "#/$defs/choice_list" },
+          "because": { "$ref": "common.schema.json#/$defs/short_text" }
+        },
+        "required": ["when", "because"],
+        "anyOf": [{ "required": ["prefer"] }, { "required": ["avoid"] }],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["id", "type", "title", "brief", "sources", "reviewed"],
+  "dependentRequired": { "rules": ["decides"] },
+  "additionalProperties": false,
+  "$defs": {
+    "choice_list": {
+      "description": "Article ids (engines, models), backends or quantisation labels, depending on what the guide decides.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "maxLength": 96 },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  }
+}

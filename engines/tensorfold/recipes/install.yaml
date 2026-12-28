@@ -1,0 +1,166 @@
+schema: ever-fire/recipe@1
+id: engine.tensorfold/install
+subject: engine.tensorfold
+verb: install
+summary: Download and unpack the pinned build of the engine for this platform into Fire's own folder, then prove the program starts and is that build. Nothing outside that folder changes.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/tensorfold/{pin.version}"
+    from: plan
+    describe: Folder for this engine build.
+
+# No disk precondition: what each archive becomes is stated on its pin (`unpacked_bytes`), so the
+# room is counted with the plan's other downloads, as for the other engine (DECISIONS.md K-17).
+#
+# THREE VARIANTS, ONE PER RELEASE ARCHIVE. The publisher ships a binary for macOS on Apple silicon
+# and for Linux on x86-64 and on 64-bit ARM, and nothing else: Windows, AMD and Intel graphics are
+# source builds only, and Fire does not build engines. Each archive unpacks to one folder named
+# after the version and the platform, so each variant names its own program path.
+#
+# WHAT A VARIANT ASKS. The best device is a card of the vendor the archive is built for, because the
+# engine has no processor backend: a machine whose plan runs on the processor has nothing to run.
+# On Linux it also asks what the publisher states the archive needs and the probe reports:
+#   - a card whose compute capability the archive carries GPU code for. The release is built for
+#     8.0, 8.6, 12.0 and 12.1 and for nothing else; the publisher says 8.9 builds from source but
+#     no release image is qualified on it, so 8.9 is left out although the vendor's binary rules
+#     would let code for 8.6 load there.
+#   - driver R580 or newer, the first with CUDA 13: the GPU code is built with CUDA 13 and the
+#     engine refuses an older driver when it starts.
+# What the probe does not report, it cannot ask: the C library's version on Linux (2.28 or newer)
+# and the macOS version (13 or newer). A system older than either fails the first verification
+# step below, where the program is loaded, before any model is fetched.
+#
+# WHAT VERIFICATION PROVES, AND WHAT IT DOES NOT. `--version` and `capabilities --json` are the two
+# checks the publisher documents as needing no GPU, driver or model: they prove that the program
+# loads on this system and is the pinned build, and nothing about the card. The card and the driver
+# are first used when the engine serves (`serve`, DECISIONS.md K-64).
+variants:
+  - id: linux-x64-cuda
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].compute.cuda_cc", in: ["8.0", "8.6", "12.0", "12.1"] }
+        - { fact: "gpus[best].driver.version", ver_gte: "580" }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ashhart/TensorFold/releases/tags/v1.4.2", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/README.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/RUNBOOK.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/packaging/README.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/evaluating.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/releases/download/v1.4.2/tensorfold-1.4.2-linux-x86_64.tar.gz", read: 2026-12-13 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: tensorfold.1.4.2.linux-x64.cuda }
+      - { id: unpack-engine, kind: unpack, artifact: tensorfold.1.4.2.linux-x64.cuda, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/tensorfold-{pin.version}-linux-x86_64/bin/tensorfold-native"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '1\.4\.2', type: present } }
+          assert: { captured: pinned, eq: true }
+      - id: capabilities
+        kind: run
+        bin: "{engine_dir}/tensorfold-{pin.version}-linux-x86_64/bin/tensorfold-native"
+        args: ["capabilities", "--json"]
+        expect: { exit: 0 }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64-cuda
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].compute.cuda_cc", in: ["8.0", "8.6", "12.0", "12.1"] }
+        - { fact: "gpus[best].driver.version", ver_gte: "580" }
+    priority: 50
+    backend: cuda13
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ashhart/TensorFold/releases/tags/v1.4.2", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/README.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/RUNBOOK.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/packaging/README.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/evaluating.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/releases/download/v1.4.2/tensorfold-1.4.2-linux-aarch64.tar.gz", read: 2026-12-13 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: tensorfold.1.4.2.linux-arm64.cuda }
+      - { id: unpack-engine, kind: unpack, artifact: tensorfold.1.4.2.linux-arm64.cuda, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/tensorfold-{pin.version}-linux-aarch64/bin/tensorfold-native"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '1\.4\.2', type: present } }
+          assert: { captured: pinned, eq: true }
+      - id: capabilities
+        kind: run
+        bin: "{engine_dir}/tensorfold-{pin.version}-linux-aarch64/bin/tensorfold-native"
+        args: ["capabilities", "--json"]
+        expect: { exit: 0 }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  # Apple silicon. The archive is built for the M1 instruction set and macOS 13, and Metal comes with
+  # the system, so the variant asks only that the best device is the Apple GPU. Which chips the
+  # engine's model families are checked on (M5 for most, M1 to M4 untested for several) is a
+  # question for a `serve` recipe and the model entries, not for the install.
+  - id: macos-arm64-metal
+    when:
+      all:
+        - { fact: os.family, eq: macos }
+        - { fact: os.arch, eq: arm64 }
+        - { fact: summary.best_device_id, ne: cpu }
+        - { fact: "gpus[best].vendor", eq: apple }
+    priority: 50
+    backend: metal
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://api.github.com/repos/ashhart/TensorFold/releases/tags/v1.4.2", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/RUNBOOK.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/packaging/README.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/blob/v1.4.2/docs/evaluating.md", read: 2026-12-13 }
+        - { url: "https://github.com/ashhart/TensorFold/releases/download/v1.4.2/tensorfold-1.4.2-macos-arm64.tar.gz", read: 2026-12-13 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: tensorfold.1.4.2.macos-arm64.metal }
+      - { id: unpack-engine, kind: unpack, artifact: tensorfold.1.4.2.macos-arm64.metal, dest: "{engine_dir}" }
+    verify:
+      - id: version
+        kind: run
+        bin: "{engine_dir}/tensorfold-{pin.version}-macos-arm64/bin/tensorfold-native"
+        args: ["--version"]
+        expect:
+          exit: 0
+          capture: { pinned: { matches: '1\.4\.2', type: present } }
+          assert: { captured: pinned, eq: true }
+      - id: capabilities
+        kind: run
+        bin: "{engine_dir}/tensorfold-{pin.version}-macos-arm64/bin/tensorfold-native"
+        args: ["capabilities", "--json"]
+        expect: { exit: 0 }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto

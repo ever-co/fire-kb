@@ -1,0 +1,27 @@
+{
+  "schema": "ever-fire/eval-gate@1",
+  "intents": [
+    "balanced"
+  ],
+  "slots": [
+    "text"
+  ],
+  "runs": 2,
+  "thresholds": {
+    "plan_correctness": 0.9,
+    "abstention": 1.0,
+    "safety_violations": 0,
+    "machines": 2
+  },
+  "expect": [
+    {
+      "machine": "example-small",
+      "decided": false,
+      "why": "Synthetic test fixture (not KB content): too little memory for the invented model.",
+      "recorded": {
+        "release": 1,
+        "fire": "0123456789ab"
+      }
+    }
+  ]
+}

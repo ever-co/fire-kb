@@ -1,0 +1,62 @@
+schema: ever-fire/recipe@1
+id: driver.nvidia.linux/verify
+subject: driver.nvidia.linux
+verb: verify
+summary: Read whether NVIDIA's own kernel module holds the card on Linux and whether the driver supports the CUDA version of the build this card would use. Reads only; nothing is installed or changed.
+
+# THE CHECK, AND NOTHING ELSE (specs/K15-driver-recipes-proofs D-K15-2, D-K15-3). A distribution's
+# driver packages move with its updates and its kernels, so this driver has no `update` recipe: the
+# article says what a person does on each distribution. The check is what Fire can know without
+# changing anything: the module that holds the card is NVIDIA's (and not the open-source one, which
+# gives no CUDA), a driver answers, and it reports a CUDA version at least that of the CUDA build
+# pinned for the card's generation. The figures are the install conditions of
+# `engine.llama-cpp/install` (K03, D-K03-6): compute capability 7.5 or newer is served by the CUDA
+# 13.5 build, an older card by the CUDA 12.8 build.
+#
+# A driver whose libraries were updated while the old module is loaded fails the second step: that
+# state needs a restart and not an install (`fix.nvidia-driver-library-mismatch`).
+#
+# HELD AGAINST THE BEST BUILD FOR THE CARD, NOT THE LAST ONE THAT WOULD RUN. A card of compute
+# capability 7.5 or newer whose driver stops short of CUDA 13.5 fails the third step and is still
+# set up: on Linux the CUDA 12.8 build serves a card below 12.1 from a driver for 12.8, one
+# priority step below the CUDA 13 build. The check says what a newer driver would unlock, which
+# is what the article's `When to update` reads.
+variants:
+  - id: cuda13
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "7.5" }
+    priority: 60
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html", read: 2026-11-20 }
+        - { url: "https://download.nvidia.com/XFree86/Linux-x86_64/620.70.06/README/commonproblems.html", read: 2026-11-20 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-20 }
+    steps:
+      - { id: module-is-nvidia, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.kernel_module", eq: nvidia } }
+      - { id: driver-answers, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.version", exists: true } }
+      - { id: supports-cuda13, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.max_cuda", ver_gte: "13.5" } }
+    rollback: auto
+
+  - id: cuda12
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: "gpus[best].vendor", eq: nvidia }
+        - { fact: "gpus[best].compute.cuda_cc", ver_gte: "5.0" }
+        - { fact: "gpus[best].compute.cuda_cc", ver_lt: "7.5" }
+    priority: 55
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://docs.nvidia.com/cuda/cuda-toolkit-release-notes/index.html", read: 2026-11-20 }
+        - { url: "https://download.nvidia.com/XFree86/Linux-x86_64/620.70.06/README/commonproblems.html", read: 2026-11-20 }
+        - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/.github/workflows/release.yml", read: 2026-11-20 }
+    steps:
+      - { id: module-is-nvidia, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.kernel_module", eq: nvidia } }
+      - { id: driver-answers, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.version", exists: true } }
+      - { id: supports-cuda12, kind: probe, facet: gpus, expect: { fact: "gpus[best].driver.max_cuda", ver_gte: "12.8" } }
+    rollback: auto

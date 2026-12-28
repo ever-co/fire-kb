@@ -1,0 +1,8 @@
+{
+  "schema": "ever-fire/machine-profile",
+  "note": "Synthetic test fixture (not KB content): an invented machine.",
+  "memory": {
+    "total_bytes": 34359738368,
+    "available_bytes": 17179869184
+  }
+}

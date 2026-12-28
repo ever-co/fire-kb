@@ -1,0 +1,196 @@
+{
+ "example/text-GGUF": {
+  "status": 200,
+  "body": {
+   "_id": "000000000000000000000101",
+   "id": "example/text-GGUF",
+   "sha": "1111111111111111111111111111111111111111",
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "pipeline_tag": "text-generation",
+   "tags": [
+    "gguf",
+    "text-generation",
+    "license:mit",
+    "region:us"
+   ],
+   "siblings": [
+    {
+     "rfilename": "README.md",
+     "blobId": "ffffffffffffffffffffffffffffffffffffffff",
+     "size": 900
+    },
+    {
+     "rfilename": "text-Q4_K_M.gguf",
+     "blobId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "size": 2000000000,
+     "lfs": {
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 2000000000,
+      "pointerSize": 135
+     }
+    }
+   ]
+  }
+ },
+ "example/vision-GGUF": {
+  "status": 200,
+  "body": {
+   "_id": "000000000000000000000102",
+   "id": "example/vision-GGUF",
+   "sha": "2222222222222222222222222222222222222222",
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "pipeline_tag": "image-text-to-text",
+   "tags": [
+    "gguf",
+    "image-text-to-text",
+    "base_model:example/vision",
+    "license:apache-2.0",
+    "region:us"
+   ],
+   "gguf": {
+    "total": 400000000,
+    "architecture": "clip"
+   },
+   "siblings": [
+    {
+     "rfilename": "README.md",
+     "blobId": "ffffffffffffffffffffffffffffffffffffffff",
+     "size": 900
+    },
+    {
+     "rfilename": "mmproj-vision-F16.gguf",
+     "blobId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "size": 800000000,
+     "lfs": {
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "size": 800000000,
+      "pointerSize": 135
+     }
+    },
+    {
+     "rfilename": "vision-Q8_0.gguf",
+     "blobId": "cccccccccccccccccccccccccccccccccccccccc",
+     "size": 4000000000,
+     "lfs": {
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "size": 4000000000,
+      "pointerSize": 135
+     }
+    }
+   ]
+  }
+ },
+ "example/untagged-llama-GGUF": {
+  "status": 200,
+  "body": {
+   "_id": "000000000000000000000104",
+   "id": "example/untagged-llama-GGUF",
+   "sha": "4444444444444444444444444444444444444444",
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "tags": [
+    "gguf",
+    "base_model:quantized:example/untagged-llama",
+    "license:mit",
+    "region:us"
+   ],
+   "gguf": {
+    "total": 3000000000,
+    "architecture": "llama",
+    "context_length": 4096
+   },
+   "siblings": [
+    {
+     "rfilename": "README.md",
+     "blobId": "ffffffffffffffffffffffffffffffffffffffff",
+     "size": 900
+    },
+    {
+     "rfilename": "untagged-llama-Q4_K_M.gguf",
+     "blobId": "dddddddddddddddddddddddddddddddddddddddd",
+     "size": 1900000000,
+     "lfs": {
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "size": 1900000000,
+      "pointerSize": 135
+     }
+    }
+   ]
+  }
+ },
+ "example/untagged-picture-GGUF": {
+  "status": 200,
+  "body": {
+   "_id": "000000000000000000000105",
+   "id": "example/untagged-picture-GGUF",
+   "sha": "5555555555555555555555555555555555555555",
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "tags": [
+    "gguf",
+    "license:mit",
+    "region:us"
+   ],
+   "gguf": {
+    "total": 12000000000,
+    "architecture": "picture-arch"
+   },
+   "siblings": [
+    {
+     "rfilename": "README.md",
+     "blobId": "ffffffffffffffffffffffffffffffffffffffff",
+     "size": 900
+    },
+    {
+     "rfilename": "picture-Q8_0.gguf",
+     "blobId": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+     "size": 12500000000,
+     "lfs": {
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "size": 12500000000,
+      "pointerSize": 135
+     }
+    }
+   ]
+  }
+ },
+ "example/untagged-silent-GGUF": {
+  "status": 200,
+  "body": {
+   "_id": "000000000000000000000106",
+   "id": "example/untagged-silent-GGUF",
+   "sha": "6666666666666666666666666666666666666666",
+   "gated": false,
+   "private": false,
+   "disabled": false,
+   "tags": [
+    "gguf",
+    "license:mit",
+    "region:us"
+   ],
+   "siblings": [
+    {
+     "rfilename": "README.md",
+     "blobId": "ffffffffffffffffffffffffffffffffffffffff",
+     "size": 900
+    },
+    {
+     "rfilename": "silent-Q8_0.gguf",
+     "blobId": "9999999999999999999999999999999999999999",
+     "size": 1000000000,
+     "lfs": {
+      "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+      "size": 1000000000,
+      "pointerSize": 135
+     }
+    }
+   ]
+  }
+ }
+}

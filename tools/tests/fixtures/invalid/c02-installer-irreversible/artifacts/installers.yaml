@@ -1,0 +1,12 @@
+# Synthetic test fixture (not KB content): an installer pin on the reserved example.org domain.
+- id: example.driver.installer
+  kind: driver-installer
+  urls: ["https://example.org/releases/download/d1/example-driver-installer.exe"]
+  bytes: 2048
+  sha256: "4444444444444444444444444444444444444444444444444444444444444444"
+  licence: MIT
+  restricted: none
+  requires_acceptance: false
+  gated: false
+  supply_chain: hashed-archive
+  format: exe

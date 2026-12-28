@@ -1,0 +1,56 @@
+# Synthetic test fixture (not KB content): two per-architecture variants, one verified by a recorded run.
+schema: ever-fire/recipe@1
+id: engine.example/install
+subject: engine.example
+verb: install
+summary: Install the pinned example build into Fire's engines folder. Nothing outside Fire's folder changes.
+
+params:
+  engine_dir:
+    type: ref
+    ref: fire_path
+    default: "engines/example/{pin.build}"
+    from: plan
+    describe: Folder for this engine build.
+
+requires:
+  - { fact: "storage[state_root].free_bytes", gte: { artifacts_total: 2.0 } }
+
+variants:
+  - id: linux-x64
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: x86_64 }
+    priority: 50
+    provenance:
+      status: verified
+      verified_on:
+        - { class: cpu.m, os: linux 6.8, date: 2026-11-02, evidence: "run:run-example-1" }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: example.engine.linux-x64 }
+      - { id: unpack-engine, kind: unpack, artifact: example.engine.linux-x64, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/example-server", args: ["--version"], expect: { exit: 0, capture: { build: { matches: "b[0-9]{3}", type: first } } } }
+      - { id: again, kind: run, bin: "{engine_dir}/example-server", args: ["--check", "{build}"], expect: { exit: 0 } }
+    on_failure:
+      version:
+        - { alt: stop, do: abort }
+    rollback: auto
+
+  - id: linux-arm64
+    when:
+      all:
+        - { fact: os.family, eq: linux }
+        - { fact: os.arch, eq: arm64 }
+    priority: 50
+    provenance:
+      status: derived
+      derived_from:
+        - { url: "https://example.org/engine/releases", read: 2026-11-01 }
+    steps:
+      - { id: get-engine, kind: fetch, artifact: example.engine.linux-arm64 }
+      - { id: unpack-engine, kind: unpack, artifact: example.engine.linux-arm64, dest: "{engine_dir}" }
+    verify:
+      - { id: version, kind: run, bin: "{engine_dir}/example-server", args: ["--version"], expect: { exit: 0 } }
+    rollback: auto

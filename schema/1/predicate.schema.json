@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.ever.co/ever-fire/kb@1/predicate.schema.json",
+  "title": "Predicate",
+  "description": "The one closed condition form of the KB (design §3.3): combinators all / any / not, or one fact term with exactly one operator. Data evaluated by Fire; there is no expression language.",
+  "$ref": "#/$defs/predicate",
+  "$defs": {
+    "predicate": {
+      "type": "object",
+      "properties": {
+        "all": { "type": "array", "items": { "$ref": "#/$defs/predicate" }, "minItems": 1 },
+        "any": { "type": "array", "items": { "$ref": "#/$defs/predicate" }, "minItems": 1 },
+        "not": { "$ref": "#/$defs/predicate" },
+        "fact": { "$ref": "#/$defs/fact_path" },
+        "eq": { "$ref": "#/$defs/scalar_or_computed" },
+        "ne": { "$ref": "#/$defs/scalar_or_computed" },
+        "in": { "$ref": "#/$defs/scalar_list" },
+        "has": { "$ref": "#/$defs/scalar" },
+        "has_any": { "$ref": "#/$defs/scalar_list" },
+        "has_all": { "$ref": "#/$defs/scalar_list" },
+        "gt": { "$ref": "#/$defs/number_or_computed" },
+        "gte": { "$ref": "#/$defs/number_or_computed" },
+        "lt": { "$ref": "#/$defs/number_or_computed" },
+        "lte": { "$ref": "#/$defs/number_or_computed" },
+        "ver_gte": { "$ref": "https://schemas.ever.co/ever-fire/kb@1/common.schema.json#/$defs/version" },
+        "ver_lt": { "$ref": "https://schemas.ever.co/ever-fire/kb@1/common.schema.json#/$defs/version" },
+        "exists": { "type": "boolean" },
+        "matches": {
+          "description": "An anchored regular expression (it must start with `^`), on enum-like strings only.",
+          "type": "string",
+          "pattern": "^\\^",
+          "maxLength": 256
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        { "required": ["all"], "maxProperties": 1 },
+        { "required": ["any"], "maxProperties": 1 },
+        { "required": ["not"], "maxProperties": 1 },
+        {
+          "required": ["fact"],
+          "minProperties": 2,
+          "maxProperties": 2,
+          "not": { "anyOf": [{ "required": ["all"] }, { "required": ["any"] }, { "required": ["not"] }] }
+        }
+      ]
+    },
+    "fact_path": {
+      "description": "A path into the machine profile (`os`, `cpu`, `memory`, `gpus[best|candidate|any|all]`, `storage[model_store|state_root]`, `power`, `network`, `summary`), the plan (`plan`), what is installed (`installed`), what the release's scan found (`found`, F02 D-F02-83) or the load a measurement ran under (`load`). `gpus[candidate]` is the one card a best-device rule is being evaluated against and is accepted only inside the `best_device` section of classes/rules.yaml (best-device.schema.json); everywhere else `gpus[best]` is the card that section chose. `load` is what the machine was doing while a measurement ran, sampled by Fire around it; it exists only then, so it is accepted only in the `require` of a benchmark profile (bench-profile.schema.json).",
+      "type": "string",
+      "pattern": "^(os|cpu|memory|power|network|summary|plan|installed|load|found|gpus\\[(best|candidate|any|all)\\]|storage\\[(model_store|state_root)\\])(\\.[a-z0-9_]+)*$",
+      "maxLength": 128
+    },
+    "scalar": {
+      "type": ["string", "number", "boolean"]
+    },
+    "scalar_list": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/scalar" },
+      "minItems": 1
+    },
+    "computed": {
+      "description": "A named computed value: `artifacts_total: <factor>` is the variant's download size times the factor.",
+      "type": "object",
+      "properties": {
+        "artifacts_total": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 }
+      },
+      "required": ["artifacts_total"],
+      "additionalProperties": false
+    },
+    "scalar_or_computed": {
+      "anyOf": [{ "$ref": "#/$defs/scalar" }, { "$ref": "#/$defs/computed" }]
+    },
+    "number_or_computed": {
+      "anyOf": [{ "type": "number" }, { "$ref": "#/$defs/computed" }]
+    }
+  }
+}

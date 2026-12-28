@@ -1,0 +1,15 @@
+# Synthetic test fixture (not KB content): a label whose threshold is not above the one before it. Overlay on valid/base.
+large_download_bytes: 4294967296
+tuning: { budget_seconds: 300, stop_gain_below_percent: 2, basis: proposal, note: "Invented for the fixture." }
+# The class rules of this fixture keep a margin on the processor path, so the planner's own is
+# stated, and stated as nothing: one margin, kept once. One key for each place a model can sit.
+headroom: { vram_gib: 1, unified_gib: 0, processor_gib: 0, ram_gib: 2 }
+# How full a plan is, as a word: the first entry a plan's share of usable memory is below.
+fill_labels:
+  - { id: room, below: 0.9 }
+  - { id: snug, below: 0.7 }
+  - { id: tight }
+review_interval_days: { engine: 90, guide: 180 }
+sources:
+  - { url: "https://example.org/thresholds", read: 2026-11-01 }
+reviewed: 2026-11-01

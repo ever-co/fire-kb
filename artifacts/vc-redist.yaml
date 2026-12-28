@@ -1,0 +1,45 @@
+# Microsoft's Visual C++ redistributable, which `engine.llama-cpp/install` runs where the probe says the
+# runtime is missing (specs/K06-m4-workloads-serve D-K06-4): every program and library of every Windows
+# archive of the engine imports `VCRUNTIME140.dll` and `MSVCP140.dll` from the system folder, and no
+# archive carries them.
+#
+# HOW THE PIN IS KEPT. Microsoft's permalinks on its "latest supported" page
+# (https://aka.ms/vc14/vc_redist.x64.exe, …arm64.exe) move with every release and cannot be a pin.
+# Each resolves to an address on download.visualstudio.microsoft.com of the form
+# `/download/pr/<id>/<the file's SHA-256 in upper case>/<file>`: the digest is in the path, so the
+# address names one file (policy/hosts.yaml). That address is the pin's URL; the digest is the one in
+# the path, and the package manifest of the same version in microsoft/winget-pkgs states the same
+# address and digest; the size is the server's `Content-Length`, asked with a HEAD request. Nothing was
+# downloaded. Read on 2026-11-16, version 14.52.37029.0, released 2026-11-06. Moving it: read the
+# permalink's target, check it against that version's manifest, write both pins. The Visual Studio
+# 2022 permalink (aka.ms/vs/17/release/…) resolves to an older file and is not used.
+#
+# LICENCE. Microsoft's own terms for the runtime, which the installer shows; named without the `+`
+# the field's pattern does not take. Not an open-source licence, and not one that restricts what the
+# result is used for. Fire does not redistribute it: each machine fetches it from Microsoft.
+
+- id: vc-redist.14.52.37029.win-x64
+  kind: driver-installer
+  urls: ["https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/9C02C9ED120F671B900E6B9471D890E3B2414117A7E53F4AE2E855466FA2B7C9/VC_redist.x64.exe"]
+  bytes: 18863624
+  sha256: "9c02c9ed120f671b900e6b9471d890e3b2414117a7e53f4ae2e855466fa2b7c9"
+  licence: "custom:Microsoft Visual C Runtime licence terms"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: exe
+  note: VC_redist.x64.exe 14.52.37029.0, the Visual C++ v14 runtime for x64; digest from its address and the winget manifest, size by HEAD.
+
+- id: vc-redist.14.52.37029.win-arm64
+  kind: driver-installer
+  urls: ["https://download.visualstudio.microsoft.com/download/pr/78d061c5-9ef3-42ab-98ed-3309d1095dc4/3C81BCF5B06156858362400D7066F65ECE38E8ACCB5E687FC65BEF5735F31FFC/VC_redist.arm64.exe"]
+  bytes: 11967280
+  sha256: "3c81bcf5b06156858362400d7066f65ece38e8accb5e687fc65bef5735f31ffc"
+  licence: "custom:Microsoft Visual C Runtime licence terms"
+  restricted: none
+  requires_acceptance: false
+  supply_chain: hashed-archive
+  gated: false
+  format: exe
+  note: VC_redist.arm64.exe 14.52.37029.0, the Visual C++ v14 runtime for 64-bit ARM; digest from its address and the winget manifest, size by HEAD.

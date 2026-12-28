@@ -1,0 +1,2 @@
+# Synthetic test fixture: a speech-to-text entry of an engine whose buffer term reads a vocabulary the entry does not state. Overlay on valid/base; not KB content.
+codes: [C01_BUFFER_INPUTS_MISSING]

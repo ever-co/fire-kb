@@ -1,0 +1,22 @@
+{
+  "name": "apple-16gb",
+  "base": "apple-silicon-laptop",
+  "why": "The written Apple-silicon laptop at the entry size of its line: unified memory small enough that the choice is among the smaller candidates.",
+  "changes": [
+    {
+      "fact": "/memory/total_bytes",
+      "to": 17179869184,
+      "why": "The entry configuration."
+    },
+    {
+      "fact": "/memory/gpu_wired_limit_bytes",
+      "to": 12884901888,
+      "why": "Three quarters of it may be wired for graphics, as on the base."
+    },
+    {
+      "fact": "/gpus/0/shared_memory_bytes",
+      "to": 17179869184,
+      "why": "The graphics device shares all of it."
+    }
+  ]
+}

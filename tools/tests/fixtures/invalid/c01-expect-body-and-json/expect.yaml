@@ -1,0 +1,2 @@
+# Synthetic test fixture: an expectation on a body and on JSON at once. Overlay on valid/base; not KB content.
+codes: [C01_DATA_SCHEMA]
