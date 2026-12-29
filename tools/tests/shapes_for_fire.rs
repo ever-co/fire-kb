@@ -144,6 +144,29 @@ fn every_shape_written_as_meant_validates() {
 }
 
 #[test]
+fn seven_zip_survives_validation_and_compilation_for_both_unpack_pins() {
+    let tree = with_every_shape("shapes-seven-zip");
+    let pins = tree.join(PINS);
+    let original = std::fs::read_to_string(&pins).unwrap();
+    assert_eq!(original.matches("format: tar.gz").count(), 2);
+    std::fs::write(&pins, original.replace("tar.gz", "7z")).unwrap();
+    assert!(codes(&tree).is_empty(), "{:?}", codes(&tree));
+    let compiled = compile(&tree, "edge", &temp_dir("shapes-seven-zip-out"), 7);
+    let archive = std::fs::read(compiled.bundle_path).unwrap();
+    let files = kb::bundle::unpack(&archive, kb::bundle::Limits::default()).unwrap();
+    let data: serde_json::Value = serde_json::from_slice(&files["index/artifacts.json"]).unwrap();
+    for id in ["example.engine.linux-x64", "example.engine.linux-arm64"] {
+        let item = data["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|item| item["pin"]["id"] == id)
+            .unwrap();
+        assert_eq!(item["pin"]["format"], "7z");
+    }
+}
+
+#[test]
 fn the_same_tree_compiles_and_carries_each_member_into_its_index() {
     // What Fire reads is the compiled index, not the files: a member the compiler dropped would
     // validate here and never arrive.

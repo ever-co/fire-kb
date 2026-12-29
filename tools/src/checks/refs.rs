@@ -11,7 +11,7 @@ use crate::repo::{Doc, Kb};
 use crate::safety::{expand_artifact, step_artifact_refs};
 
 /// The formats an `unpack` step reads (artifacts.schema.json, `archive_format`).
-pub const ARCHIVE_FORMATS: &[&str] = &["zip", "tar.gz", "tar.zst", "tar.xz"];
+pub const ARCHIVE_FORMATS: &[&str] = &["zip", "tar.gz", "tar.zst", "tar.xz", "7z"];
 
 /// The formats an `installer` step runs (spec F04, D-F04-82; K04, D-K04-9): a program, the
 /// installer services' packages of Windows and macOS, and Linux's two package files.
@@ -1952,6 +1952,18 @@ mod tests {
     use super::*;
 
     use serde_json::json;
+
+    #[test]
+    fn unpack_formats_match_the_schema_and_include_seven_zip() {
+        let schema: Value =
+            serde_json::from_str(include_str!("../../../schema/1/artifacts.schema.json")).unwrap();
+        assert_eq!(
+            json!(ARCHIVE_FORMATS),
+            schema["$defs"]["archive_format"]["enum"]
+        );
+        assert!(ARCHIVE_FORMATS.contains(&"7z"));
+        assert!(!INSTALLER_FORMATS.contains(&"7z"));
+    }
 
     #[test]
     fn live_server_needs_a_processor_fallback_and_closed_argument_vectors() {
