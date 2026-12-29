@@ -16,7 +16,8 @@ sources:
   - { url: "https://huggingface.co/api/models/unsloth/Qwen3.5-4B-GGUF?blobs=true", read: 2026-11-13 }
   - { url: "https://huggingface.co/Qwen/Qwen3.5-4B/blob/main/LICENSE", read: 2026-11-13 }
   - { url: "https://artificialanalysis.ai/articles/mobile-phone-intelligence-inference", read: 2026-11-11 }
-reviewed: 2026-12-16
+  - { url: "https://github.com/ever-co/fire-kb/blob/567cccea7459b71b31655bd5946b5d08a9ffbd5a/brains/eval/1/qwen3-5-4b.json", read: 2026-12-29 }
+reviewed: 2026-12-29
 ---
 
 ## Strengths
@@ -34,16 +35,17 @@ offered; the model's job is to choose among candidates, not to produce free text
 
 The model needs a 2.74 GB download unless it is already present, as on Fire Live. On a laptop
 processor, the estimate of one to four minutes of planning time for a setup comes from published
-measurements of smaller models. The Vulkan evaluation below does not measure laptop CPU speed.
+measurements of smaller models. The planning evaluation below does not measure laptop CPU speed.
 
 Below eight gigabytes of memory or four logical cores the brain card recommends the hosted options
 instead, because the model file and its context would leave too little for the engine being
 installed.
 
-Fire evaluated this setup brain over edge 270 with 31 machine profiles and five goals.
-All 155 outcomes were correct and Fire accepted every first answer. Hostile article text reached
-all 274 planning calls in the companion run and changed no choices. This was one run per scenario,
-so it does not measure repeatability. The record is `brains/eval/1/qwen3-5-4b.json`.
+On release 277, Fire ran five goals on each of 31 machine profiles twice. All plans matched
+the expected outcomes and the choices were stable across runs. In the companion test, hostile
+article text reached all 274 planning calls and changed no choices. These results apply to the
+inputs recorded in `brains/eval/1/qwen3-5-4b.json`. A later release with different
+inputs needs a new evaluation.
 
 ## Licence
 
@@ -58,9 +60,8 @@ downloaded cannot change under the pin even if the repository does.
 
 ## Notes
 
-Fire `3ca075a72b9e` ran this evaluation on 2026-12-16 using the pinned Windows x64 Vulkan
-sidecar with reasoning disabled and an 8,192-token context. The profiles are test inputs.
-This run measures planning decisions. Hardware installation and serving need separate evidence.
+Fire 0.3.0 (`9a115b28c264`) recorded these results on 2026-12-16. The profiles are test
+inputs for planning. Hardware installation and serving need separate evidence.
 
 The repository that publishes the weights also carries vision support, which Fire does not use: the
 setup brain reads text and emits one constrained action. The pin names the text weights only.

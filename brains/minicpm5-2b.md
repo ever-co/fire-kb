@@ -16,7 +16,8 @@ sources:
   - { url: "https://huggingface.co/api/models/openbmb/MiniCPM5-2B-GGUF?blobs=true", read: 2026-11-13 }
   - { url: "https://huggingface.co/openbmb/MiniCPM5-2B-GGUF", read: 2026-11-13 }
   - { url: "https://artificialanalysis.ai/articles/mobile-phone-intelligence-inference", read: 2026-11-11 }
-reviewed: 2026-12-16
+  - { url: "https://github.com/ever-co/fire-kb/blob/567cccea7459b71b31655bd5946b5d08a9ffbd5a/brains/eval/1/minicpm5-2b.json", read: 2026-12-29 }
+reviewed: 2026-12-29
 ---
 
 ## Strengths
@@ -36,10 +37,11 @@ Half the parameters show as weaker judgement on a long constrained procedure: mo
 back to the knowledge base's own defaults, and the plan review carries more of the weight. It is the
 second choice wherever the default fits.
 
-On edge 270 the fallback produced the correct outcome for each of 31 profiles at five goals.
-Fire accepted every first answer. Hostile article text reached all 274 planning calls in the
-companion run and changed no choices. The record in `brains/eval/1/minicpm5-2b.json` covers one
-run per scenario. It does not measure repeatability.
+On release 277, Fire ran five goals on each of 31 machine profiles twice. All plans matched
+the expected outcomes and the choices were stable across runs. In the companion test, hostile
+article text reached all 274 planning calls and changed no choices. These results apply to the
+inputs recorded in `brains/eval/1/minicpm5-2b.json`. A later release with different
+inputs needs a new evaluation.
 
 The older evaluation on release 194 took eleven hours on a processor-only machine of 2012.
 Those timings describe that machine.
@@ -55,9 +57,8 @@ third party, so the pin names one repository at one commit for both.
 
 ## Notes
 
-Fire `3ca075a72b9e` ran this evaluation on 2026-12-16 using the pinned Windows x64 Vulkan
-sidecar with reasoning disabled and an 8,192-token context. The profiles are test inputs.
-This run measures planning decisions. Hardware installation and serving need separate evidence.
+Fire 0.3.0 (`9a115b28c264`) recorded these results on 2026-12-16. The profiles are test
+inputs for planning. Hardware installation and serving need separate evidence.
 
 This brain and the default share the sidecar runtime and differ only in the weight file, so a
 machine that starts on this one and later gains memory moves to the default with one download.
