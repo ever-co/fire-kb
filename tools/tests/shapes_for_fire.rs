@@ -55,6 +55,57 @@ fn has(tree: &Path, code: &str, file: &str) -> bool {
     codes(tree).contains(&format!("{code} {file}"))
 }
 
+const MEDIA: &str = "engines/media/adapter.yaml";
+const RESULT: &str = "result: /media/v1/jobs/{id}/output";
+const NAMED: &str = "result: /media/v1/jobs/{id}/{result}\n    result_at: data.outputs[0].name";
+
+#[test]
+fn a_job_can_fetch_a_result_named_in_its_status() {
+    let tree = base_copy("job-named-output");
+    swap(&tree, MEDIA, RESULT, NAMED);
+    assert_eq!(codes(&tree), Vec::<String>::new());
+    let built = compile(&tree, "edge", &temp_dir("job-named-index"), 7);
+    let archive = std::fs::read(built.bundle_path).unwrap();
+    let files = kb::bundle::unpack(&archive, kb::bundle::Limits::default()).unwrap();
+    let index: serde_json::Value = serde_json::from_slice(&files["index/adapters.json"]).unwrap();
+    let media = index["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["engine"] == "engine.media")
+        .unwrap();
+    let jobs = &media["adapter"]["jobs"];
+    assert_eq!(jobs["result"], "/media/v1/jobs/{id}/{result}");
+    assert_eq!(jobs["result_at"], "data.outputs[0].name");
+}
+
+#[test]
+fn a_job_must_pair_a_name_with_one_result_segment_and_poll_by_id() {
+    for (n, (from, to)) in [
+        ("{id}/{result}", "{id}/output"),
+        ("{id}/{result}", "{id}/{result}/{result}"),
+        ("{id}/{result}", "{id}/{result}.mp4"),
+        ("{id}/{result}", "{id}/{id}/{result}"),
+        ("{id}/{result}", "{id}/{result}}"),
+        ("submit: /media/v1/video", "submit: /media/v1/{id}"),
+        ("    result_at: data.outputs[0].name\n", ""),
+        ("status: /media/v1/jobs/{id}", "status: /media/v1/jobs"),
+        ("submit: /media/v1/video", "submit: /media/v1/{result}"),
+        (
+            "cancel: /media/v1/jobs/{id}/cancel",
+            "cancel: /media/v1/jobs/{result}/cancel",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let tree = base_copy(&format!("job-bad-output-{n}"));
+        swap(&tree, MEDIA, RESULT, NAMED);
+        swap(&tree, MEDIA, from, to);
+        assert!(has(&tree, "C05_ADAPTER_JOBS", MEDIA), "{to}");
+    }
+}
+
 /// A model-file pin for one more file of a folder.
 fn file_pin(id: &str, digit: char) -> String {
     format!(

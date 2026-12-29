@@ -47,7 +47,7 @@
           }
         },
         "jobs": {
-          "description": "How the engine's own jobs are submitted, followed and fetched (Fire's R-F-M6-4, D-F11-47): three paths of the engine, an optional fourth to cancel, where the job id is in the submit's answer, and the two conditions on the status answer. `{id}` is the one placeholder a path may hold.",
+          "description": "How the engine's jobs are submitted, followed and fetched (Fire D-F11-47 and D-F11-119). After submission, paths may use {id}. A result path may use one {result} segment paired with result_at in the completed status.",
           "type": "object",
           "properties": {
             "submit": { "$ref": "#/$defs/job_path" },
@@ -55,6 +55,7 @@
             "result": { "$ref": "#/$defs/job_path" },
             "cancel": { "$ref": "#/$defs/job_path" },
             "id_at": { "$ref": "#/$defs/dotted_path" },
+            "result_at": { "$ref": "#/$defs/dotted_path" },
             "done_when": { "$ref": "#/$defs/job_condition" },
             "failed_when": { "$ref": "#/$defs/job_condition" }
           },
