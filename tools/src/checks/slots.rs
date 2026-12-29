@@ -370,13 +370,17 @@ fn buffer_inputs(kb: &Kb, findings: &mut Findings) {
 }
 
 /// Only a result path can use a name from the completed status (Fire D-F11-119).
-fn job_path_valid(key: &str, path: &str, named: bool) -> bool {
+fn job_path_valid(key: &str, path: &str, jobs: &Value) -> bool {
+    let named = jobs.get("result_at").is_some();
     let mut rest = path.to_owned();
     if key != "submit" {
         if named && key == "status" && !path.contains("{id}") {
             return false;
         }
         rest = rest.replacen("{id}", "", 1);
+    }
+    if key == "result" && jobs.get("result_param").is_some() {
+        return named && jobs.get("status_id_at").is_some() && !rest.contains(['{', '}']);
     }
     if named && key == "result" {
         if !path.split('/').any(|part| part == "{result}") {
@@ -497,12 +501,12 @@ fn adapters(kb: &Kb, ix: &Index, findings: &mut Findings) {
                     let Some(path) = jobs.get(key).and_then(Value::as_str) else {
                         continue;
                     };
-                    if !job_path_valid(key, path, jobs.get("result_at").is_some()) {
+                    if !job_path_valid(key, path, jobs) {
                         findings.error(
                             "C05_ADAPTER_JOBS",
                             &d.rel,
                             d.line(&format!("/adapter/jobs/{key}")),
-                            format!("invalid placeholder in `jobs.{key}`. Use `{{id}}` at most once after submission. A named result needs `{{id}}` in status, one `{{result}}` segment in result and `result_at`."),
+                            format!("invalid `jobs.{key}`. Use `{{id}}` at most once after submission. A named result needs `{{id}}` in status, `result_at` and either one `{{result}}` segment or both `result_param` and `status_id_at`."),
                         );
                     }
                 }

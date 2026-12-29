@@ -47,7 +47,7 @@
           }
         },
         "jobs": {
-          "description": "How the engine's jobs are submitted, followed and fetched (Fire D-F11-47 and D-F11-119). After submission, paths may use {id}. A result path may use one {result} segment paired with result_at in the completed status.",
+          "description": "How the engine's jobs are submitted, followed and fetched (Fire D-F11-47 and D-F11-119). After submission, paths may use {id}. A name from result_at uses either one {result} segment or one result_param query parameter. A parameter requires status_id_at to match the job on each poll.",
           "type": "object",
           "properties": {
             "submit": { "$ref": "#/$defs/job_path" },
@@ -56,6 +56,8 @@
             "cancel": { "$ref": "#/$defs/job_path" },
             "id_at": { "$ref": "#/$defs/dotted_path" },
             "result_at": { "$ref": "#/$defs/dotted_path" },
+            "result_param": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$", "maxLength": 64 },
+            "status_id_at": { "$ref": "#/$defs/dotted_path" },
             "done_when": { "$ref": "#/$defs/job_condition" },
             "failed_when": { "$ref": "#/$defs/job_condition" }
           },

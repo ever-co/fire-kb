@@ -270,6 +270,13 @@ For a result named in a completed job's status (R-K12-12, Fire D-F11-119), pair
 must include `{id}`. The reader accepts a single filename of 1 to 255 ASCII letters, digits or
 `-._~`, excluding `.` and `..`. Keep this form out of published adapters until the reader ships.
 
+An engine may take that same filename in one query parameter. Keep `result` a plain path
+and set `result_param` to the parameter name, for example `filename`. Use 1 to 64 ASCII
+letters, digits, underscores or hyphens, beginning with a letter. This form requires
+`result_at`, `{id}` in `status` and `status_id_at`, the dotted path to the engine's job id
+in each status response. Fire checks that id against the submit response before using any
+status. A result uses either the parameter or the path segment. Raw queries are never paths.
+
 *Kind.* `videos` is always a job in Fire, so `jobs` applies to the `videos` route
 whatever the adapter's `kind`, and stable-diffusion.cpp stays `passthrough` for its image routes
 (`R-K07-6`).

@@ -58,6 +58,54 @@ fn has(tree: &Path, code: &str, file: &str) -> bool {
 const MEDIA: &str = "engines/media/adapter.yaml";
 const RESULT: &str = "result: /media/v1/jobs/{id}/output";
 const NAMED: &str = "result: /media/v1/jobs/{id}/{result}\n    result_at: data.outputs[0].name";
+const QUERY: &str = "result: /media/v1/output\n    result_at: data.outputs[0].name\n    status_id_at: data.id\n    result_param: filename";
+
+#[test]
+fn result_parameter_requires_one_filename_and_the_status_identity() {
+    let tree = base_copy("job-parameter");
+    swap(&tree, MEDIA, RESULT, QUERY);
+    assert_eq!(codes(&tree), Vec::<String>::new());
+    for (n, (from, to)) in [
+        ("    status_id_at: data.id\n", ""),
+        ("    result_at: data.outputs[0].name\n", ""),
+        ("result: /media/v1/output", "result: /media/v1/{result}"),
+        (
+            "status: /media/v1/jobs/{id}",
+            "status: /media/v1/jobs/current",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let bad = base_copy(&format!("job-param-pair-{n}"));
+        swap(&bad, MEDIA, RESULT, QUERY);
+        swap(&bad, MEDIA, from, to);
+        assert!(has(&bad, "C05_ADAPTER_JOBS", MEDIA), "{from}");
+    }
+}
+
+#[test]
+fn result_parameter_and_status_path_have_bounded_grammars() {
+    for (n, (from, to)) in [
+        ("filename", "x&other"),
+        ("filename", "name=value"),
+        ("filename", "1file"),
+        (
+            "filename",
+            "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklm",
+        ),
+        ("status_id_at: data.id", "status_id_at: data[].id"),
+        ("/media/v1/output", "/media/v1/output?file={result}"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let tree = base_copy(&format!("job-param-key-{n}"));
+        swap(&tree, MEDIA, RESULT, QUERY);
+        swap(&tree, MEDIA, from, to);
+        assert!(has(&tree, "C01_DATA_SCHEMA", MEDIA), "{to}");
+    }
+}
 
 #[test]
 fn a_job_can_fetch_a_result_named_in_its_status() {
