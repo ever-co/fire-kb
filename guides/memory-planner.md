@@ -10,8 +10,8 @@ aliases: ["memory planner", "does it fit", "fit", "KV cache size", "VRAM needed"
 slots: [text]
 status: active
 sources:
-  - { url: "https://github.com/ever-co/fire/blob/fd98078b96a428d07c513e6a767848d84b836af6/crates/fire-types/src/estimate.rs", read: 2026-12-27 }
-  - { url: "https://github.com/ever-co/fire/blob/fd98078b96a428d07c513e6a767848d84b836af6/crates/fire-estimate/src/memory.rs", read: 2026-12-27 }
+  - { url: "https://github.com/ever-co/fire/blob/d6955f6fe9d44023c628219f1842a40b852902a0/crates/fire-types/src/estimate.rs", read: 2026-12-27 }
+  - { url: "https://github.com/ever-co/fire/blob/d6955f6fe9d44023c628219f1842a40b852902a0/crates/fire-estimate/src/memory.rs", read: 2026-12-27 }
   - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/server/README.md", read: 2026-11-13 }
   - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/tools/quantize/README.md", read: 2026-11-13 }
   - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/src/llama-context.cpp", read: 2026-11-13 }

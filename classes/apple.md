@@ -15,7 +15,7 @@ sources:
   - { url: "https://developer.apple.com/tutorials/data/documentation/metal/mtldevice/recommendedmaxworkingsetsize.md", read: 2026-11-11 }
   - { url: "https://ml-explore.github.io/mlx/build/html/install.html", read: 2026-11-11 }
   - { url: "https://github.com/ggml-org/llama.cpp/blob/master/.github/workflows/release.yml", read: 2026-11-11 }
-  - { url: "https://github.com/ever-co/fire/blob/fd98078b96a428d07c513e6a767848d84b836af6/specs/F02-machine-probe/spec.md", read: 2026-12-27 }
+  - { url: "https://github.com/ever-co/fire/blob/d6955f6fe9d44023c628219f1842a40b852902a0/specs/F02-machine-probe/spec.md", read: 2026-12-27 }
 reviewed: 2026-11-15
 ---
 
