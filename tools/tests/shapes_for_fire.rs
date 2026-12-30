@@ -61,6 +61,32 @@ const NAMED: &str = "result: /media/v1/jobs/{id}/{result}\n    result_at: data.o
 const QUERY: &str = "result: /media/v1/output\n    result_at: data.outputs[0].name\n    status_id_at: data.id\n    result_param: filename";
 
 #[test]
+fn cancellation_is_an_optional_condition_independent_of_the_cancel_request() {
+    let cancel = "cancel: /media/v1/jobs/{id}/cancel";
+    let tree = base_copy("job-cancellation");
+    swap(
+        &tree,
+        MEDIA,
+        cancel,
+        "cancelled_when: { path: 'data.states[0]', eq: cancelled }",
+    );
+    assert_eq!(codes(&tree), Vec::<String>::new());
+    for (n, condition) in [
+        "{ path: 'data[].state', eq: cancelled }",
+        "{ path: status }",
+        "{ path: status, eq: [cancelled] }",
+        "{ path: status, eq: true, extra: true }",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let bad = base_copy(&format!("job-bad-cancellation-{n}"));
+        swap(&bad, MEDIA, cancel, &format!("cancelled_when: {condition}"));
+        assert!(has(&bad, "C01_DATA_SCHEMA", MEDIA), "{condition}");
+    }
+}
+
+#[test]
 fn result_parameter_requires_one_filename_and_the_status_identity() {
     let tree = base_copy("job-parameter");
     swap(&tree, MEDIA, RESULT, QUERY);

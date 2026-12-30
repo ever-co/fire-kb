@@ -59,7 +59,8 @@
             "result_param": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_-]*$", "maxLength": 64 },
             "status_id_at": { "$ref": "#/$defs/dotted_path" },
             "done_when": { "$ref": "#/$defs/job_condition" },
-            "failed_when": { "$ref": "#/$defs/job_condition" }
+            "failed_when": { "$ref": "#/$defs/job_condition" },
+            "cancelled_when": { "$ref": "#/$defs/job_condition" }
           },
           "required": ["submit", "status", "result", "id_at", "done_when", "failed_when"],
           "additionalProperties": false

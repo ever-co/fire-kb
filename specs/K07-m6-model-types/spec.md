@@ -256,6 +256,7 @@ jobs:
   id_at: id                        # dotted path of the job id in the submit's answer
   done_when: { path: status, eq: completed }
   failed_when: { path: status, eq: failed }
+  cancelled_when: { path: status, eq: cancelled }  # optional
 ```
 
 The paths and values above show the shape; no adapter of this release states `jobs` (no video
@@ -263,6 +264,12 @@ engine, D-K07-38). Rules (`C05_ADAPTER_JOBS`): `jobs` is required of an adapter 
 `submit_poll_fetch` (Fire's D-F11-47: `videos` always, and any route of an adapter of that kind;
 `R-F-M6-4`), and refused on any other. Conditions compare against literal values. Submission paths
 have no placeholders. Status, result and cancel paths may each name `{id}` once.
+
+An engine that reports cancellation separately can declare `cancelled_when` (Fire D-F11-105).
+Check failure first, cancellation second and completion last, after any status id check.
+An engine cancellation ends the job without a result download. It does not need a `cancel`
+path, which describes a request in the other direction. Existing adapters may omit the condition.
+Keep this field out of published adapters until the reader ships.
 
 For a result named in a completed job's status (R-K12-12, Fire D-F11-119), pair
 `result_at: data.outputs[0].name` with a result path such as `/jobs/{id}/{result}`. Only
