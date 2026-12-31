@@ -110,7 +110,7 @@
     },
     "archive_format": {
       "description": "The formats an `unpack` step reads.",
-      "enum": ["zip", "tar.gz", "tar.zst", "tar.xz"]
+      "enum": ["zip", "tar.gz", "tar.zst", "tar.xz", "7z"]
     }
   }
 }
