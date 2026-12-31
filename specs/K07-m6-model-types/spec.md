@@ -250,19 +250,41 @@ No engine of M6 uses `strip_unknown_fields`.
 ```yaml
 jobs:
   submit: /sdcpp/v1/vid_gen        # POST, the client's body as the adapter's maps give it
-  status: /sdcpp/v1/jobs/{id}      # GET; {id} is the engine's job id, the one placeholder allowed
+  status: /sdcpp/v1/jobs/{id}      # GET, where {id} is the engine's job id
   result: /sdcpp/v1/jobs/{id}/...  # GET, the output as bytes (read at the pin)
   cancel: /sdcpp/v1/jobs/{id}/cancel   # optional
   id_at: id                        # dotted path of the job id in the submit's answer
   done_when: { path: status, eq: completed }
   failed_when: { path: status, eq: failed }
+  cancelled_when: { path: status, eq: cancelled }  # optional
 ```
 
 The paths and values above show the shape; no adapter of this release states `jobs` (no video
 engine, D-K07-38). Rules (`C05_ADAPTER_JOBS`): `jobs` is required of an adapter that lists `videos` or whose `kind` is
 `submit_poll_fetch` (Fire's D-F11-47: `videos` always, and any route of an adapter of that kind;
-`R-F-M6-4`), and refused on any other; a path with any placeholder but `{id}`; a condition whose value
-is not a literal. *Kind.* `videos` is always a job in Fire, so `jobs` applies to the `videos` route
+`R-F-M6-4`), and refused on any other. Conditions compare against literal values. Submission paths
+have no placeholders. Status, result and cancel paths may each name `{id}` once.
+
+An engine that reports cancellation separately can declare `cancelled_when` (Fire D-F11-105).
+Check failure first, cancellation second and completion last, after any status id check.
+An engine cancellation ends the job without a result download. It does not need a `cancel`
+path, which describes a request in the other direction. Existing adapters may omit the condition.
+Keep this field out of published adapters until the reader ships.
+
+For a result named in a completed job's status (R-K12-12, Fire D-F11-119), pair
+`result_at: data.outputs[0].name` with a result path such as `/jobs/{id}/{result}`. Only
+`result` accepts `{result}`, exactly once as a complete path segment. A status path for this form
+must include `{id}`. The reader accepts a single filename of 1 to 255 ASCII letters, digits or
+`-._~`, excluding `.` and `..`. Keep this form out of published adapters until the reader ships.
+
+An engine may take that same filename in one query parameter. Keep `result` a plain path
+and set `result_param` to the parameter name, for example `filename`. Use 1 to 64 ASCII
+letters, digits, underscores or hyphens, beginning with a letter. This form requires
+`result_at`, `{id}` in `status` and `status_id_at`, the dotted path to the engine's job id
+in each status response. Fire checks that id against the submit response before using any
+status. A result uses either the parameter or the path segment. Raw queries are never paths.
+
+*Kind.* `videos` is always a job in Fire, so `jobs` applies to the `videos` route
 whatever the adapter's `kind`, and stable-diffusion.cpp stays `passthrough` for its image routes
 (`R-K07-6`).
 

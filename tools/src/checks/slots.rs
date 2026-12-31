@@ -8,7 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 use crate::findings::Findings;
-use crate::index::{Index, placeholders};
+use crate::index::Index;
 use crate::repo::{Article, Doc, Kb, Recipe};
 
 /// Every slot, in the vocabulary's order.
@@ -369,6 +369,28 @@ fn buffer_inputs(kb: &Kb, findings: &mut Findings) {
     }
 }
 
+/// Only a result path can use a name from the completed status (Fire D-F11-119).
+fn job_path_valid(key: &str, path: &str, jobs: &Value) -> bool {
+    let named = jobs.get("result_at").is_some();
+    let mut rest = path.to_owned();
+    if key != "submit" {
+        if named && key == "status" && !path.contains("{id}") {
+            return false;
+        }
+        rest = rest.replacen("{id}", "", 1);
+    }
+    if key == "result" && jobs.get("result_param").is_some() {
+        return named && jobs.get("status_id_at").is_some() && !rest.contains(['{', '}']);
+    }
+    if named && key == "result" {
+        if !path.split('/').any(|part| part == "{result}") {
+            return false;
+        }
+        rest = rest.replacen("{result}", "", 1);
+    }
+    !rest.contains(['{', '}'])
+}
+
 /// Check 5: what an adapter states, per route (K07, D-K07-10 to D-K07-12).
 fn adapters(kb: &Kb, ix: &Index, findings: &mut Findings) {
     for (folder, d) in &kb.adapters {
@@ -479,12 +501,12 @@ fn adapters(kb: &Kb, ix: &Index, findings: &mut Findings) {
                     let Some(path) = jobs.get(key).and_then(Value::as_str) else {
                         continue;
                     };
-                    for name in placeholders(path).into_iter().filter(|n| n != "id") {
+                    if !job_path_valid(key, path, jobs) {
                         findings.error(
                             "C05_ADAPTER_JOBS",
                             &d.rel,
                             d.line(&format!("/adapter/jobs/{key}")),
-                            format!("`jobs.{key}` holds `{{{name}}}`: `{{id}}`, the engine's job id, is the one placeholder a job's path may hold"),
+                            format!("invalid `jobs.{key}`. Use `{{id}}` at most once after submission. A named result needs `{{id}}` in status, `result_at` and either one `{{result}}` segment or both `result_param` and `status_id_at`."),
                         );
                     }
                 }

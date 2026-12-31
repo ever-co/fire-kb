@@ -55,6 +55,131 @@ fn has(tree: &Path, code: &str, file: &str) -> bool {
     codes(tree).contains(&format!("{code} {file}"))
 }
 
+const MEDIA: &str = "engines/media/adapter.yaml";
+const RESULT: &str = "result: /media/v1/jobs/{id}/output";
+const NAMED: &str = "result: /media/v1/jobs/{id}/{result}\n    result_at: data.outputs[0].name";
+const QUERY: &str = "result: /media/v1/output\n    result_at: data.outputs[0].name\n    status_id_at: data.id\n    result_param: filename";
+
+#[test]
+fn cancellation_is_an_optional_condition_independent_of_the_cancel_request() {
+    let cancel = "cancel: /media/v1/jobs/{id}/cancel";
+    let tree = base_copy("job-cancellation");
+    swap(
+        &tree,
+        MEDIA,
+        cancel,
+        "cancelled_when: { path: 'data.states[0]', eq: cancelled }",
+    );
+    assert_eq!(codes(&tree), Vec::<String>::new());
+    for (n, condition) in [
+        "{ path: 'data[].state', eq: cancelled }",
+        "{ path: status }",
+        "{ path: status, eq: [cancelled] }",
+        "{ path: status, eq: true, extra: true }",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let bad = base_copy(&format!("job-bad-cancellation-{n}"));
+        swap(&bad, MEDIA, cancel, &format!("cancelled_when: {condition}"));
+        assert!(has(&bad, "C01_DATA_SCHEMA", MEDIA), "{condition}");
+    }
+}
+
+#[test]
+fn result_parameter_requires_one_filename_and_the_status_identity() {
+    let tree = base_copy("job-parameter");
+    swap(&tree, MEDIA, RESULT, QUERY);
+    assert_eq!(codes(&tree), Vec::<String>::new());
+    for (n, (from, to)) in [
+        ("    status_id_at: data.id\n", ""),
+        ("    result_at: data.outputs[0].name\n", ""),
+        ("result: /media/v1/output", "result: /media/v1/{result}"),
+        (
+            "status: /media/v1/jobs/{id}",
+            "status: /media/v1/jobs/current",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let bad = base_copy(&format!("job-param-pair-{n}"));
+        swap(&bad, MEDIA, RESULT, QUERY);
+        swap(&bad, MEDIA, from, to);
+        assert!(has(&bad, "C05_ADAPTER_JOBS", MEDIA), "{from}");
+    }
+}
+
+#[test]
+fn result_parameter_and_status_path_have_bounded_grammars() {
+    for (n, (from, to)) in [
+        ("filename", "x&other"),
+        ("filename", "name=value"),
+        ("filename", "1file"),
+        (
+            "filename",
+            "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijklm",
+        ),
+        ("status_id_at: data.id", "status_id_at: data[].id"),
+        ("/media/v1/output", "/media/v1/output?file={result}"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let tree = base_copy(&format!("job-param-key-{n}"));
+        swap(&tree, MEDIA, RESULT, QUERY);
+        swap(&tree, MEDIA, from, to);
+        assert!(has(&tree, "C01_DATA_SCHEMA", MEDIA), "{to}");
+    }
+}
+
+#[test]
+fn a_job_can_fetch_a_result_named_in_its_status() {
+    let tree = base_copy("job-named-output");
+    swap(&tree, MEDIA, RESULT, NAMED);
+    assert_eq!(codes(&tree), Vec::<String>::new());
+    let built = compile(&tree, "edge", &temp_dir("job-named-index"), 7);
+    let archive = std::fs::read(built.bundle_path).unwrap();
+    let files = kb::bundle::unpack(&archive, kb::bundle::Limits::default()).unwrap();
+    let index: serde_json::Value = serde_json::from_slice(&files["index/adapters.json"]).unwrap();
+    let media = index["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|item| item["engine"] == "engine.media")
+        .unwrap();
+    let jobs = &media["adapter"]["jobs"];
+    assert_eq!(jobs["result"], "/media/v1/jobs/{id}/{result}");
+    assert_eq!(jobs["result_at"], "data.outputs[0].name");
+}
+
+#[test]
+fn a_job_must_pair_a_name_with_one_result_segment_and_poll_by_id() {
+    for (n, (from, to)) in [
+        ("{id}/{result}", "{id}/output"),
+        ("{id}/{result}", "{id}/{result}/{result}"),
+        ("{id}/{result}", "{id}/{result}.mp4"),
+        ("{id}/{result}", "{id}/{id}/{result}"),
+        ("{id}/{result}", "{id}/{result}}"),
+        ("submit: /media/v1/video", "submit: /media/v1/{id}"),
+        ("    result_at: data.outputs[0].name\n", ""),
+        ("status: /media/v1/jobs/{id}", "status: /media/v1/jobs"),
+        ("submit: /media/v1/video", "submit: /media/v1/{result}"),
+        (
+            "cancel: /media/v1/jobs/{id}/cancel",
+            "cancel: /media/v1/jobs/{result}/cancel",
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let tree = base_copy(&format!("job-bad-output-{n}"));
+        swap(&tree, MEDIA, RESULT, NAMED);
+        swap(&tree, MEDIA, from, to);
+        assert!(has(&tree, "C05_ADAPTER_JOBS", MEDIA), "{to}");
+    }
+}
+
 /// A model-file pin for one more file of a folder.
 fn file_pin(id: &str, digit: char) -> String {
     format!(

@@ -1,2 +1,2 @@
-# Synthetic test fixture: a job path with a placeholder other than the job id. Overlay on valid/base; not KB content.
+# Synthetic test fixture with an unknown job placeholder, overlaid on valid/base.
 codes: [C05_ADAPTER_JOBS]
