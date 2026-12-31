@@ -97,4 +97,4 @@ estimates the recurrent state in addition to the attention cache. The
 documents the launch options. The CPU and GPU builds come from the
 [same release](https://github.com/ggml-org/llama.cpp/releases/tag/b12287). The existing
 [Linux Vulkan recipe](../../engines/llama-cpp/recipes/install.yaml) supplies the compatibility
-floor. Context and decoding choices follow the [constrained evaluation](https://github.com/ever-co/fire/blob/fd98078b96a428d07c513e6a767848d84b836af6/specs/F09-agent-loop/spec.md#193-the-record-of-minicpm5-2b-on-a-processor).
+floor. Context and decoding choices follow the [constrained evaluation](https://github.com/ever-co/fire/blob/d6955f6fe9d44023c628219f1842a40b852902a0/specs/F09-agent-loop/spec.md#193-the-record-of-minicpm5-2b-on-a-processor).

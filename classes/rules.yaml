@@ -425,7 +425,7 @@ sources:
   # The per-device fit margin an engine keeps by default.
   - { url: "https://manpages.debian.org/unstable/llama.cpp-tools/llama-server.1.en.html", read: 2026-11-11 }
   # What the probe reports and how: backend status, the Metal working set, AMD's target, memory pressure.
-  - { url: "https://github.com/ever-co/fire/blob/fd98078b96a428d07c513e6a767848d84b836af6/specs/F02-machine-probe/spec.md", read: 2026-12-27 }
+  - { url: "https://github.com/ever-co/fire/blob/d6955f6fe9d44023c628219f1842a40b852902a0/specs/F02-machine-probe/spec.md", read: 2026-12-27 }
   # AMD's own table from PCI device id to gfx target, and the two checks against it. Single ids are
   # taken from them; NOTICE has the terms of each.
   - { url: "https://github.com/GPUOpen-Tools/device_info/blob/dff4582f/device_info.cpp", read: 2026-11-15 }

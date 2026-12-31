@@ -20,7 +20,7 @@ sources:
   - { url: "https://github.com/ggml-org/llama.cpp/blob/b12287/ggml/include/ggml-backend.h", read: 2026-11-15 }
   - { url: "https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html", read: 2026-11-15 }
   - { url: "https://rocm.docs.amd.com/en/latest/reference/system-optimization/gpu-isolation.html", read: 2026-11-15 }
-  - { url: "https://github.com/ever-co/fire/blob/fd98078b96a428d07c513e6a767848d84b836af6/specs/F02-machine-probe/spec.md", read: 2026-12-27 }
+  - { url: "https://github.com/ever-co/fire/blob/d6955f6fe9d44023c628219f1842a40b852902a0/specs/F02-machine-probe/spec.md", read: 2026-12-27 }
 reviewed: 2026-11-15
 ---
 
