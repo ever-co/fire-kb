@@ -38,9 +38,8 @@ brains:
       commercial: yes
       restricted: none
     limits: >-
-      A 2.74 GB download before the first decision, then processor time for every call. Its
-      tool-calling score is published by the team that trained it, and it has not been through Fire's
-      own evaluation, so it is offered without a grade.
+      The weights take 2.74 GB to download. Planning also needs memory for the server and its
+      context. Each planning call uses processor time.
     minimum:
       all:
         - { fact: memory.total_bytes, gte: 8589934592 }
@@ -64,9 +63,8 @@ brains:
       commercial: yes
       restricted: none
     limits: >-
-      Half the size of the default and correspondingly weaker at following a long constrained
-      procedure, so more of a setup falls back to the knowledge base's own defaults. It has not been
-      through Fire's evaluation either.
+      This smaller model fits machines with less memory. Check the proposed choices before
+      installing, especially when setup involves several steps.
     minimum:
       all:
         - { fact: memory.total_bytes, gte: 4294967296 }
